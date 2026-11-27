@@ -33,6 +33,8 @@
   "total": "共 {count} 条",
   "clearSelection": "清除已选（{count}）",
   "requestError": "数据加载失败",
+  "noMatches": "没有符合筛选条件的数据",
+  "resetFilters": "重置筛选",
   "retry": "重试",
   "density": "表格密度",
   "compact": "紧凑",

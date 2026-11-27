@@ -37,6 +37,7 @@
     display: grid;
     align-self: center;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-areas: 'story panel';
     border: 1px solid var(--r-line);
     border-radius: 20px;
     overflow: clip;
@@ -51,6 +52,7 @@
   }
 
   &__story {
+    grid-area: story;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -63,7 +65,7 @@
       color: #9ce7ff;
     }
 
-    h1 {
+    h2 {
       max-width: 14ch;
       margin: 18px 0;
       font-size: clamp(2rem, 1.2rem + 2.2vw, 3.6rem);
@@ -72,7 +74,7 @@
       text-wrap: balance;
     }
 
-    h1 + p {
+    h2 + p {
       max-width: 36ch;
       color: #c6d7eb;
       line-height: 1.75;
@@ -117,18 +119,26 @@
     color: var(--r-text-secondary);
   }
 
+  &__panel {
+    grid-area: panel;
+  }
+
   &__panel-heading {
     margin-bottom: 20px;
 
-    h2 {
+    h1 {
       font-size: clamp(1.5rem, 1.1rem + 1vw, 2rem);
       margin-block: 8px;
     }
 
-    h2 + p {
+    h1 + p {
       color: var(--r-text-secondary);
       line-height: 1.6;
     }
+  }
+
+  &__method {
+    margin-block-start: 12px;
   }
 
   &__secondary {
@@ -148,9 +158,10 @@
   .login {
     &__grid {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'panel' 'story';
     }
 
-    &__story h1 {
+    &__story h2 {
       max-width: 24ch;
     }
 
@@ -163,7 +174,7 @@
 @media (forced-colors: active) {
   .login__story,
   .login__story .login__eyebrow,
-  .login__story h1 + p {
+  .login__story h2 + p {
     color: CanvasText;
   }
 }

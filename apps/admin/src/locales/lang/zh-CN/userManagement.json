@@ -50,6 +50,7 @@
   "optionsFailed": "组织和角色加载失败",
   "retry": "重试",
   "viewNamed": "查看 {name} 的详情",
+  "moreNamed": "{name} 的更多操作",
   "editNamed": "编辑 {name}",
   "deleteNamed": "删除 {name}",
   "enableNamed": "启用 {name}",

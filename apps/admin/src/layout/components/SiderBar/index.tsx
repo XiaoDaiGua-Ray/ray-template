@@ -10,12 +10,12 @@ import {
 } from '@/store'
 import { RIcon } from '@ray-template/ui/icon'
 import { NButton, NDropdown, NFlex, NLayoutHeader } from 'naive-ui'
+import type { PropType } from 'vue'
 import { useFullscreen } from 'vue-hooks-plus'
 import {
   Breadcrumb,
   GlobalSearch,
   GlobalSearchButton,
-  SettingDrawer,
   TooltipIcon,
 } from './components'
 import {
@@ -28,7 +28,10 @@ import type { IconEventMapOptions } from './type'
 
 export default defineComponent({
   name: 'AppSiderBar',
-  setup() {
+  props: {
+    onOpenSettings: { type: Function as PropType<() => void>, required: true },
+  },
+  setup(props) {
     // 获取 setting 相关值
     const { updateLocale, updateSettingState } = useSettingActions()
     const { t } = useI18n()
@@ -37,9 +40,7 @@ export default defineComponent({
       document.getElementsByTagName('html')[0],
     )
     // 获取设置相关方法
-    const { getDrawerPlacement, getBreadcrumbSwitch } = useSettingGetters()
-    // 是否显示设置抽屉
-    const showSettings = ref(false)
+    const { getBreadcrumbSwitch } = useSettingGetters()
     const accountMenuShown = ref(false)
     const { getSigningCallback } = useSigningGetters()
     // 是否展示全局搜索
@@ -75,9 +76,7 @@ export default defineComponent({
       search: () => {
         globalSearchShown.value = true
       },
-      setting: () => {
-        showSettings.value = true
-      },
+      setting: props.onOpenSettings,
       github: () => {
         window.open('https://github.com/XiaoDaiGua-Ray/ray-template')
       },
@@ -109,9 +108,7 @@ export default defineComponent({
       leftIconOptions,
       rightTooltipIconOptions,
       toolIconClick,
-      showSettings,
       updateLocale,
-      getDrawerPlacement,
       getBreadcrumbSwitch,
       globalSearchShown,
       isTabletOrSmaller,
@@ -120,12 +117,8 @@ export default defineComponent({
     }
   },
   render() {
-    const {
-      rightTooltipIconOptions,
-      leftIconOptions,
-      getDrawerPlacement,
-      getBreadcrumbSwitch,
-    } = this
+    const { rightTooltipIconOptions, leftIconOptions, getBreadcrumbSwitch } =
+      this
     const { toolIconClick, updateLocale } = this
 
     return (
@@ -191,7 +184,10 @@ export default defineComponent({
             )}
             {rightTooltipIconOptions.map((curr) => (
               <NButton
-                class="override-button__layout"
+                class={[
+                  'override-button__layout',
+                  { 'layout-header__settings': curr.eventKey === 'setting' },
+                ]}
                 quaternary
                 size="medium"
                 key={curr.eventKey ?? curr.name}
@@ -273,10 +269,6 @@ export default defineComponent({
             </NDropdown>
           </NFlex>
         </NFlex>
-        <SettingDrawer
-          v-model:show={this.showSettings}
-          placement={getDrawerPlacement}
-        />
       </NLayoutHeader>
     )
   },

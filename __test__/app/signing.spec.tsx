@@ -44,6 +44,11 @@ it('submits the real login form with native credential fields and no demo shortc
     expect(wrapper.text()).not.toMatch(/UseDemo|UseMember|UseManager/u)
     await username.setValue('qa-account')
     await password.setValue('qa-fixture-password')
+    await wrapper.get('button[aria-label="ShowPassword"]').trigger('click')
+    expect(password.attributes('type')).toBe('text')
+    expect(signing).not.toHaveBeenCalled()
+    await wrapper.get('button[aria-label="HidePassword"]').trigger('click')
+    expect(password.attributes('type')).toBe('password')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(signing).toHaveBeenCalledExactlyOnceWith({

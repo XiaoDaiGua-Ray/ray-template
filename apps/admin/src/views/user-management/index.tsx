@@ -31,6 +31,7 @@ import {
   NCard,
   NDescriptions,
   NDescriptionsItem,
+  NDropdown,
   NFlex,
   NModal,
   NResult,
@@ -39,7 +40,7 @@ import {
   NTag,
   NTree,
 } from 'naive-ui'
-import type { DataTableColumns, TreeOption } from 'naive-ui'
+import type { DataTableColumn, DataTableColumns, TreeOption } from 'naive-ui'
 import { useUserErrorMessage } from './error-message'
 import UserEditor from './UserEditor'
 
@@ -56,6 +57,7 @@ export default defineComponent({
     const pageElement = shallowRef<HTMLElement>()
     const { width } = useElementSize(pageElement)
     const stacked = computed(() => width.value > 0 && width.value <= 850)
+    const compact = computed(() => width.value > 0 && width.value < 600)
     const options = shallowRef<UserOptions>()
     const optionError = ref(false)
     const optionLoading = ref(false)
@@ -63,8 +65,13 @@ export default defineComponent({
     const queryParams = computed(() => ({ departmentId: departmentId.value }))
     const pagination = { pageSizes: [10, 20, 50] }
     const searchFields = computed<TableProSearchFieldConfig[]>(() => [
-      { key: 'name', label: t('name'), placeholder: t('nameHint') },
-      { key: 'username', label: t('username') },
+      {
+        type: 'text',
+        key: 'name',
+        label: t('name'),
+        placeholder: t('nameHint'),
+      },
+      { type: 'text', key: 'username', label: t('username') },
       {
         type: 'select',
         key: 'status',
@@ -75,6 +82,10 @@ export default defineComponent({
         ],
       },
     ])
+    const search = computed(() => ({
+      fields: searchFields.value,
+      defaultCollapsed: stacked.value,
+    }))
     const checked = ref<(string | number)[]>([])
     const editorOpen = ref(false)
     const editing = shallowRef<AdminUser>()
@@ -128,6 +139,28 @@ export default defineComponent({
 
       return [{ key: '', label: t('allUsers'), children: visit(null) }]
     })
+    const renderOrganizationTree = () => (
+      <NTree
+        data={tree.value}
+        blockLine
+        indent={12}
+        defaultExpandedKeys={[
+          '',
+          ...(options.value?.departments ?? [])
+            .filter((item) =>
+              options.value?.departments.some(
+                (child) => child.parentId === item.id,
+              ),
+            )
+            .map((item) => item.id),
+        ]}
+        selectedKeys={[departmentId.value]}
+        onUpdateSelectedKeys={(keys) => {
+          departmentId.value = String(keys[0] ?? '')
+          checked.value = []
+        }}
+      />
+    )
     const roleEditable = (user: AdminUser) =>
       !!options.value?.roles.some(
         (role) => role.value === user.role && !role.disabled,
@@ -214,7 +247,130 @@ export default defineComponent({
         loadingUser.value = ''
       }
     }
+    const renderStatus = (row: AdminUser) => (
+      <NTag
+        size="small"
+        bordered={false}
+        type={row.status === 'enabled' ? 'success' : 'default'}
+      >
+        {t(row.status)}
+      </NTag>
+    )
+    const renderActions = (row: AdminUser) => {
+      const enabled = row.status === 'enabled'
+      const actions = [
+        {
+          key: 'edit',
+          visible: editable(row),
+          label: t('edit'),
+          name: t('editNamed', { name: row.name }),
+          disabled: !!loadingUser.value || busy.value,
+          run: () => void openUser(row.id, true),
+        },
+        {
+          key: 'status',
+          visible:
+            hasPermission('users:status') &&
+            row.id !== getSigningCallback.value.id &&
+            roleEditable(row),
+          label: t(enabled ? 'disable' : 'enable'),
+          name: t(enabled ? 'disableNamed' : 'enableNamed', { name: row.name }),
+          disabled: busy.value,
+          run: () => changeStatus([row.id], enabled ? 'disabled' : 'enabled'),
+        },
+        {
+          key: 'credential',
+          visible: canSetCredential(row),
+          label: translate('account.setPassword'),
+          name: translate('account.setPasswordFor', { name: row.name }),
+          run: () => {
+            credentialTarget.value = row
+          },
+        },
+        {
+          key: 'delete',
+          visible: removable(row),
+          label: t('delete'),
+          name: t('deleteNamed', { name: row.name }),
+          disabled: busy.value,
+          run: () => confirmDelete([row.id], row.name),
+        },
+      ].filter((action) => action.visible)
+
+      return (
+        <NFlex
+          class="user-management__row-actions"
+          size={compact.value ? 5 : 'small'}
+          wrap={false}
+          align="center"
+        >
+          <NButton
+            text
+            size="small"
+            aria-label={t('viewNamed', { name: row.name })}
+            loading={loadingUser.value === row.id}
+            onClick={() => void openUser(row.id)}
+          >
+            {t('view')}
+          </NButton>
+          {compact.value
+            ? actions.length > 0 && (
+                <NDropdown
+                  trigger="click"
+                  options={actions.map(({ key, label, disabled }) => ({
+                    key,
+                    label,
+                    disabled,
+                  }))}
+                  onSelect={(key) =>
+                    actions.find((action) => action.key === key)?.run()
+                  }
+                >
+                  <NButton
+                    text
+                    size="small"
+                    aria-label={t('moreNamed', { name: row.name })}
+                    aria-haspopup="menu"
+                  >
+                    <RIcon name="action/more" size={16} aria-hidden="true" />
+                  </NButton>
+                </NDropdown>
+              )
+            : actions.map((action) => (
+                <NButton
+                  key={action.key}
+                  text
+                  type={
+                    action.key === 'delete'
+                      ? 'error'
+                      : action.key === 'edit'
+                        ? 'primary'
+                        : 'default'
+                  }
+                  size="small"
+                  aria-label={action.name}
+                  disabled={action.disabled}
+                  onClick={action.run}
+                >
+                  {action.label}
+                </NButton>
+              ))}
+        </NFlex>
+      )
+    }
     const columns = computed<DataTableColumns<AdminUser>>(() => {
+      const actionColumn: DataTableColumn<AdminUser> = {
+        title: t('actions'),
+        key: 'actions',
+        fixed: stacked.value ? void 0 : 'right',
+        width: compact.value
+          ? 100
+          : hasPermission('users:credentials')
+            ? 300
+            : 240,
+        allowExport: false,
+        render: renderActions,
+      }
       const result: DataTableColumns<AdminUser> = [
         {
           type: 'selection',
@@ -225,14 +381,17 @@ export default defineComponent({
         {
           title: t('name'),
           key: 'name',
-          minWidth: 155,
+          width: compact.value ? 116 : void 0,
+          minWidth: compact.value ? 116 : 155,
           render: (row) => (
             <div class="user-management__identity">
               <strong>{row.name}</strong>
               <span>{row.username}</span>
+              {compact.value && renderStatus(row)}
             </div>
           ),
         },
+        ...(compact.value ? [actionColumn] : []),
         {
           title: t('email'),
           key: 'email',
@@ -255,93 +414,9 @@ export default defineComponent({
           title: t('status'),
           key: 'status',
           width: 90,
-          render: (row) => (
-            <NTag
-              size="small"
-              bordered={false}
-              type={row.status === 'enabled' ? 'success' : 'default'}
-            >
-              {t(row.status)}
-            </NTag>
-          ),
+          render: renderStatus,
         },
-        {
-          title: t('actions'),
-          key: 'actions',
-          fixed: stacked.value ? void 0 : 'right',
-          width: hasPermission('users:credentials') ? 300 : 240,
-          allowExport: false,
-          render: (row) => (
-            <NFlex size="small" wrap={false}>
-              <NButton
-                text
-                size="small"
-                aria-label={t('viewNamed', { name: row.name })}
-                loading={loadingUser.value === row.id}
-                onClick={() => void openUser(row.id)}
-              >
-                {t('view')}
-              </NButton>
-              {editable(row) && (
-                <NButton
-                  text
-                  type="primary"
-                  size="small"
-                  aria-label={t('editNamed', { name: row.name })}
-                  disabled={!!loadingUser.value || busy.value}
-                  onClick={() => void openUser(row.id, true)}
-                >
-                  {t('edit')}
-                </NButton>
-              )}
-              {hasPermission('users:status') &&
-                row.id !== getSigningCallback.value.id &&
-                roleEditable(row) && (
-                  <NButton
-                    text
-                    size="small"
-                    disabled={busy.value}
-                    aria-label={t(
-                      row.status === 'enabled' ? 'disableNamed' : 'enableNamed',
-                      { name: row.name },
-                    )}
-                    onClick={() =>
-                      changeStatus(
-                        [row.id],
-                        row.status === 'enabled' ? 'disabled' : 'enabled',
-                      )
-                    }
-                  >
-                    {t(row.status === 'enabled' ? 'disable' : 'enable')}
-                  </NButton>
-                )}
-              {canSetCredential(row) && (
-                <NButton
-                  text
-                  size="small"
-                  aria-label={translate('account.setPasswordFor', {
-                    name: row.name,
-                  })}
-                  onClick={() => (credentialTarget.value = row)}
-                >
-                  {translate('account.setPassword')}
-                </NButton>
-              )}
-              {removable(row) && (
-                <NButton
-                  text
-                  type="error"
-                  size="small"
-                  aria-label={t('deleteNamed', { name: row.name })}
-                  disabled={busy.value}
-                  onClick={() => confirmDelete([row.id], row.name)}
-                >
-                  {t('delete')}
-                </NButton>
-              )}
-            </NFlex>
-          ),
-        },
+        ...(compact.value ? [] : [actionColumn]),
       ]
 
       return hasPermission(['users:delete', 'users:status'], 'any')
@@ -383,7 +458,10 @@ export default defineComponent({
         ref={pageElement}
         class={[
           'user-management',
-          { 'user-management--stacked': stacked.value },
+          {
+            'user-management--stacked': stacked.value,
+            'user-management--compact': compact.value,
+          },
         ]}
       >
         <AppPageHeader
@@ -430,32 +508,23 @@ export default defineComponent({
             options.value && (
               <div class="user-management__layout">
                 <NCard
-                  title={t('organization')}
+                  title={stacked.value ? void 0 : t('organization')}
                   class="user-management__organization"
                   size={stacked.value ? 'small' : 'medium'}
                   contentScrollable
                   contentStyle={{ paddingInline: '12px', paddingBlock: '8px' }}
                 >
-                  <NTree
-                    data={tree.value}
-                    blockLine
-                    indent={12}
-                    defaultExpandedKeys={[
-                      '',
-                      ...options.value.departments
-                        .filter((item) =>
-                          options.value!.departments.some(
-                            (child) => child.parentId === item.id,
-                          ),
-                        )
-                        .map((item) => item.id),
-                    ]}
-                    selectedKeys={[departmentId.value]}
-                    onUpdateSelectedKeys={(keys) => {
-                      departmentId.value = String(keys[0] ?? '')
-                      checked.value = []
-                    }}
-                  />
+                  {stacked.value ? (
+                    <details class="user-management__organization-picker">
+                      <summary>
+                        {t('organization')}
+                        <span>{departmentLabel(departmentId.value)}</span>
+                      </summary>
+                      {renderOrganizationTree()}
+                    </details>
+                  ) : (
+                    renderOrganizationTree()
+                  )}
                 </NCard>
                 <NScrollbar
                   class="user-management__list-viewport"
@@ -526,7 +595,7 @@ export default defineComponent({
                     scrollX={1060}
                     pageSize={10}
                     pagination={pagination}
-                    search={searchFields.value}
+                    search={search.value}
                     onSearch={() => {
                       checked.value = []
                     }}

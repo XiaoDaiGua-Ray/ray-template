@@ -32,6 +32,8 @@
     "profile": "档案",
     "name": "姓名",
     "age": "年龄",
+    "decreaseAge": "减少年龄",
+    "increaseAge": "增加年龄",
     "date": "出生日期",
     "gender": "性别",
     "female": "女",

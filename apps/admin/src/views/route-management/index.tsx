@@ -25,12 +25,13 @@ import {
   NFlex,
   NFormItem,
   NInput,
-  NRadioButton,
+  NRadio,
   NRadioGroup,
   NSelect,
   NTag,
 } from 'naive-ui'
 import { downloadJson } from './download-json'
+import { useRouteDraftGuard } from './use-draft-guard'
 
 export default defineComponent({
   name: 'RouteManagement',
@@ -40,9 +41,11 @@ export default defineComponent({
     const remoteReady = ref(false)
     const source = ref<RouteSource>(routeSourceStatus.requested)
     const draft = ref('')
+    const baseline = ref('')
     const checked = shallowRef<RouteConfig>()
     const error = ref('')
     const busy = ref(false)
+    const saving = ref(false)
     const file = useTemplateRef<HTMLInputElement>('file')
     const editorId = useId()
     const resultId = useId()
@@ -50,6 +53,10 @@ export default defineComponent({
     const titleId = useId()
     const viewId = useId()
     const newPage = reactive({ path: '', title: '', component: 'dashboard' })
+    const confirmDiscard = useRouteDraftGuard(
+      () => draft.value !== baseline.value || !!newPage.path || !!newPage.title,
+      () => saving.value,
+    )
     const viewOptions = routeViewCatalog.map(({ id }) => ({
       label: id,
       value: id,
@@ -57,6 +64,19 @@ export default defineComponent({
 
     const report = (reason: unknown) => {
       checked.value = void 0
+
+      if (reason instanceof SyntaxError) {
+        const location = /\bline (\d+)\s*,?\s*column (\d+)\b/iu.exec(
+          reason.message,
+        )
+
+        error.value = location
+          ? t('jsonSyntaxAt', { line: location[1], column: location[2] })
+          : t('jsonSyntax')
+
+        return
+      }
+
       error.value =
         reason instanceof AdminApiError && reason.key === 'editConflict'
           ? t('editConflict')
@@ -69,12 +89,22 @@ export default defineComponent({
       checked.value = config
       error.value = ''
     }
+    const replaceDraft = (config: RouteConfig) => {
+      setDraft(config)
+      baseline.value = draft.value
+      Object.assign(newPage, { path: '', title: '', component: 'dashboard' })
+    }
     const loadStatic = () => {
       try {
-        setDraft(exportRouteConfig(getStaticAppRoutes()))
+        replaceDraft(exportRouteConfig(getStaticAppRoutes()))
       } catch (reason) {
         report(reason)
       }
+    }
+    const replaceAfterConfirmation = async (
+      load: () => void | Promise<void>,
+    ) => {
+      if (!busy.value && (await confirmDiscard()) && !busy.value) await load()
     }
 
     const validate = () => {
@@ -96,6 +126,9 @@ export default defineComponent({
     }
     const addPage = (event: Event) => {
       event.preventDefault()
+
+      if (busy.value) return
+
       const config = validate()
 
       if (!config) return
@@ -125,12 +158,21 @@ export default defineComponent({
       const input = event.currentTarget as HTMLInputElement
       const selected = input.files?.[0]
 
-      if (!selected) return
+      input.value = ''
+
+      if (!selected || busy.value) return
+
+      busy.value = true
 
       try {
         if (selected.size > 256 * 1024) throw new Error(t('fileLimit'))
 
-        draft.value = await selected.text()
+        const imported = await selected.text()
+
+        if (!(await confirmDiscard())) return
+
+        draft.value = imported
+        Object.assign(newPage, { path: '', title: '', component: 'dashboard' })
 
         selectDraftSource()
 
@@ -138,7 +180,7 @@ export default defineComponent({
       } catch (reason) {
         report(reason)
       } finally {
-        input.value = ''
+        busy.value = false
       }
     }
     const loadRemote = async (useDraft = true) => {
@@ -151,7 +193,7 @@ export default defineComponent({
         revision = snapshot.revision
         remoteReady.value = true
 
-        if (useDraft) setDraft(snapshot.config)
+        if (useDraft) replaceDraft(snapshot.config)
       } catch (reason) {
         report(reason)
       } finally {
@@ -161,7 +203,7 @@ export default defineComponent({
 
     if (routeSourceStatus.active === 'remote') void loadRemote()
     else {
-      if (routeSourceStatus.config) setDraft(routeSourceStatus.config)
+      if (routeSourceStatus.config) replaceDraft(routeSourceStatus.config)
       else loadStatic()
 
       if (!remoteRoutesReadOnly) void loadRemote(false)
@@ -170,33 +212,31 @@ export default defineComponent({
     const apply = async () => {
       if (busy.value) return
 
-      if (source.value === 'remote' && remoteRoutesReadOnly) {
-        try {
-          busy.value = true
-          await activateRemoteRouteSource()
-        } catch (reason) {
-          report(reason)
-        } finally {
-          busy.value = false
-        }
+      const selectedSource = source.value
+      const readOnly = selectedSource === 'remote' && remoteRoutesReadOnly
+      const usesDraft = selectedSource !== 'static' && !readOnly
 
-        return
-      }
+      if (!usesDraft && !(await confirmDiscard())) return
 
-      const config = source.value !== 'static' ? validate() : void 0
+      if (busy.value || source.value !== selectedSource) return
 
-      if (source.value !== 'static' && !config) return
+      const config = usesDraft ? validate() : void 0
+
+      if (usesDraft && !config) return
 
       try {
         busy.value = true
+        saving.value = true
 
-        if (source.value === 'remote' && config)
+        if (readOnly) await activateRemoteRouteSource()
+        else if (selectedSource === 'remote' && config)
           await saveRemoteRouteConfig(config, revision)
-        else saveRouteSource(source.value, config)
+        else saveRouteSource(selectedSource, config)
       } catch (reason) {
         report(reason)
       } finally {
         busy.value = false
+        saving.value = false
       }
     }
 
@@ -238,6 +278,10 @@ export default defineComponent({
           <NTag
             type={routeSourceStatus.error ? 'warning' : 'info'}
             bordered={false}
+            themeOverrides={{
+              textColorInfo: 'var(--r-text)',
+              textColorWarning: 'var(--r-text)',
+            }}
           >
             {t('active', { source: t(routeSourceStatus.active) })}
           </NTag>
@@ -251,16 +295,23 @@ export default defineComponent({
 
         <NCard title={t('source')}>
           <NFlex align="center" justify="space-between">
-            <NRadioGroup v-model:value={source.value} aria-label={t('source')}>
-              {!serverRoutesRequired && (
-                <>
-                  <NRadioButton value="static">{t('static')}</NRadioButton>
-                  <NRadioButton value="local">{t('local')}</NRadioButton>
-                </>
-              )}
-              <NRadioButton value="remote" disabled={!remoteRouteUrl}>
-                {t('remote')}
-              </NRadioButton>
+            <NRadioGroup
+              class="route-management__source-options"
+              v-model:value={source.value}
+              disabled={busy.value}
+              aria-label={t('source')}
+            >
+              <NFlex size={[12, 8]}>
+                {!serverRoutesRequired && (
+                  <>
+                    <NRadio value="static">{t('static')}</NRadio>
+                    <NRadio value="local">{t('local')}</NRadio>
+                  </>
+                )}
+                <NRadio value="remote" disabled={!remoteRouteUrl}>
+                  {t('remote')}
+                </NRadio>
+              </NFlex>
             </NRadioGroup>
             <NButton
               type="primary"
@@ -294,19 +345,27 @@ export default defineComponent({
         <div class="route-management__workspace">
           <NCard title={t('manifest')}>
             <NFlex class="route-management__tools">
-              <NButton size="small" onClick={loadStatic}>
+              <NButton
+                size="small"
+                disabled={busy.value}
+                onClick={() => void replaceAfterConfirmation(loadStatic)}
+              >
                 {t('loadStatic')}
               </NButton>
               {remoteRouteUrl && (
                 <NButton
                   size="small"
-                  loading={busy.value}
-                  onClick={() => void loadRemote()}
+                  disabled={busy.value}
+                  onClick={() => void replaceAfterConfirmation(loadRemote)}
                 >
                   {t('loadRemote')}
                 </NButton>
               )}
-              <NButton size="small" onClick={() => file.value?.click()}>
+              <NButton
+                size="small"
+                disabled={busy.value}
+                onClick={() => file.value?.click()}
+              >
                 {t('import')}
               </NButton>
               <input
@@ -337,6 +396,7 @@ export default defineComponent({
                 >
                   <NInput
                     v-model:value={newPage.path}
+                    disabled={busy.value}
                     placeholder="/reports"
                     inputProps={{ id: pathId, required: true }}
                   />
@@ -348,6 +408,7 @@ export default defineComponent({
                 >
                   <NInput
                     v-model:value={newPage.title}
+                    disabled={busy.value}
                     inputProps={{ id: titleId, required: true }}
                   />
                 </NFormItem>
@@ -358,12 +419,18 @@ export default defineComponent({
                 >
                   <NSelect
                     v-model:value={newPage.component}
+                    disabled={busy.value}
                     options={viewOptions}
                     filterable
                     aria-labelledby={viewId}
                   />
                 </NFormItem>
-                <NButton attrType="submit" secondary type="primary">
+                <NButton
+                  attrType="submit"
+                  secondary
+                  type="primary"
+                  disabled={busy.value}
+                >
                   {t('addPage')}
                 </NButton>
               </form>
@@ -377,6 +444,7 @@ export default defineComponent({
                 class="route-management__editor"
                 type="textarea"
                 value={draft.value}
+                disabled={busy.value}
                 rows={19}
                 inputProps={{
                   id: editorId,
@@ -402,7 +470,7 @@ export default defineComponent({
               </span>
             </NFlex>
             {error.value && (
-              <NAlert type="error" title={t('invalid')}>
+              <NAlert type="error" title={t('invalid')} {...{ role: 'alert' }}>
                 <pre class="route-management__error">{error.value}</pre>
               </NAlert>
             )}

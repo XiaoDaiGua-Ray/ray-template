@@ -1,5 +1,6 @@
 import { call } from '@ray-template/composables/vue/call'
 import { isEqual } from 'lodash-es'
+import { NButton, NEmpty } from 'naive-ui'
 import type { PaginationProps } from 'naive-ui'
 import {
   computed,
@@ -12,7 +13,6 @@ import {
   watch,
 } from 'vue'
 import type { ExtractPublicPropTypes, PropType } from 'vue'
-import { useUiServices } from '../../services'
 import Search from './components/Search'
 import type { TableSearchFormInst } from './components/Search'
 import { useTableLocale } from './locale'
@@ -123,7 +123,6 @@ export default defineComponent({
   },
   setup(props, { attrs, slots, expose, emit }) {
     const { t } = useTableLocale()
-    const { reportError } = useUiServices()
     const table = shallowRef<TablePanelInst>()
     const searchForm = useTemplateRef<TableSearchFormInst>('searchForm')
     const customFilters = ref(!!slots.filters)
@@ -261,11 +260,7 @@ export default defineComponent({
           ? { page: page.value, pageSize: pageSize.value }
           : void 0,
       updatePage,
-      reportError: (error) => {
-        emit('request-error', error)
-
-        if (!slots.error) reportError?.(t('requestError'))
-      },
+      reportError: (error) => emit('request-error', error),
     })
     const reload = (resetPage = false) => {
       if (resetPage) updatePage(1)
@@ -481,7 +476,40 @@ export default defineComponent({
 
     return () => {
       const { request, search, loading: externalLoading, remote } = props
-      const { filters, error, notice, ...panelSlots } = slots
+      const { filters, error, notice, empty, ...panelSlots } = slots
+      const failed = !!request && requestPhase.value === 'failed'
+      const loading = requestPhase.value === 'loading' || externalLoading
+      const searched = Object.keys(applied.value.values).length > 0
+      let renderEmpty = empty
+
+      if (failed && error) renderEmpty = () => []
+      else if (failed || (!loading && !empty && searched)) {
+        renderEmpty = () => [
+          <NEmpty>
+            {{
+              default: () => (
+                <span role={failed ? 'alert' : 'status'}>
+                  {t(failed ? 'requestError' : 'noMatches')}
+                </span>
+              ),
+              extra: () =>
+                failed ? (
+                  <NButton size="small" onClick={() => void reload()}>
+                    {t('retry')}
+                  </NButton>
+                ) : searchFields.value.length ? (
+                  <NButton
+                    size="small"
+                    onClick={() => void instance.resetSearch()}
+                  >
+                    {t('resetFilters')}
+                  </NButton>
+                ) : null,
+            }}
+          </NEmpty>,
+        ]
+      }
+
       const paginationProps: false | PaginationProps =
         pagination.value === false
           ? false
@@ -510,7 +538,7 @@ export default defineComponent({
           }
           rowActionsDisabled={!!request && !activeResult.value}
           reload={request ? reload : void 0}
-          loading={requestPhase.value === 'loading' || externalLoading}
+          loading={loading}
           pagination={paginationProps}
           onUpdatePage={setPage}
           onUpdatePageSize={setPageSize}
@@ -536,10 +564,8 @@ export default defineComponent({
                     />
                   )
                 : void 0,
-            notice:
-              requestPhase.value === 'failed' && error
-                ? () => error({ reload })
-                : notice,
+            empty: renderEmpty,
+            notice: failed && error ? () => error({ reload }) : notice,
           }}
         </TablePanel>
       )

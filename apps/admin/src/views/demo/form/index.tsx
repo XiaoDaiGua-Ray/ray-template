@@ -1,5 +1,6 @@
 import { useI18n } from '@/hooks'
 import { RForm, useForm } from '@ray-template/ui/form'
+import { RIcon } from '@ray-template/ui/icon'
 import {
   NButton,
   NCard,
@@ -124,7 +125,26 @@ export default defineComponent({
                     inputProps={{ id: ids.age }}
                     min={0}
                     max={120}
-                  />
+                  >
+                    {{
+                      'minus-icon': () => (
+                        <>
+                          <RIcon name="action/minus" aria-hidden="true" />
+                          <span class="r-demo-control-label">
+                            {t('form.decreaseAge')}
+                          </span>
+                        </>
+                      ),
+                      'add-icon': () => (
+                        <>
+                          <RIcon name="action/add" aria-hidden="true" />
+                          <span class="r-demo-control-label">
+                            {t('form.increaseAge')}
+                          </span>
+                        </>
+                      ),
+                    }}
+                  </NInputNumber>
                 </NFormItemGi>
                 <NFormItemGi label={t('form.date')} path="date">
                   <NDatePicker v-model:value={model.value.date} type="date" />

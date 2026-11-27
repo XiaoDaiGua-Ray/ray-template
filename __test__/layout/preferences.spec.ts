@@ -294,7 +294,7 @@ describe('layout preferences', () => {
     }
   })
 
-  it('uses the contrast of each resolved button fill after importing an accent and switching modes', () => {
+  it('keeps light primary buttons white and resolves custom colors across modes', () => {
     const pinia = createPinia()
 
     setActivePinia(pinia)
@@ -315,10 +315,18 @@ describe('layout preferences', () => {
 
     try {
       store.changePrimaryColor('#2d8cf0')
+      expect(store.themeOverrides.common?.primaryColor).toBe('#2d8cf0')
       expect(store.themeOverrides.Button).toMatchObject({
-        colorPrimary: 'rgb(45, 140, 240)',
-        textColorPrimary: '#000',
-        textColorHoverPrimary: '#000',
+        colorPrimary: 'rgb(34, 112, 194)',
+        colorHoverPrimary: 'rgb(57, 121, 188)',
+        colorPressedPrimary: 'rgb(31, 106, 184)',
+        textColorPrimary: '#fff',
+        textColorHoverPrimary: '#fff',
+        textColorPressedPrimary: '#fff',
+        textColorFocusPrimary: '#fff',
+        borderPrimary: '1px solid rgb(34, 112, 194)',
+        textColorTextPrimary: 'rgb(34, 112, 194)',
+        textColorGhostPrimary: 'rgb(34, 112, 194)',
       })
       const primaryColor = 'hsla(0, 0%, 90%, 0.1)'
 
@@ -342,7 +350,10 @@ describe('layout preferences', () => {
       ])
       store.updateSettingState('appTheme', 'light')
       pixels = [252, 252, 252, 255, 234, 234, 234, 255]
-      expect(store.themeOverrides.Button?.textColorPrimary).toBe('#000')
+      expect(store.themeOverrides.Button).toMatchObject({
+        colorPrimary: 'rgb(111, 111, 111)',
+        textColorPrimary: '#fff',
+      })
       expect(paints.at(-3)).toBe('#ffffff')
       store.changePrimaryColor()
       expect(store.themeOverrides.Button?.textColorPrimary).toBeUndefined()

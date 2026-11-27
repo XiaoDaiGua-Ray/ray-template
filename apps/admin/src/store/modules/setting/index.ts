@@ -106,6 +106,7 @@ export const piniaSettingStore = defineStore(
               accent.primaryColor,
               accent.primaryColorHover ?? accent.primaryColor,
               surface,
+              mode,
             ),
           },
         }),

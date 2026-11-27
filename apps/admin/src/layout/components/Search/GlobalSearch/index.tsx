@@ -19,6 +19,7 @@ export default defineComponent({
   emits: ['update:show'],
   setup(props, { emit }) {
     const { t } = useI18n('navigationSearch')
+    const { t: translate } = useI18n()
     const { changeMenuModelValue } = useMenuActions()
     const { getMenuOptions } = useMenuGetters()
     const { recentPaths, favoritePaths, storageUnavailable } =
@@ -43,13 +44,27 @@ export default defineComponent({
       },
     })
     const visibleLeaves = computed(() => {
-      const leaves: AppMenuOption[] = []
-      const visit = (items: AppMenuOption[]) => {
+      const leaves: { option: AppMenuOption; searchText: string }[] = []
+      const visit = (items: AppMenuOption[], trail = '') => {
         for (const item of items) {
           if (item.show === false) continue
 
-          if (item.children?.length) visit(item.children)
-          else leaves.push(item)
+          const badge = item.meta.extra
+          const badgeText =
+            badge?.show === false
+              ? ''
+              : badge?.i18nLabel
+                ? translate(badge.i18nLabel)
+                : (badge?.label ?? '')
+          const labels =
+            `${trail} ${item.breadcrumbLabel ?? ''} ${badgeText}`.trim()
+
+          if (item.children?.length) visit(item.children, labels)
+          else
+            leaves.push({
+              option: item,
+              searchText: labels.toLocaleLowerCase(),
+            })
         }
       }
 
@@ -58,7 +73,10 @@ export default defineComponent({
       return leaves
     })
     const menuByPath = computed(
-      () => new Map(visibleLeaves.value.map((item) => [item.fullPath, item])),
+      () =>
+        new Map(
+          visibleLeaves.value.map(({ option }) => [option.fullPath, option]),
+        ),
     )
     const savedOptions = (paths: readonly string[]) =>
       paths.flatMap((path) => {
@@ -73,9 +91,9 @@ export default defineComponent({
         return [
           {
             key: 'results',
-            options: visibleLeaves.value.filter((item) =>
-              item.breadcrumbLabel?.toLocaleLowerCase().includes(term),
-            ),
+            options: visibleLeaves.value
+              .filter(({ searchText }) => searchText.includes(term))
+              .map(({ option }) => option),
           },
         ]
 

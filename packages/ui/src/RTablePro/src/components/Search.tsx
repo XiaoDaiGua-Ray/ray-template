@@ -67,7 +67,14 @@ export default defineComponent({
     const wrapper = useTemplateRef<HTMLElement>('wrapper')
     const form = useTemplateRef<FormInst>('form')
     const { width } = useElementSize(wrapper)
-    const collapsed = ref(props.options?.defaultCollapsed ?? false)
+    const chosenCollapsed = ref<boolean>()
+    const collapsed = computed({
+      get: () =>
+        chosenCollapsed.value ?? props.options?.defaultCollapsed ?? false,
+      set: (value) => {
+        chosenCollapsed.value = value
+      },
+    })
     const measuredColumns = computed(() =>
       Math.min(
         gridSize(props.options?.maxColumns, 4),

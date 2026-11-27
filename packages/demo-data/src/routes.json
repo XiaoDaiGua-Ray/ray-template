@@ -155,6 +155,48 @@
       ]
     },
     {
+      "path": "/curd",
+      "meta": {
+        "i18nKey": "menu.CurdExamples",
+        "icon": "navigation/form",
+        "order": 18
+      },
+      "children": [
+        {
+          "path": "tags",
+          "name": "CurdTags",
+          "component": "demo/curd/tags",
+          "meta": { "i18nKey": "menu.CurdTags" }
+        },
+        {
+          "path": "projects",
+          "name": "CurdProjects",
+          "component": "demo/curd/projects",
+          "meta": { "i18nKey": "menu.CurdProjects" }
+        },
+        {
+          "path": "projects/new",
+          "name": "CurdProjectCreate",
+          "component": "demo/curd/project-create",
+          "meta": { "i18nKey": "menu.CurdProjectCreate", "sameLevel": true }
+        },
+        {
+          "path": "projects/:id",
+          "name": "CurdProjectDetail",
+          "component": "demo/curd/project-detail",
+          "props": true,
+          "meta": { "i18nKey": "menu.CurdProjectDetail", "sameLevel": true }
+        },
+        {
+          "path": "projects/:id/edit",
+          "name": "CurdProjectEdit",
+          "component": "demo/curd/project-edit",
+          "props": true,
+          "meta": { "i18nKey": "menu.CurdProjectEdit", "sameLevel": true }
+        }
+      ]
+    },
+    {
       "path": "/examples/components",
       "meta": {
         "i18nKey": "menu.DemoComponents",

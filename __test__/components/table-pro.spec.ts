@@ -271,7 +271,7 @@ it('clears even same-query rows on failure and when the request source changes',
   }
 })
 
-it('shows a toast and the normal empty state without an inline alert, then allows retry', async () => {
+it('shows a persistent request error with retry while preserving the ordinary empty slot', async () => {
   const request = vi
     .fn(async (_params: TableProParams) => response('Recovered', 1))
     .mockRejectedValueOnce(new Error('offline'))
@@ -299,14 +299,16 @@ it('shows a toast and the normal empty state without an inline alert, then allow
   try {
     await flushPromises()
     expect(table.emitted('request-error')).toHaveLength(1)
-    expect(reportError).toHaveBeenCalledExactlyOnceWith(
-      "Couldn't load the data",
-    )
+    expect(reportError).not.toHaveBeenCalled()
     expect(table.getComponent(NDataTable).props('pagination')).toBe(false)
-    expect(table.text()).toContain('Custom empty state')
+    expect(table.text()).not.toContain('Custom empty state')
     expect(table.text()).toContain('Always visible notice')
-    expect(table.find('.n-alert').exists()).toBe(false)
-    await instance.reload()
+    expect(table.get('[role="alert"]').text()).toBe("Couldn't load the data")
+    await table
+      .findAll('button')
+      .find((item) => item.text() === 'Retry')!
+      .trigger('click')
+    await flushPromises()
 
     expect(request.mock.calls.map(([params]) => params)).toEqual([{}, {}])
     expect(table.text()).toContain('Recovered')
@@ -317,6 +319,42 @@ it('shows a toast and the normal empty state without an inline alert, then allow
       pageSize: null,
       total: 1,
     })
+    request.mockResolvedValueOnce({ data: [], total: 0 })
+    await instance.reload()
+    expect(table.text()).toContain('Custom empty state')
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+it('offers a filter reset when a successful query returns no matches', async () => {
+  const request = vi.fn(async ({ name }: TableProParams) =>
+    name ? { data: [], total: 0 } : response('Member', 1),
+  )
+  const wrapper = mount(RTablePro, {
+    props: {
+      columns,
+      request,
+      pagination: false,
+      search: [{ key: 'name', label: 'Name' }],
+    },
+  })
+  const table = wrapper.vm as unknown as TableProInst
+
+  try {
+    await flushPromises()
+    table.setSearchValues({ name: 'missing' })
+    await table.submitSearch()
+    expect(wrapper.get('span[role="status"]').text()).toBe(
+      'No results match the filters',
+    )
+    await wrapper
+      .findAll('button')
+      .find((item) => item.text() === 'Reset filters')!
+      .trigger('click')
+    await flushPromises()
+    expect(request.mock.lastCall?.[0]).toEqual({})
+    expect(wrapper.text()).toContain('Member')
   } finally {
     wrapper.unmount()
   }

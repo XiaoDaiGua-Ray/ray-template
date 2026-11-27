@@ -15,12 +15,10 @@
 .r-layout-presets {
   box-sizing: border-box;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(72px, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 72px), 1fr));
   gap: 6px;
   max-inline-size: min(100%, 410px);
   padding: 5px;
-  overflow-x: auto;
 }
 
 .r-layout-preset {

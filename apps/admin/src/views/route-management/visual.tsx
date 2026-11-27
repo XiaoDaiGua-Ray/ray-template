@@ -30,6 +30,7 @@ import {
 } from 'naive-ui'
 import type { TreeOption } from 'naive-ui'
 import { downloadJson } from './download-json'
+import { useRouteDraftGuard } from './use-draft-guard'
 
 type Kind = 'page' | 'group' | 'redirect' | 'external'
 
@@ -57,6 +58,11 @@ export default defineComponent({
     const text = (key: string) => t<string>(key)
     const { t: translate } = useI18n()
     const records = ref<RouteConfigRecord[]>([])
+    const baseline = ref('[]')
+    const confirmDiscard = useRouteDraftGuard(
+      () => JSON.stringify(records.value) !== baseline.value,
+      () => saving.value,
+    )
     const selected = ref<number>()
     const expanded = ref<(string | number)[]>([])
     const error = ref('')
@@ -115,6 +121,8 @@ export default defineComponent({
       valid.value = false
     }
     const load = async () => {
+      if (loading.value || saving.value) return
+
       loading.value = true
 
       try {
@@ -127,6 +135,7 @@ export default defineComponent({
           exportRouteConfig(getStaticAppRoutes())
 
         records.value = orderRoutes(structuredClone(config.routes))
+        baseline.value = JSON.stringify(records.value)
         selected.value = tree.value.options[0]?.key as number | undefined
         expanded.value = []
         clearResult()
@@ -366,7 +375,11 @@ export default defineComponent({
           title={text('visualTitle')}
           description={text('visualDescription')}
         >
-          <NTag type="info" bordered={false}>
+          <NTag
+            type="info"
+            bordered={false}
+            themeOverrides={{ textColorInfo: 'var(--r-text)' }}
+          >
             {t('active', { source: text(routeSourceStatus.active) })}
           </NTag>
         </AppPageHeader>
@@ -405,12 +418,14 @@ export default defineComponent({
             >
               {text('export')}
             </NButton>
-            <NPopconfirm onPositiveClick={load}>
-              {{
-                trigger: () => <NButton>{text('resetDraft')}</NButton>,
-                default: () => text('resetConfirm'),
+            <NButton
+              disabled={loading.value || saving.value}
+              onClick={async () => {
+                if (await confirmDiscard()) await load()
               }}
-            </NPopconfirm>
+            >
+              {text('resetDraft')}
+            </NButton>
             <span role="status">{valid.value ? text('draftValid') : ''}</span>
           </NFlex>
           {error.value && (
@@ -423,7 +438,11 @@ export default defineComponent({
             </NAlert>
           )}
         </NCard>
-        <div class="route-management__workspace route-management__workspace--visual">
+        <div
+          class="route-management__workspace route-management__workspace--visual"
+          inert={loading.value || saving.value}
+          aria-busy={loading.value || saving.value}
+        >
           <NCard title={text('preview')}>
             {addMenu('addRoot')}
             <NTree

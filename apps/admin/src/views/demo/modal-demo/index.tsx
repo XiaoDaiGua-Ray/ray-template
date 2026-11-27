@@ -96,6 +96,7 @@ export default defineComponent({
           v-model:show={visible.value}
           preset={variant.value === 'dialog' ? 'dialog' : 'card'}
           title={t(`modal.${variant.value}`)}
+          aria-label={t(`modal.${variant.value}`)}
           fullscreen={variant.value === 'fullscreen'}
           draggable={variant.value !== 'fullscreen'}
           cardWidth={`min(${width.value ?? 480}px, calc(100vw - 32px))`}

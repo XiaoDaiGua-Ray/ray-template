@@ -55,6 +55,8 @@ orders: { load: () => import('@/views/orders'), name: 'Orders' },
 
 现成的「系统管理 → 用户管理」已演示组织筛选、远端查询、新增编辑、详情、批量操作和接口权限。可先对照这条完整流程，再接入自己的业务。其 API 与数据结构见[标准契约](./backend)。
 
+在 [CURD 交互示例](./curd-examples) 中，可以对比同一列表中的弹窗和抽屉，以及用独立路由组合新增、详情和编辑的做法。
+
 ## 接入 API
 
 在 `apps/admin/src/api` 写订单请求函数，将 TablePro 的分页、筛选条件映射成后端的字段，并把 `data` 替换成 `request={loadOrders}`。接口需返回当前页数据和筛选后的总数。参照[远端 TablePro 在线示例](../reference/table-pro-examples#远端查询与失败恢复)接入排序、取消和错误重试。

@@ -50,7 +50,7 @@ const renderRemote = () => (
 )
 ```
 
-- 远端 `request(params, signal)` 返回 `Promise<{ data, total }>`。组件只采用最新请求结果；切换请求源或筛选范围时清空旧行和总数，切页或修改每页条数时隐藏旧行。没有当前页结果时，实例取数为空、CSV 和打印不可用。请求失败时清空行与总数，沿用空态，并通过宿主 Toast 提醒；调用方可用实例 `reload()` 重试。要中止底层 HTTP，请把 signal 交给请求客户端。
+- 远端 `request(params, signal)` 返回 `Promise<{ data, total }>`。组件只采用最新请求结果；切换请求源或筛选范围时清空旧行和总数，切页或修改每页条数时隐藏旧行。没有当前页结果时，实例取数为空、CSV 和打印不可用。请求失败时清空行与总数，表格会显示错误和重试按钮。调用方也可以用实例 `reload()` 重试。要中止底层 HTTP，请把 signal 交给请求客户端。
 - 搜索提交回到第 1 页。外部筛选用 `params`，复杂表单可从 `filters` 插槽调用 `submit(values)`。服务端排序和过滤由调用方将事件值映射进 `params`。
 - 默认每页 10 条；用 `pageSize`、`pagination.pageSizes` 调整，或传 `pagination={false}` 关闭。关闭时不添加分页字段；`bare pagination` 可单独开启分页。
 - 初始页用 `pagination.defaultPage`。远端模式下组件管理当前页、每页条数和总数；调用方已有自己的远端控制时可传 `remote + data + pagination`，并自行处理范围切换。受控分页由调用方在回调中更新页码和每页条数；搜索重置和实例操作都触发对应回调。
@@ -64,7 +64,7 @@ const renderRemote = () => (
 - **交付与金额**填入商品级联、仓库树、最低金额、开票状态、自定义配送方式和交付时间。应用后展开匹配订单核对交付信息，留意请求中保留了 `minAmount: 0` 与 `invoiced: false`。
 - **试试校验**提交一个字符的关键词，查看校验提示及保留的列表。修正输入后，可以切换「输入后自动应用」，快速连续编辑并观察列表请求。
 
-在「最近请求」里还能让负责人或列表请求失败一次。负责人选项使用字段下方的重试；列表失败显示空态，通过再次查询恢复。
+在「最近请求」里还能让负责人或列表请求失败一次。负责人选项使用字段下方的重试。列表请求失败时，使用表格内的重试按钮。
 
 <AdminExample path="/tables/search" title="组合筛选、组织联动与失败重试" :height="960" />
 
@@ -227,9 +227,10 @@ Naive UI DataTable 的列定义、选择、展开、加载、空态和虚拟滚�
 | `filters`                     | 表格上方；接收 `{ submit(values) }`，传入字符串或数字键值，提交后回第一页。优先于内置 `search`。 |
 | `title` / `toolbar`           | 标题区左侧 / 操作区右侧；`bare` 下两者隐藏。                                                     |
 | `notice`                      | 正常情况下显示自定义提示。                                                                       |
-| `error`                       | 显式提供时在请求失败后替换 `notice`，接收 `{ reload }` 并接管默认 Toast。                        |
+| `error`                       | 请求失败时接管默认反馈并替换 `notice`，接收 `{ reload }`。                                       |
 | `tableFooter` / `tableAction` | DataTable 之后的额外区域。                                                                       |
-| 其余插槽                      | 转给 Naive UI DataTable，例如空态和加载。                                                        |
+| `empty`                       | 自定义查询成功后的空态。默认区分无数据和无匹配结果，后者为内置筛选提供重置操作。                 |
+| 其余插槽                      | 转给 Naive UI DataTable，例如加载状态。                                                          |
 
 `TableProInst` 的 `reload(resetPage?)`、`setPage(page)`、`setPageSize(size)` 返回 `Promise<void>`。请求错误由事件报告；该 Promise 的完成不能用作业务成功判据。`getTableInstance()` 可能为 `null`；`print(options?)` 返回 `Promise<boolean>` 表示是否发起预览；`downloadCsv(options?)` 发起浏览器下载；`copyImage(options?)` 返回是否成功写入 PNG 剪贴板。
 

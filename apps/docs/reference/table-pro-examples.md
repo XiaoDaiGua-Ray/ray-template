@@ -31,7 +31,7 @@ import AdminExample from '../examples/AdminExample.vue'
 1. 复制某行姓名或邮箱的一部分，填入上方筛选区并提交。查询回到第 1 页，分页使用筛选后的总数。
 2. 清除条件后排序「年龄」并翻页。年龄排序通过 `onUpdateSorter` 转成 `params.sortAge`，在分页前作用于整个结果集。
 3. 分别在两页勾选行；工具栏显示跨页选中总数。「更多操作 → 导出 CSV」导出当前页可见数据列。
-4. 点击「模拟请求失败」，观察旧行清空和错误提示；点击「刷新」恢复。传给 `request` 的 `signal` 可转交给 HTTP 客户端。
+4. 点击「模拟请求失败」，观察旧行清空和表内错误提示。点击「重试」恢复。传给 `request` 的 `signal` 可转交给 HTTP 客户端。
 
 <AdminExample path="/tables/remote" title="远端查询、服务端排序与重试" :height="695" deferred />
 
@@ -59,7 +59,7 @@ import AdminExample from '../examples/AdminExample.vue'
 2. **联动和取消**：快速切换北区和南区。负责人草稿会清空，旧的候选请求会取消。在南区候选项中搜索「王雨」。
 3. **零值与布尔值**：点击「交付与金额」，应用条件后展开订单。查看商品级联、仓库树、配送控件和日期时间字段如何配合，确认参数保留 `minAmount: 0` 与 `invoiced: false`。
 4. **校验与自动查询**：提交单字符关键词，确认旧结果仍在；修正输入后切换为输入后自动应用，连续编辑观察防抖。
-5. **分别恢复失败**：让负责人候选或列表失败一次。候选可在字段处重试，列表可再次提交。
+5. **分别恢复失败**：让负责人候选或列表失败一次。候选可在字段处重试，列表可在表格内重试。
 
 <AdminExample path="/tables/search" title="组合条件、远程选项和高级搜索" :height="960" deferred />
 

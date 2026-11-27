@@ -9,11 +9,14 @@
     </summary>
     <div v-if="!deferred || started" class="ray-admin-example-frame">
       <iframe
+        ref="exampleFrame"
         class="ray-admin-example"
-        :src="src"
+        :src="frameSrc"
         :title="title"
         :height="height ?? 490"
         loading="lazy"
+        referrerpolicy="strict-origin"
+        @load="syncTheme"
       />
     </div>
     <p>
@@ -24,7 +27,7 @@
 
 <script setup lang="ts">
 import { useData, withBase } from 'vitepress'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 
 const props = defineProps<{
   path: string
@@ -35,19 +38,24 @@ const props = defineProps<{
   deferred?: boolean
 }>()
 const { isDark, lang } = useData()
+const frame = useTemplateRef<HTMLIFrameElement>('exampleFrame')
 const started = ref(false)
+const frameDark = ref(isDark.value)
 const newTabText = computed(() =>
   lang.value.startsWith('en')
     ? 'Run this example in a new tab'
     : '在新标签页运行此示例',
 )
 const openExample = (event: Event) => {
-  if ((event.currentTarget as HTMLDetailsElement).open) started.value = true
+  if ((event.currentTarget as HTMLDetailsElement).open && !started.value) {
+    frameDark.value = isDark.value
+    started.value = true
+  }
 }
 const adminBase = withBase('/').replace(/[^/]+\/$/, '')
-const src = computed(() => {
+const exampleUrl = (dark: boolean) => {
   const query = new URLSearchParams({
-    theme: isDark.value ? 'dark' : 'light',
+    theme: dark ? 'dark' : 'light',
     lang: lang.value.startsWith('en') ? 'en' : 'zh-CN',
   })
 
@@ -60,5 +68,22 @@ const src = computed(() => {
     : ''
 
   return `${server}${adminBase}example.html?${query}#${props.path}`
-})
+}
+const frameSrc = computed(() => exampleUrl(frameDark.value))
+const src = computed(() => exampleUrl(isDark.value))
+
+const syncTheme = () => {
+  const iframe = frame.value
+
+  iframe?.contentWindow?.postMessage(
+    {
+      type: 'ray-template:example-theme',
+      theme: isDark.value ? 'dark' : 'light',
+    },
+    new URL(iframe.src).origin,
+  )
+}
+
+onMounted(syncTheme)
+watch(isDark, syncTheme)
 </script>

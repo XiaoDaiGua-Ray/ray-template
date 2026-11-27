@@ -32,6 +32,8 @@
     "profile": "Profile",
     "name": "Name",
     "age": "Age",
+    "decreaseAge": "Decrease age",
+    "increaseAge": "Increase age",
     "date": "Date of birth",
     "gender": "Gender",
     "female": "Female",

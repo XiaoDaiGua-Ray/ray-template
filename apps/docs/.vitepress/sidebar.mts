@@ -39,6 +39,11 @@ export function createSidebar(english: boolean): DefaultTheme.Sidebar {
       text: label('开发指南', 'Development'),
       items: [
         entry(
+          'CURD 交互示例',
+          'CURD interaction examples',
+          '/guide/curd-examples',
+        ),
+        entry(
           '路由、菜单与权限',
           'Routes, menus, and permissions',
           '/guide/routing',

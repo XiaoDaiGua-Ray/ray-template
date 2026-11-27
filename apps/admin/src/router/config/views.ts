@@ -20,6 +20,26 @@ const views = {
     load: () => import('@/views/demo/context-menu/index'),
     name: 'ContextMenuDemo',
   },
+  'demo/curd/tags': {
+    load: () => import('@/views/demo/curd/tags'),
+    name: 'CurdTags',
+  },
+  'demo/curd/projects': {
+    load: () => import('@/views/demo/curd/projects'),
+    name: 'CurdProjects',
+  },
+  'demo/curd/project-create': {
+    load: () => import('@/views/demo/curd/project-create'),
+    name: 'CurdProjectCreate',
+  },
+  'demo/curd/project-detail': {
+    load: () => import('@/views/demo/curd/project-detail'),
+    name: 'CurdProjectDetail',
+  },
+  'demo/curd/project-edit': {
+    load: () => import('@/views/demo/curd/project-edit'),
+    name: 'CurdProjectEdit',
+  },
   'demo/directive': {
     load: () => import('@/views/demo/directive/index'),
     name: 'RDirective',

@@ -2,8 +2,14 @@
   max-width: 1360px;
   margin-inline: auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   container-type: inline-size;
+
+  &__source-options {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
 
   &__workspace {
     display: grid;
@@ -51,6 +57,7 @@
   }
 
   &__editor {
+    min-inline-size: 0;
     font-family: var(--r-font-mono);
     font-size: 13px;
   }

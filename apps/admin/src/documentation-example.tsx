@@ -30,6 +30,7 @@ import type { RouteRecordRaw } from 'vue-router'
 const examplePaths = new Set([
   '/dashboard',
   '/tables',
+  '/curd',
   '/form',
   '/modal-demo',
   '/echart',
@@ -134,6 +135,22 @@ async function mountExample() {
 
   if (params.get('theme') === 'dark') darkTheme()
   else lightTheme()
+
+  if (window.parent !== window && document.referrer) {
+    const parentOrigin = new URL(document.referrer).origin
+
+    window.addEventListener('message', ({ origin, source, data }) => {
+      if (
+        origin !== parentOrigin ||
+        source !== window.parent ||
+        data?.type !== 'ray-template:example-theme'
+      )
+        return
+
+      if (data.theme === 'dark') darkTheme()
+      else if (data.theme === 'light') lightTheme()
+    })
+  }
 
   setAppRouteModules(examples)
 

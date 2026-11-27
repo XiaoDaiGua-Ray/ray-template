@@ -5,6 +5,7 @@ import { resolveLandingPath } from '@/router/utils/resolve-landing-path'
 import { useSigningActions } from '@/store'
 import { announceAdminSessionChange } from '@/store/modules/signing'
 import { RForm, useForm } from '@ray-template/ui/form'
+import { RIcon } from '@ray-template/ui/icon'
 import { NButton, NFlex, NFormItem, NInput } from 'naive-ui'
 
 export default defineComponent({
@@ -16,6 +17,7 @@ export default defineComponent({
     const router = useRouter()
     const route = useRoute()
     const loading = ref(false)
+    const passwordVisible = ref(false)
     const signingForm = reactive({ name: '', pwd: '' })
     const nameId = useId()
     const passwordId = useId()
@@ -113,10 +115,33 @@ export default defineComponent({
               required: true,
               enterkeyhint: 'go',
             }}
-            type="password"
-            showPasswordOn="click"
+            type={passwordVisible.value ? 'text' : 'password'}
             placeholder={t('PasswordPlaceholder')}
-          />
+          >
+            {{
+              suffix: () => (
+                <NButton
+                  attrType="button"
+                  quaternary
+                  size="small"
+                  aria-controls={passwordId}
+                  aria-label={t(
+                    passwordVisible.value ? 'HidePassword' : 'ShowPassword',
+                  )}
+                  onClick={() => {
+                    passwordVisible.value = !passwordVisible.value
+                  }}
+                >
+                  <RIcon
+                    name={
+                      passwordVisible.value ? 'action/eye-off' : 'action/eye'
+                    }
+                    aria-hidden="true"
+                  />
+                </NButton>
+              ),
+            }}
+          </NInput>
         </NFormItem>
         <NFlex vertical>
           <NButton

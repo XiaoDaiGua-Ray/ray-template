@@ -50,6 +50,7 @@
   "optionsFailed": "Could not load organizations and roles",
   "retry": "Retry",
   "viewNamed": "View details for {name}",
+  "moreNamed": "More actions for {name}",
   "editNamed": "Edit {name}",
   "deleteNamed": "Delete {name}",
   "enableNamed": "Enable {name}",

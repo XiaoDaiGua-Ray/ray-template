@@ -78,6 +78,28 @@ it('applies the latest measured search column count on the next frame', async ()
   }
 })
 
+it('follows a measured collapse default until the user chooses a state', async () => {
+  const fields = [
+    { key: 'name', label: 'Name' },
+    { key: 'team', label: 'Team' },
+  ]
+  const wrapper = mount(RTablePro, { props: { columns, search: { fields } } })
+
+  try {
+    const grid = wrapper.getComponent(NGrid)
+
+    expect(grid.props('collapsed')).toBe(false)
+    await wrapper.setProps({ search: { fields, defaultCollapsed: true } })
+    expect(grid.props('collapsed')).toBe(true)
+    await wrapper.get('button[aria-expanded="false"]').trigger('click')
+    await wrapper.setProps({ search: { fields, defaultCollapsed: false } })
+    await wrapper.setProps({ search: { fields, defaultCollapsed: true } })
+    expect(grid.props('collapsed')).toBe(false)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 it('labels compound picker triggers and both endpoints of a date range', async () => {
   const fields: TableProSearchOptions['fields'] = [
     { key: 'created', type: 'dateRange', label: 'Created' },

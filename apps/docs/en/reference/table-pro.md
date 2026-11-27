@@ -50,7 +50,7 @@ const renderRemote = () => (
 )
 ```
 
-- Remote `request(params, signal)` returns `Promise<{ data, total }>`. The component accepts only the latest result. Changing the source or filter scope clears old rows and the total. Changing the page or page size hides old rows. Until the current page resolves, the instance returns no rows and CSV and printing are unavailable. A failure clears rows and total, shows the empty state, and uses the host toast. Retry with `reload()`. Forward the signal to the HTTP client to cancel the transport.
+- Remote `request(params, signal)` returns `Promise<{ data, total }>`. The component accepts only the latest result. Changing the source or filter scope clears old rows and the total. Changing the page or page size hides old rows. Until the current page resolves, the instance returns no rows and CSV and printing are unavailable. A failure clears rows and total and displays an error with a retry button in the table. Call `reload()` to retry from code. Forward the signal to the HTTP client to cancel the transport.
 - Submitting search returns to page 1. Pass external filters in `params`, or use `submit(values)` from the `filters` slot for a custom form. Map sort and filter events into `params` for server-side processing.
 - The default is 10 rows per page. Set `pageSize` or `pagination.pageSizes`, or disable pagination with `pagination={false}`. Disabling omits pagination fields. `bare pagination` enables only pagination on a bare table.
 - Set the initial page with `pagination.defaultPage`. With `request`, TablePro owns the page, page size, and total. To manage remote data yourself, use `remote + data + pagination` and handle filter scope changes. In controlled mode, update the page and size in their callbacks. Search reset and instance actions invoke the corresponding callbacks.
@@ -64,7 +64,7 @@ Start with any of the following scenarios. Compare the draft, applied filters, a
 - **Delivery and amount.** Use the product cascader, warehouse tree, minimum amount, invoice state, custom delivery method, and delivery time. Apply the filters and expand a matching order to check delivery details. The request retains `minAmount: 0` and `invoiced: false`.
 - **Validation.** Submit a one-character keyword and check the error while the previous rows remain visible. Correct it, switch to automatic apply on input, and edit rapidly to observe the list requests.
 
-Use the recent request controls to fail either the owner lookup or the list once. Retry owner options under the field. For a list failure, submit the query again from the empty state.
+Use the recent request controls to fail either the owner lookup or the list once. Retry owner options under the field. For a list failure, use the retry button in the table.
 
 <AdminExample path="/tables/search" title="Combined filters, dependent fields, and retry" :height="960" />
 
@@ -227,9 +227,10 @@ Pagination objects use `TableProPagination`. Replace the old `pagination.onChang
 | `filters`                     | Above the table. Receives `{ submit(values) }` for string- or number-keyed filters. Submit returns to page 1. Takes precedence over built-in `search`. |
 | `title` / `toolbar`           | Left title area and right action area. Both are hidden in `bare` mode.                                                                                 |
 | `notice`                      | Custom notice in normal conditions.                                                                                                                    |
-| `error`                       | Replaces `notice` after failure if supplied. Receives `{ reload }` and replaces the default toast.                                                     |
+| `error`                       | Replaces `notice` and the default feedback on request failure. Receives `{ reload }`.                                                                  |
 | `tableFooter` / `tableAction` | Extra regions after DataTable.                                                                                                                         |
-| Other slots                   | Forwarded to Naive UI DataTable, including loading and empty state.                                                                                    |
+| `empty`                       | Custom empty view after a successful query. The default distinguishes zero rows from zero filter matches and offers a reset for built-in filters.      |
+| Other slots                   | Forwarded to Naive UI DataTable, including loading.                                                                                                    |
 
 `TableProInst.reload(resetPage?)`, `setPage(page)`, and `setPageSize(size)` return `Promise<void>`. Request errors use events, so promise completion alone does not establish business success. `getTableInstance()` may be `null`. `print(options?)` returns `Promise<boolean>` indicating whether a preview was requested. `downloadCsv(options?)` initiates a browser download. `copyImage(options?)` reports whether a PNG was written to the clipboard.
 

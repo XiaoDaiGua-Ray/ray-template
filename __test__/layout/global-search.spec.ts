@@ -86,7 +86,16 @@ it('does not navigate while composing and supports keyboard result focus and Ent
   }
   const menu = piniaMenuStore()
 
-  menu.options = [option('/visible', 'Visible page')]
+  menu.options = [
+    {
+      ...option('/tables', 'Table examples'),
+      meta: { extra: { label: 'TablePro' } },
+      children: [
+        option('/visible', 'Visible page'),
+        option('/hidden', 'Hidden page', false),
+      ],
+    },
+  ]
   const navigate = vi
     .spyOn(menu, 'changeMenuModelValue')
     .mockImplementation(() => void 0)
@@ -108,8 +117,13 @@ it('does not navigate while composing and supports keyboard result focus and Ent
     const input = wrapper.find('input').element as HTMLInputElement
 
     expect(document.activeElement).toBe(input)
-    input.value = 'Visible'
-    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await wrapper.get('input').setValue('tablepro')
+    await flushPromises()
+    expect(wrapper.findAll('.global-search__destination')).toHaveLength(1)
+    expect(wrapper.get('.global-search__destination').text()).toBe(
+      'Visible page',
+    )
+    await wrapper.get('input').setValue('Table examples')
     await flushPromises()
     expect(wrapper.findAll('.global-search__destination')).toHaveLength(1)
     input.dispatchEvent(

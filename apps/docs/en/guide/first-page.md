@@ -55,6 +55,8 @@ Add the `Orders` translation to both `menu.json` language files. If the current 
 
 User Management under System Management already demonstrates department filtering, remote queries, create and edit flows, details, bulk actions, and API permissions. Use it as a complete example when integrating a feature. [Standard API contract](./backend)
 
+Use the [CURD interaction examples](./curd-examples) to compare modals and drawers on one list with separate routes for Create, Detail, and Edit.
+
 ## Connect the API {#接入-api}
 
 Write the order query in `apps/admin/src/api`. Map TablePro pagination and filters to backend fields and replace `data` with `request={loadOrders}`. Return the current page of rows and the filtered total. Follow the [remote TablePro example](../reference/table-pro-examples#远端查询与失败恢复) for sorting, cancellation, and retry.

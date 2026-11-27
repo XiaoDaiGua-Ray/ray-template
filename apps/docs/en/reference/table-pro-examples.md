@@ -31,7 +31,7 @@ Click **Age** to cycle through ascending, descending, and default order. The tab
 1. Copy part of a row's name or email into the filter area and submit. The query returns to page 1 and pagination uses the filtered total.
 2. Clear the filters, sort by **Age**, and change pages. `onUpdateSorter` maps the sort to `params.sortAge`, which applies to the full result set before pagination.
 3. Select rows on two pages. The toolbar shows the total across pages. **More actions → Export CSV** exports visible data columns on the current page.
-4. Click **Simulate request failure** to see the old rows clear and an error appear. Click **Refresh** to recover. Forward `request`'s `signal` to the HTTP client for cancellation.
+4. Click **Simulate request failure** to see the old rows clear and an error appear in the table. Click **Retry** to recover. Forward `request`'s `signal` to the HTTP client for cancellation.
 
 <AdminExample path="/tables/remote" title="Remote queries, server-side sort, and retry" :height="695" deferred />
 
@@ -59,7 +59,7 @@ Switch between local matching and a mock remote query. After each action, compar
 2. **Dependencies and cancellation.** Switch quickly between North and South. The owner draft clears and the previous options request is canceled. Search South's options for **Wang**.
 3. **Zero and boolean values.** Apply the delivery and amount scenario and expand an order. Follow the product cascader, warehouse tree, delivery control, and datetime field. Confirm `minAmount: 0` and `invoiced: false` are preserved.
 4. **Validation and automatic apply.** Submit a one-character keyword and check that existing rows remain. Correct it, enable automatic submission on input, and edit repeatedly to see the debounce.
-5. **Recover independent failures.** Fail the owner options or list request once. Retry options at the field, or resubmit the list query.
+5. **Recover independent failures.** Fail the owner options or list request once. Retry options at the field and list requests in the table.
 
 <AdminExample path="/tables/search" title="Combined filters, remote options, and advanced search" :height="960" deferred />
 

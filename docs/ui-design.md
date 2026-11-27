@@ -70,6 +70,8 @@ Use `minmax(0, 1fr)`, `min-inline-size: 0`, logical sizing/spacing, and content-
 
 ## Page composition
 
+Use the [CURD interaction conventions](curd-conventions.md) for business lists, record details, and editing workflows.
+
 - Limit dashboard and explanatory demo content to 1360px and center it. Business tables continue to honor fluid/fixed-width layout preferences; do not narrow them globally.
 - Use `DemoPage` and `HookExample`, grouped by function. Separate interactive content from expandable code. Use native details elements for code, retain keyboard operation, and provide copying.
 - Hook examples use two columns when the content container reaches 900px. The layout lab uses settings/preview columns at 760px. Default to a single stacked column below those thresholds. Base decisions on available content width, not only browser-window width.

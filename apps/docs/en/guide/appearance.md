@@ -11,7 +11,7 @@ Switch styles under **Preferences → Appearance → Interface style**. Style is
 | Material         | Purple tones, larger radii, pill-shaped buttons, and layered surfaces.            |
 | Plain            | Neutral gray, small radii, and flat surfaces.                                     |
 
-A manually selected primary color takes precedence over a preset and is retained when switching styles. Use **Use preset color** to restore the active preset's color. Solid buttons with a custom primary color choose black or white text for the actual fill of each interaction state. A translucent fill is composited over the current card background. New users, restored defaults, and legacy settings without a style use Modern. An explicitly chosen style survives refresh and import.
+A manually selected primary color takes precedence over a preset and is retained when switching styles. Use **Use preset color** to restore the active preset's color. In light mode, solid buttons use white text and darken a custom button color as needed for readability. In dark mode, they choose black or white text based on the resolved fill. A translucent fill is composited over the current card background. New users, restored defaults, and legacy settings without a style use Modern. An explicitly chosen style survives refresh and import.
 
 ### Where styles live {#样式放在哪里}
 

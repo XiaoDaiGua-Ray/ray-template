@@ -20,6 +20,8 @@ Change the path, name, or view ID to see the shared validator's result. This exa
 
 With `routes:write`, the visual and JSON editors load the complete draft from the editor endpoint and save it with `PUT /admin/route-config`. The runtime routes then reload. Mock writes persist in the current browser, and you can switch to a local or built-in configuration. In standard backend mode, the remote configuration is authoritative and load failures surface as errors. If you configured the read-only `VITE_ROUTE_CONFIG_URL`, select the remote source in the JSON editor and enable the remote configuration to resume reading that URL. Save edits to a read-only source locally or export the draft.
 
+If you have unsaved changes, the editor asks for confirmation before you leave the page, reload the saved configuration, or import a replacement. Choose **Keep editing** to retain the draft. You can also export it from the current editor.
+
 The request body is `{ version: 1, routes: [...] }`. Both read and write results are in `data` in the shared `{ code, msg, data }` envelope. `component` must be a registered ID in `router/config/views.ts`. Register the ID for a new frontend page before returning its route from the API. [Standard backend contract](./backend)
 
 ## Common metadata {#常用元数据}

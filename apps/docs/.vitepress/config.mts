@@ -117,6 +117,7 @@ export default defineConfig({
     socialLinks: [{ icon: 'github', link: repository }],
   },
   markdown: {
+    theme: { light: 'github-light-high-contrast', dark: 'github-dark' },
     config(md) {
       const renderLink = md.renderer.rules.link_open
 

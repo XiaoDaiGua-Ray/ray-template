@@ -33,6 +33,8 @@
   "total": "{count} records",
   "clearSelection": "Clear selection ({count})",
   "requestError": "Couldn't load the data",
+  "noMatches": "No results match the filters",
+  "resetFilters": "Reset filters",
   "retry": "Retry",
   "density": "Table density",
   "compact": "Compact",
