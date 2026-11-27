@@ -1,6 +1,6 @@
 # Hooks
 
-Import public template hooks from `@/hooks`. The hooks tied to components, `useForm`, `useModal`, `useChart`, and `useFlow`, come from `@/components` and are documented with each component. Import `useRequest` from `@/axios`.
+Import public template hooks from `@/hooks`. The hooks tied to components, `useForm`, `useChart`, and `useFlow`, come from `@/components` and are documented with each component. For imperative modals, import [`useModal`](./components/modal) from `naive-ui`. Import `useRequest` from `@/axios`.
 
 | Task                                                         | Reference                                     |
 | ------------------------------------------------------------ | --------------------------------------------- |

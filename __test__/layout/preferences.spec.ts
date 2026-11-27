@@ -62,8 +62,12 @@ describe('layout preferences', () => {
       const store = piniaSettingStore()
 
       expect(store.sideBarLogo?.url).toBe(migrated)
-      expect(store.appRootRoute.path).toBe('/old-unregistered-home')
+      expect(store.appRootRoute).toEqual({
+        name: 'Old',
+        path: '/old-unregistered-home',
+      })
       store.updateSettingState('sideBarLogo', { url: '/dashboard' })
+      store.updateSettingState('appRootRoute', { path: '/saved-home' })
       store.$persist()
       first.app.unmount()
       disposePinia(first.pinia)
@@ -71,6 +75,10 @@ describe('layout preferences', () => {
 
       try {
         expect(piniaSettingStore().sideBarLogo?.url).toBe('/dashboard')
+        expect(piniaSettingStore().appRootRoute).toEqual({
+          name: 'Old',
+          path: '/saved-home',
+        })
         expect(
           piniaSettingStore().exportPreferences().preferences,
         ).not.toHaveProperty('workspaceLandingMigrated')

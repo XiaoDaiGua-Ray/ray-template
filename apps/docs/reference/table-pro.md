@@ -108,25 +108,13 @@ const renderRemote = () => (
 
 `autoHeight` 让表格填充当前工作区；嵌入自定义区域时可用 `--r-table-height` 设定可用高度。宽表设置列宽与 `scrollX`，使横向滚动留在表格内。
 
-```tsx
-import { RTablePro, type TableProInst } from '@/components'
-import { shallowRef } from 'vue'
-
-const table = shallowRef<TableProInst>()
-const reloadFromFirstPage = () => table.value?.reload(true)
-
-const renderTable = () => (
-  <RTablePro ref={table} columns={[{ title: '姓名', key: 'name' }]} data={[]} />
-)
-```
-
-实例还提供 `setPage`、`setPageSize`、`getCurrentPageData`、`downloadCsv`、`print`、`copyImage` 和 `getTableInstance`。扩展表格区域可用 `title`、`toolbar`、`tableFooter`、`tableAction`；错误区域用 `error` 插槽。
+扩展表格区域可用 `title`、`toolbar`、`tableFooter`、`tableAction`；错误区域用 `error` 插槽。
 
 工具栏分为业务操作与内置工具两组。`request` 模式提供刷新，列设置、复制图片和全屏为直接入口；密度、斑马纹、边框和 CSV 收入「更多操作」。斑马纹和边框的功能图标始终显示，选中状态在文字右侧单独标记；密度子菜单只保留文字和选中标记。TablePro 的 `size` 默认是 `medium`（标准），菜单与表格共用该值；传入 `small` 或 `large` 时分别选中紧凑或宽松。打印默认不显示，设置 `showPrint` 后才加入菜单。`tool={false}` 隐藏内置工具，保留自定义 `toolbar` 插槽。
 
 ### `useTablePro`
 
-也可以用同一入口导出的 `useTablePro` 注册实例，保留 `[register, actions]` 的写法：
+页面主动刷新、切页、导出或打印时，优先从同一入口导入 `useTablePro`。在 `setup` 中获取 `[register, actions]`，再将注册回调绑定到表格。
 
 ```tsx
 import { RTablePro, useTablePro } from '@ray-template/ui/table-pro'
@@ -146,9 +134,9 @@ const renderTable = () => (
 )
 ```
 
-SFC 使用 `<RTablePro @register="register" />`。每张表单独调用一次 Hook；表格挂载后注册，卸载时清除。`actions` 提供上述实例方法、`getTableProInstance()` 和只读 `isReady`；它表示实例已绑定，和请求是否完成无关。未绑定时调用实例方法会抛错。
+SFC 使用 `<RTablePro @register="register" />`。每张表单独调用一次 Hook；表格挂载后注册，卸载时清除。`actions` 提供 `reload`、`setPage`、`setPageSize`、`getCurrentPageData`、`downloadCsv`、`print`、`copyImage`、`getTableInstance` 和 `getTableProInstance()`。只读 `isReady` 表示表格已绑定。未绑定时调用操作方法会抛错。
 
-从 `actions` 解构 `queryState`，用 `queryState.value` 响应式读取 TablePro 管理的远端请求。通过组件 ref 使用时，读取 `table.value?.queryState`。
+从 `actions` 解构 `queryState`，用 `queryState.value` 响应式读取 TablePro 管理的远端请求。
 
 | 字段                | 含义                                                                            |
 | ------------------- | ------------------------------------------------------------------------------- |

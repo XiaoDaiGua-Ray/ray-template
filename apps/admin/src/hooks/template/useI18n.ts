@@ -1,8 +1,7 @@
 import { i18n } from '@/locales'
-import type { I18n } from 'vue-i18n'
 
 export interface OverrideUseI18nReturnType extends Partial<
-  Omit<I18n['global'], 't' | 'locale'>
+  Omit<NonNullable<typeof i18n>['global'], 't' | 'locale'>
 > {
   t: <T extends string = string>(key: string, ...args: unknown[]) => T
   locale: (lang: string) => void
@@ -70,14 +69,7 @@ export const useI18n = (namespace?: string): OverrideUseI18nReturnType => {
 
     if (!instance) return
 
-    if (instance.mode === 'legacy') {
-      instance.global.locale = lang
-    } else if (isRef(instance.global.locale)) {
-      instance.global.locale.value = lang
-    } else {
-      instance.global.locale = lang
-    }
-
+    instance.global.locale.value = lang
     document.documentElement.lang = lang
   }
 

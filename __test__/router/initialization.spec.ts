@@ -6,9 +6,10 @@ import {
   setupRouter,
 } from '../../apps/admin/src/router'
 
-const { load, register } = vi.hoisted(() => ({
+const { load, register, resetScroll } = vi.hoisted(() => ({
   load: vi.fn(),
   register: vi.fn(),
+  resetScroll: vi.fn(),
 }))
 
 vi.mock('../../apps/admin/src/router/config/source', () => ({
@@ -31,7 +32,7 @@ vi.mock('../../apps/admin/src/router/app-route-modules', () => ({
   getStaticAppRoutes: () => [],
 }))
 vi.mock('../../apps/admin/src/router/utils', () => ({
-  scrollViewToTop: vi.fn(),
+  scrollViewToTop: resetScroll,
   vueRouterRegister: register,
 }))
 
@@ -53,6 +54,39 @@ it('loads no business routes before login, then shares a retry and registers gua
     expect(register).toHaveBeenCalledOnce()
   } finally {
     clearAccountRoutes()
-    router.options.history.destroy()
+  }
+})
+
+afterAll(() => {
+  router.options.history.destroy()
+})
+
+it('resets workspace scroll after successful and repeated navigation', async () => {
+  const removeRoute = router.addRoute({
+    path: '/scroll-target',
+    component: { render: () => null },
+  })
+  const removeBlockedRoute = router.addRoute({
+    path: '/scroll-blocked',
+    component: { render: () => null },
+    beforeEnter: () => false,
+  })
+
+  try {
+    resetScroll.mockClear()
+    await router.push('/scroll-target')
+    expect(resetScroll).toHaveBeenCalledExactlyOnceWith(
+      router.currentRoute.value,
+    )
+    resetScroll.mockClear()
+    await router.push('/scroll-blocked')
+    expect(resetScroll).not.toHaveBeenCalled()
+    await router.push('/scroll-target')
+    expect(resetScroll).toHaveBeenCalledExactlyOnceWith(
+      router.currentRoute.value,
+    )
+  } finally {
+    removeBlockedRoute()
+    removeRoute()
   }
 })

@@ -2,18 +2,7 @@ import { useDevice } from '../../apps/admin/src/hooks/web/useDevice'
 
 describe('useDevice', () => {
   const addEventListenerSpy = vi.spyOn(window, 'addEventListener')
-  const matchMediaSpy = vi
-    .spyOn(window, 'matchMedia')
-    .mockImplementation((query) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    }))
+  const matchMediaSpy = vi.spyOn(window, 'matchMedia')
 
   beforeEach(() => {
     addEventListenerSpy.mockClear()

@@ -4,6 +4,11 @@ import { avatarProps, NAvatar } from 'naive-ui'
 const center = 20
 const fontSize = 26
 
+export const accountAvatarProps = {
+  ...avatarProps,
+  color: String,
+}
+
 export const accountAvatarFont = {
   fontWeight: 600,
   fontFamily: 'system-ui, sans-serif',
@@ -41,7 +46,7 @@ export function measureAccountText(text: string, size: number) {
 export default defineComponent({
   name: 'AccountAvatar',
   props: {
-    ...avatarProps,
+    ...accountAvatarProps,
     name: { type: String, default: '' },
   },
   setup(props) {
@@ -83,13 +88,13 @@ export default defineComponent({
     }
 
     return () => {
-      const { name: _name, ...avatar } = props
+      const { name: _name, color, ...avatar } = props
 
       return (
         <NAvatar
           {...avatar}
           class="r-account-avatar"
-          style={avatar.color ? { backgroundColor: avatar.color } : void 0}
+          style={color ? { backgroundColor: color } : void 0}
           renderFallback={
             avatar.renderFallback ??
             (avatar.fallbackSrc ? void 0 : renderInitial)

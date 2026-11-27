@@ -1,5 +1,4 @@
 import { APP_CATCH_KEY } from '@/app-config'
-import { useAppRoot } from '@/hooks/template/useAppRoot'
 import { useSiderBar } from '@/hooks/template/useSiderBar'
 import { setupI18n } from '@/locales'
 import { permissionRouter } from '@/router/utils/permission'
@@ -120,7 +119,10 @@ it('starts with no active business page and never injects a missing cached dashb
 })
 
 it('closes the final business tab, even when it is the legacy root preference', async () => {
-  useAppRoot().setRootRoute({ path: '/reports', name: 'Reports' })
+  piniaSettingStore().updateSettingState('appRootRoute', {
+    path: '/reports',
+    name: 'Reports',
+  })
   await router.push('/reports?sort=asc#summary')
   await flushPromises()
   expect(actions.getCurrentTagIndex()).toBe(0)
@@ -177,7 +179,9 @@ it('closes left, right and other tabs without protecting any business path', asy
 it('closes all tags independently of missing or unauthorized root preferences', async () => {
   await router.push('/reports')
   await router.push('/orders')
-  useAppRoot().setRootRoute({ path: '/deleted-home' })
+  piniaSettingStore().updateSettingState('appRootRoute', {
+    path: '/deleted-home',
+  })
   await actions.closeAll()
   await flushPromises()
   expect(menu.menuTagOptions).toEqual([])

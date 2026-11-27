@@ -1,6 +1,6 @@
 import { useI18n } from '@/hooks'
-import { RModal, useModal } from '@ray-template/ui/modal'
-import { NButton, NCard, NFlex, NInputNumber, NTag } from 'naive-ui'
+import { RModal } from '@ray-template/ui/modal'
+import { NButton, NCard, NFlex, NInputNumber, NTag, useModal } from 'naive-ui'
 import DemoPage from '../components/DemoPage'
 import DemoResult from '../components/DemoResult'
 
@@ -68,7 +68,12 @@ export default defineComponent({
             <NFlex align="center">
               <NButton
                 onClick={() =>
-                  create({ preset: 'card', title: t('modal.card'), content })
+                  create({
+                    preset: 'card',
+                    title: t('modal.card'),
+                    content,
+                    style: { width: '600px' },
+                  })
                 }
               >
                 {t('modal.createCard')}

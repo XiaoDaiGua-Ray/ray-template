@@ -1,5 +1,11 @@
+import { nextTick } from 'vue'
 import type { App, Component } from 'vue'
-import { createRouter, createWebHashHistory } from 'vue-router'
+import {
+  createRouter,
+  createWebHashHistory,
+  isNavigationFailure,
+  NavigationFailureType,
+} from 'vue-router'
 import { getStaticAppRoutes, setAppRouteModules } from './app-route-modules'
 import { loadRouteConfig, resetRouteSource } from './config/source'
 import {
@@ -13,9 +19,20 @@ import { scrollViewToTop, vueRouterRegister } from './utils'
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [],
-  scrollBehavior: (to) => {
-    scrollViewToTop(to)
-  },
+})
+
+// 工作区使用独立的内容滚动容器，关闭浏览器对文档的自动滚动恢复。
+if ('scrollRestoration' in window.history)
+  window.history.scrollRestoration = 'manual'
+
+router.afterEach((to, from, failure) => {
+  if (
+    failure &&
+    !isNavigationFailure(failure, NavigationFailureType.duplicated)
+  )
+    return
+
+  void nextTick(() => scrollViewToTop(failure ? from : to))
 })
 
 let pending: Promise<void> | undefined

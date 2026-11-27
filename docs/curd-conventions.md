@@ -45,6 +45,12 @@ Select the action container at the route or overlay entry point. A single page c
 
 Reuse `AppPageHeader` for route pages, `RModal` or Naive UI's `NModal` for modal content, `NDrawer` with `NDrawerContent` for drawers, `RForm` with `useForm` for editors, and `NDescriptions` for labelled values. Import shared components from their feature entry points. Add interface copy in Simplified Chinese and English. [UI entry points](../harness/context/ui.md) · [Locale resources](../apps/admin/src/locales/README.md)
 
+## Component actions
+
+Call component hooks in `setup` and use their returned actions, such as `useTablePro` for table queries and `useForm` for form validation. For a hook that returns `[register, actions]`, bind `onRegister={register}` in TSX or `@register="register"` in a Vue template. Call actions after registration. Use `isReady` when a TablePro action can run before the table mounts. [TablePro reference](../apps/docs/en/reference/table-pro.md#usetablepro)
+
+Use Naive UI's `useDialog` for confirmations and `useModal` for programmatically created content. For form modals with draft and close handling, use reactive `show` and the component's update event. Use a template ref for an action that is only available through the component instance. [Modal reference](../apps/docs/en/reference/components/modal.md)
+
 ## Routes and state ownership
 
 - Use distinct named routes for independent entries, such as `/projects`, `/projects/new`, `/projects/:id`, and `/projects/:id/edit`. Reserve action segments such as `new` from the ID namespace. Open routes inside the current browser tab by default. Register the views and use `hidden` or `sameLevel` as appropriate for parameterized pages. Choose the menu, workspace tab, breadcrumbs, and cache behavior together. [Routing contract](../apps/admin/src/router/README.md)

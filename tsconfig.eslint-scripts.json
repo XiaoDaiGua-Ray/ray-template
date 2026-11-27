@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": {
+    "allowJs": true
+  },
+  "files": [
+    ".prettierrc.cjs",
+    "scripts/distributions.mjs",
+    "scripts/icons.mjs"
+  ],
+  "include": [
+    "*.js",
+    "*.mjs",
+    "*.cjs",
+    "apps/*/scripts",
+    "packages/*/scripts",
+    "deploy",
+    "harness",
+    "scripts"
+  ]
+}

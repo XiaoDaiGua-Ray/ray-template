@@ -5,9 +5,15 @@ import {
   setStyle,
 } from '@ray-template/composables/element'
 import { NScrollbar, useModal as useNaiveModal } from 'naive-ui'
+import type { ModalReactive } from 'naive-ui'
 import { h, nextTick } from 'vue'
 import { CSS_VARS_KEYS, R_MODAL_CLASS } from '../constant'
 import type { RModalProps } from '../types'
+
+export type UseModalReturn = {
+  create: (options: RModalProps) => ModalReactive
+  destroyAll: () => void
+}
 
 /**
  *
@@ -16,11 +22,11 @@ import type { RModalProps } from '../types'
  *
  * @returns 创建弹窗与关闭全部弹窗的方法
  *
- * @deprecated
+ * @deprecated 改用 Naive UI 的 useModal 或声明式 RModal。
  *
  * @see https://www.naiveui.com/zh-CN/dark/components/modal#useModal-API
  */
-const useModal = () => {
+export default function useModal(): UseModalReturn {
   const { create: naiveCreate, destroyAll: naiveDestroyAll } = useNaiveModal()
 
   /**
@@ -99,7 +105,3 @@ const useModal = () => {
     destroyAll: naiveDestroyAll,
   }
 }
-
-export type UseModalReturn = ReturnType<typeof useModal>
-
-export default useModal

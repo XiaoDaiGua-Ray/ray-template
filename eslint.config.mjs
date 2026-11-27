@@ -32,6 +32,19 @@ export default defineConfig([
     ],
     languageOptions: {
       ecmaVersion: 'latest',
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname,
+        project: [
+          './tsconfig.app.json',
+          './tsconfig.node.json',
+          './tsconfig.test.json',
+          './tsconfig.packages.json',
+          './tsconfig.eslint-scripts.json',
+          './apps/*/tsconfig.json',
+        ],
+        extraFileExtensions: ['.vue'],
+        jsDocParsingMode: 'all',
+      },
       globals: {
         ...globals.browser,
         ...globals.node,
@@ -41,6 +54,7 @@ export default defineConfig([
     },
     rules: {
       'no-undefined': ['error'],
+      '@typescript-eslint/no-deprecated': 'error',
       '@typescript-eslint/no-explicit-any': [
         'error',
         {
@@ -191,13 +205,6 @@ export default defineConfig([
         {
           key: 'key',
           message: 'Disallow using key as a custom attribute',
-        },
-      ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "CallExpression[callee.property.name='deprecated']",
-          message: 'Using deprecated API is not allowed.',
         },
       ],
       'padding-line-between-statements': [

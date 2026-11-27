@@ -28,15 +28,25 @@ vi.mock('@/hooks', () => ({
 
 it('honors avatar shape, native size, and keyboard focus', () => {
   const wrapper = mount(AppAvatar, {
-    props: { round: false, size: 42, objectFit: 'contain' },
+    props: {
+      round: false,
+      size: 42,
+      objectFit: 'contain',
+      color: 'rgb(18, 52, 86)',
+    },
   })
 
   try {
-    expect(wrapper.findComponent(NAvatar).props()).toMatchObject({
+    const avatar = wrapper.findComponent(NAvatar)
+
+    expect(avatar.props()).toMatchObject({
       round: false,
       size: 42,
       objectFit: 'contain',
     })
+    expect((avatar.element as HTMLElement).style.backgroundColor).toBe(
+      'rgb(18, 52, 86)',
+    )
     expect(wrapper.findComponent(NButton).props('focusable')).toBe(true)
   } finally {
     wrapper.unmount()

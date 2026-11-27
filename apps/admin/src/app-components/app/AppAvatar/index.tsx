@@ -1,9 +1,10 @@
 import { useSigningGetters } from '@/store'
-import { avatarProps, NButton, NFlex } from 'naive-ui'
+import { NButton, NFlex } from 'naive-ui'
 import type { AvatarProps, FlexProps } from 'naive-ui'
 import type { PropType } from 'vue'
 import AccountAvatar, {
   accountAvatarFont,
+  accountAvatarProps,
   accountInitial,
   measureAccountText,
 } from './AccountAvatar'
@@ -13,7 +14,7 @@ const captionSize = 14
 const AppAvatar = defineComponent({
   name: 'AppAvatar',
   props: {
-    ...avatarProps,
+    ...accountAvatarProps,
     round: { type: Boolean, default: true },
     objectFit: {
       type: String as PropType<AvatarProps['objectFit']>,

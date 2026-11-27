@@ -299,3 +299,9 @@ Local Chrome comparison used three cold HTTP cache loads per build, a 390 × 844
 `pnpm harness verify all` passed with loopback access for the server tests. The run covered 576 frontend tests, 12 server tests, both site builds, and both source distributions. The optional Redis integration test was skipped. The admin build stayed below the chunk warning limit. VitePress still reports a large chunk for the TablePro examples page.
 
 The assembled Pages preview verified demo sign-in, session restoration, chart, flow, barcode, grouped table views, the 404 route, and the first opening of the lock dialog. The documentation iframe fetched rows, cleared them on a simulated failure, and restored them on retry. The example entry also rendered the workspace shell when requested. Browser evidence is in `.harness-local/browser/admin-startup-2026-11-10/report.json`.
+
+## 2026-11-27 Type-aware ESLint checks
+
+ESLint resolves `@deprecated` declarations in TypeScript, TSX, JavaScript scripts, and Vue script blocks through the workspace TypeScript projects. The [script lint project](../tsconfig.eslint-scripts.json) includes the JavaScript tooling. It lists the hidden Prettier config and the JavaScript entry points with paired declaration files explicitly. `no-undefined` still enforces `void 0` for runtime values. [ESLint configuration](../eslint.config.mjs) · [Deprecation rule](https://typescript-eslint.io/rules/no-deprecated/)
+
+Local lint passed. Rule probes rejected deprecated calls, property reads, option keys, and TSX props. They accepted `void 0` and TypeScript's `undefined` type. The 624 frontend tests, type checks, documentation build, and both source distribution checks passed. The full Harness stopped at the existing InteractJS package boundary errors. [Tag reordering imports](../apps/admin/src/layout/components/MenuTag/use-tag-reorder.ts)

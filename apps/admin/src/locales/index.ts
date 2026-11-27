@@ -2,11 +2,12 @@ import { LOCAL_OPTIONS, SYSTEM_FALLBACK_LOCALE } from '@/app-config'
 import { getAppDefaultLanguage, getAppLocalMessages } from '@/locales/utils'
 import type { App } from 'vue'
 import { createI18n } from 'vue-i18n'
-import type { I18n, I18nOptions } from 'vue-i18n'
+import type { I18nOptions } from 'vue-i18n'
+
+type AppI18n = ReturnType<typeof createI18nOptions>
 
 /** 已安装的国际化实例；热更新期间保留同一个实例。 */
-export let i18n: I18n | undefined = import.meta.hot?.data.i18n as
-  I18n | undefined
+export let i18n = import.meta.hot?.data.i18n as AppI18n | undefined
 
 if (import.meta.hot) {
   import.meta.hot.dispose((data) => {
@@ -30,8 +31,6 @@ const createI18nOptions = () => {
     legacy: false,
     locale,
     messages: messages as unknown as I18nOptions['messages'],
-    sync: true,
-    silentFallbackWarn: true,
     fallbackLocale: SYSTEM_FALLBACK_LOCALE,
   })
 

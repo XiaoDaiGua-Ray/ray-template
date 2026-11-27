@@ -1,5 +1,13 @@
 import { useSettingActions, useSettingGetters } from '@/store'
 import type { AppRootRoute } from '@/store/modules/setting/types'
+import type { ComputedRef } from 'vue'
+
+export type UseAppRootReturnType = {
+  getRootRoute: ComputedRef<AppRootRoute>
+  getRootPath: ComputedRef<string>
+  getRootName: ComputedRef<string>
+  setRootRoute: (route: Partial<AppRootRoute>) => void
+}
 
 /**
  *
@@ -9,7 +17,7 @@ import type { AppRootRoute } from '@/store/modules/setting/types'
  * @returns 历史首页偏好的响应式引用和合并更新方法。
  * @deprecated 仅兼容旧设置；使用 Router 显式导航，空工作区统一为 /welcome。
  */
-export function useAppRoot() {
+export function useAppRoot(): UseAppRootReturnType {
   const { getAppRootRoute } = useSettingGetters()
   const { updateSettingState } = useSettingActions()
 
@@ -38,5 +46,3 @@ export function useAppRoot() {
     setRootRoute,
   }
 }
-
-export type UseAppRootReturnType = ReturnType<typeof useAppRoot>

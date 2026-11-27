@@ -77,7 +77,6 @@ export const useCurdEditor = <Draft extends Record<string, unknown>>(
 
   const beforeUnload = (event: BeforeUnloadEvent) => {
     event.preventDefault()
-    event.returnValue = ''
   }
 
   watch(

@@ -1,7 +1,6 @@
 import { useI18n } from '@/hooks/template/useI18n'
 import { RForm } from '@ray-template/ui/form'
 import { NButton, NFlex, NFormItem, NInput, NModal, useMessage } from 'naive-ui'
-import type { InputInst } from 'naive-ui'
 import type { PropType } from 'vue'
 import { useCurdEditor } from './interactions'
 import type { WriteResult } from './interactions'
@@ -24,7 +23,6 @@ export default defineComponent({
     const { t } = useI18n('curd')
     const message = useMessage()
     const show = ref(true)
-    const firstInput = shallowRef<InputInst>()
     const nameId = useId()
     const noteId = useId()
     const editor = useCurdEditor(
@@ -53,7 +51,7 @@ export default defineComponent({
         onUpdateShow={(open) => {
           if (!open) void close()
         }}
-        onAfterEnter={() => firstInput.value?.focus()}
+        onAfterEnter={() => document.getElementById(nameId)?.focus()}
         onAfterLeave={props.onClosed}
       >
         <RForm
@@ -74,7 +72,7 @@ export default defineComponent({
             }}
           >
             <NInput
-              ref={firstInput}
+              autofocus
               v-model:value={editor.draft.value.name}
               inputProps={{ id: nameId, required: true }}
               maxlength={60}

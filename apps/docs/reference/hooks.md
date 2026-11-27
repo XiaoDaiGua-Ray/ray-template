@@ -1,6 +1,6 @@
 # Hooks
 
-模板的公开 Hooks 从 `@/hooks` 导入。与具体组件一起使用的 `useForm`、`useModal`、`useChart`、`useFlow` 从 `@/components` 导入，请看对应组件页。`useRequest` 从 `@/axios` 导入。
+模板的公开 Hooks 从 `@/hooks` 导入。与具体组件一起使用的 `useForm`、`useChart`、`useFlow` 从 `@/components` 导入，请看对应组件页。命令式弹窗使用 `naive-ui` 的 [`useModal`](./components/modal)。`useRequest` 从 `@/axios` 导入。
 
 | 需求                                   | API                                |
 | -------------------------------------- | ---------------------------------- |

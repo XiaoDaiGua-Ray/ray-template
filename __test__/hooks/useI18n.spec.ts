@@ -6,7 +6,6 @@ const { state } = vi.hoisted(() => ({
   state: {
     instance: void 0 as
       | {
-          mode: string
           global: {
             t: (key: string, ...args: unknown[]) => string
             locale: Ref<string>
@@ -24,7 +23,6 @@ vi.mock('../../apps/admin/src/locales', () => ({
 
 beforeEach(() => {
   state.instance = {
-    mode: 'composition',
     global: { t: (key) => key, locale: ref('zh-CN') },
   }
 })
@@ -46,12 +44,12 @@ describe('useI18n namespaces', () => {
     expect(hook.t('code')).toBe('hooks.code')
     expectTypeOf(hook.t('code')).toEqualTypeOf<string>()
     state.instance = {
-      mode: 'composition',
       global: { t: (key) => `translated:${key}`, locale: ref('zh-CN') },
     }
     expect(hook.t('code')).toBe('translated:hooks.code')
     hook.locale('en-US')
     expect(state.instance.global.locale.value).toBe('en-US')
+    expect(document.documentElement.lang).toBe('en-US')
     state.instance.global.t = (key) => `updated:${key}`
     expect(hook.t('code')).toBe('updated:hooks.code')
   })

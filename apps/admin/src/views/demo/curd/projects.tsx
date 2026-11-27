@@ -1,7 +1,6 @@
 import { useI18n } from '@/hooks/template/useI18n'
-import { RTablePro } from '@ray-template/ui/table-pro'
+import { RTablePro, useTablePro } from '@ray-template/ui/table-pro'
 import type {
-  TableProInst,
   TableProRequest,
   TableProSearchOptions,
   TableProSearchValues,
@@ -33,7 +32,8 @@ export default defineComponent({
   setup() {
     const { t } = useI18n('curd')
     const projects = useProjects()
-    const table = shallowRef<TableProInst>()
+    const [registerTable, { isReady, setSearchValues, submitSearch }] =
+      useTablePro()
     const order = ref(listContext.order)
     const params = computed(() => ({ order: order.value }))
     const initialFilters = listContext.filters
@@ -76,8 +76,10 @@ export default defineComponent({
       order.value = listContext.order
     }
     const clearFilters = () => {
-      table.value?.setSearchValues({ name: '', status: null })
-      void table.value?.submitSearch()
+      if (!isReady.value) return
+
+      setSearchValues({ name: '', status: null })
+      void submitSearch()
     }
     const search = computed<TableProSearchOptions>(() => ({
       initialValues: initialFilters,
@@ -192,7 +194,7 @@ export default defineComponent({
     return () => (
       <DemoPage title={t('projectsTitle')} description={t('projectsIntro')}>
         <RTablePro
-          ref={table}
+          onRegister={registerTable}
           request={request}
           params={params.value}
           columns={columns.value}

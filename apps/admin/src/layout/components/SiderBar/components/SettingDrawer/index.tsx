@@ -7,7 +7,6 @@ import type { SettingState } from '@/store/modules/setting/types'
 import { downloadAnyFile } from '@/utils/files'
 import { navigateHorizontalChoice } from '@ray-template/composables/element'
 import { RIcon } from '@ray-template/ui/icon'
-import { useModal } from '@ray-template/ui/modal'
 import { cloneDeep, forIn } from 'lodash-es'
 import {
   drawerProps,
@@ -16,6 +15,7 @@ import {
   NDrawerContent,
   NTab,
   NTabs,
+  useModal,
 } from 'naive-ui'
 import Appearance from './segment-views/Appearance'
 import Common from './segment-views/Common'
@@ -113,7 +113,7 @@ export default defineComponent({
         content: t('resetDescription'),
         positiveText: t('reset'),
         negativeText: t('cancel'),
-        dialogWidth: 'min(420px, calc(100vw - 32px))',
+        style: { width: 'min(420px, calc(100vw - 32px))' },
         onPositiveClick: () => {
           forIn(cloneDeep(getDefaultSettingConfig()), (value, key) => {
             updateSettingState(key as keyof SettingState, value)

@@ -26,12 +26,12 @@ import { RTablePro } from '@/components'
 - 行标识默认取 `row.id` 或 `row.key`，其他字段使用 `rowKey`。宽表可设置 `scrollX` 和列宽，横向滚动留在表格内部。根列拖动或固定时保留分组的子列。
 - `autoHeight` 默认使用当前布局的可用高度，宿主外部使用视口高度；嵌入特定区域时可以用 CSS 变量 `--r-table-height` 覆盖。较短的屏幕保留表格的最小操作高度。
 - 只接收最新的请求结果。切换请求源或有效筛选条件会立即清空旧行和总数；切页或修改每页条数会隐藏旧行并保留同一范围的总数。当前页未加载时，实例取数返回空、底层实例返回 `null`，CSV 和打印不会启动。请求失败后清空行与总数，在表格中显示错误和重试按钮。可用 `onRequestError` 接收详情、用实例 `reload()` 重试，或提供 `error` 插槽自定义反馈。应用筛选后无结果时，默认显示无匹配提示，并为内置筛选提供重置操作。
-- 需要实例时使用 `shallowRef<TableProInst>()`。实例提供 `reload(resetPage?)`、`setPage`、`setPageSize`、`getCurrentPageData`、`downloadCsv`、`print`、`copyImage` 和 `getTableInstance`。额外区域可用 `toolbar`、`tableFooter`、`tableAction` 插槽。
+- 主动操作表格时优先使用 `useTablePro()`，可调用 `reload(resetPage?)`、`setPage`、`setPageSize`、`getCurrentPageData`、`downloadCsv`、`print`、`copyImage` 和 `getTableInstance`。额外区域可用 `toolbar`、`tableFooter`、`tableAction` 插槽。
 - 工具栏将业务 `toolbar` 插槽与内置工具分组。`request` 模式提供刷新，列设置、复制图片和全屏保持直接入口；「更多操作」统一收纳密度、斑马纹、边框与 CSV。斑马纹和边框的功能图标始终显示，选中状态在文字右侧单独标记；密度子菜单只保留文字和选中标记。TablePro 的 `size` 默认是 `medium`（标准），菜单与表格共用该值；传入 `small` 或 `large` 时分别选中紧凑或宽松。打印默认隐藏，设置 `showPrint` 后出现在该菜单。`tool={false}` 隐藏全部内置工具，仍保留业务插槽。
 
 ## 注册 Hook
 
-也可以从 `@ray-template/ui/table-pro` 或 Ray Admin 的 `@/components` 导入 `useTablePro`。每张表调用一次，保持 `[register, actions]` 和 `onRegister` 的用法：
+从 `@ray-template/ui/table-pro` 导入 `useTablePro`。每张表调用一次，将 `[register, actions]` 中的注册回调绑定到 `onRegister`。
 
 ```tsx
 const [register, { reload }] = useTablePro()
@@ -106,7 +106,7 @@ RIcon 外部精灵图和本地 `#symbol` 会在快照中展开为独立静态 SV
 />
 ```
 
-内置按钮使用 `printTableOptions`。单次打印可以用 `table.value?.print({ target: reportRef, title: '报表', style: '@page { size: landscape; }' })` 覆盖配置；目标支持元素、ref 或 getter。自定义区域以独立打印文档呈现。默认复制页面样式表、根节点主题和普通表单的当前值；设置 `includePageStyles: false` 可只用打印样式。用 `style` 添加覆盖，或用 `data-print-ignore` 排除控件。依赖区域外祖先、运行时脚本或嵌入内容的样式需自行在打印 CSS 中补齐；密码和文件值不会复制。图片和字体等待有上限，未就绪时可能使用替代样式。旧版 `printOptions.documentTitle` 改用 `title`，截图配置不再适用。
+内置按钮使用 `printTableOptions`。单次打印可以用 `useTablePro()` 返回的 `print({ target: reportRef, title: '报表', style: '@page { size: landscape; }' })` 覆盖配置；目标支持元素、ref 或 getter。自定义区域以独立打印文档呈现。默认复制页面样式表、根节点主题和普通表单的当前值；设置 `includePageStyles: false` 可只用打印样式。用 `style` 添加覆盖，或用 `data-print-ignore` 排除控件。依赖区域外祖先、运行时脚本或嵌入内容的样式需自行在打印 CSS 中补齐；密码和文件值不会复制。图片和字体等待有上限，未就绪时可能使用替代样式。旧版 `printOptions.documentTitle` 改用 `title`，截图配置不再适用。
 
 CSV 默认导出当前页可见数据列；`keepOriginalData` 使用传入的整批数据（远端模式不会为导出额外请求）。`allowExport: false` 排除对应列，`getCsvCell` / `getCsvHeader` 返回原始文本，由组件处理 CSV 转义。
 

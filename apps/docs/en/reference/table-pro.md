@@ -108,25 +108,13 @@ Use `defaultCollapsed`, `collapsedRows`, `maxColumns`, and field `span` for layo
 
 `autoHeight` fills the available workspace height. For a custom region, set `--r-table-height`. Set column widths and `scrollX` so wide tables scroll inside the table.
 
-```tsx
-import { RTablePro, type TableProInst } from '@/components'
-import { shallowRef } from 'vue'
-
-const table = shallowRef<TableProInst>()
-const reloadFromFirstPage = () => table.value?.reload(true)
-
-const renderTable = () => (
-  <RTablePro ref={table} columns={[{ title: 'Name', key: 'name' }]} data={[]} />
-)
-```
-
-The instance also exposes `setPage`, `setPageSize`, `getCurrentPageData`, `downloadCsv`, `print`, `copyImage`, and `getTableInstance`. Extend the table with `title`, `toolbar`, `tableFooter`, or `tableAction`. Use `error` for custom error content.
+Extend the table with `title`, `toolbar`, `tableFooter`, or `tableAction`. Use `error` for custom error content.
 
 The toolbar separates application actions from built-in tools. In `request` mode it offers Refresh. Column settings, Copy table image, and fullscreen are direct actions. **More actions** contains density, striped rows, border, and CSV. Stripe and border icons remain visible, with a separate selection mark on the right. Density items use text and a selection mark. The default `size` is `medium` (Standard), shared by the menu and table. `small` selects Compact and `large` selects Comfortable. Use `showPrint` to add Print table. `tool={false}` hides built-in tools and retains the custom `toolbar` slot.
 
 ### `useTablePro`
 
-The same package entry exports `useTablePro`. Register the instance with `[register, actions]`.
+Use `useTablePro` from the same package entry to reload, paginate, export, or print from the page. Call it in `setup` and bind the callback from `[register, actions]` to the table.
 
 ```tsx
 import { RTablePro, useTablePro } from '@ray-template/ui/table-pro'
@@ -146,9 +134,9 @@ const renderTable = () => (
 )
 ```
 
-In an SFC, use `<RTablePro @register="register" />`. Call the hook once per table. Registration occurs on mount and clears on unmount. `actions` includes the instance methods, `getTableProInstance()`, and read-only `isReady`. `isReady` indicates instance binding, independent of request status. Calling an instance method before binding throws.
+In an SFC, use `<RTablePro @register="register" />`. Call the hook once per table. Registration occurs on mount and clears on unmount. `actions` includes `reload`, `setPage`, `setPageSize`, `getCurrentPageData`, `downloadCsv`, `print`, `copyImage`, `getTableInstance`, and `getTableProInstance()`. The read-only `isReady` signals that the table is bound. Calling an action before binding throws.
 
-Destructure `queryState` from `actions` and read `queryState.value` reactively for TablePro-managed remote requests. With a component ref, read `table.value?.queryState`.
+Destructure `queryState` from `actions` and read `queryState.value` reactively for TablePro-managed remote requests.
 
 | Field               | Meaning                                                                                                                            |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
