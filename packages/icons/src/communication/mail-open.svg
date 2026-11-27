@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 50 50" fill="none" stroke-width="4">
+  <!-- IconPark by ByteDance (Apache-2.0). MailOpen from @icon-park/svg 1.4.2, adapted for sizing and theme colors. -->
+  <path d="M44 18V39.8182C44 41.0232 43.1046 42 42 42H6C4.89543 42 4 41.0232 4 39.8182V18L24 31L44 18Z" stroke="currentColor" stroke-linejoin="round"/>
+  <path d="M4 17.7839L24 4L44 17.7839" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 50 50" fill="none" stroke-width="4">
+  <!-- IconPark by ByteDance (Apache-2.0). TreeDiagram from @icon-park/svg 1.4.2, adapted for sizing and theme colors. -->
+  <circle cx="10" cy="24" r="4" stroke="currentColor"/>
+  <circle cx="38" cy="10" r="4" stroke="currentColor"/>
+  <circle cx="38" cy="24" r="4" stroke="currentColor"/>
+  <circle cx="38" cy="38" r="4" stroke="currentColor"/>
+  <path d="M34 38L22 38V10H34" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 24L34 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

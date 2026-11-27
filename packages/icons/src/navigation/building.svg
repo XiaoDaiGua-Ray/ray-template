@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 50 50" fill="none" stroke-width="4">
+  <!-- IconPark by ByteDance (Apache-2.0). BuildingThree from @icon-park/svg 1.4.2, adapted for sizing and theme colors. -->
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M24 8L44 21V44H4L4 21L24 8Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 44V23L12 28L12 44" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M28 44V23L36 28L36 44" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M41 44H8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 50 50" fill="none" stroke-width="4">
+  <!-- IconPark by ByteDance (Apache-2.0). ShoppingCart from @icon-park/svg 1.4.2, adapted for sizing and theme colors. -->
+  <path d="M39 32H13L8 12H44L39 32Z"/>
+  <path d="M3 6H6.5L8 12M8 12L13 32H39L44 12H8Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="13" cy="39" r="3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="39" cy="39" r="3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 22H30" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M26 26V18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

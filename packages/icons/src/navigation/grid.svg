@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 50 50" fill="none" stroke-width="4">
+  <!-- IconPark by ByteDance (Apache-2.0). GridNine from @icon-park/svg 1.4.2, adapted for sizing and theme colors. -->
+  <rect x="5" y="5" width="38" height="38" rx="2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M5 18H43" stroke="currentColor" stroke-linecap="round"/>
+  <path d="M5 30H43" stroke="currentColor" stroke-linecap="round"/>
+  <path d="M17 5V43" stroke="currentColor" stroke-linecap="round"/>
+  <path d="M30 5V43" stroke="currentColor" stroke-linecap="round"/>
+</svg>

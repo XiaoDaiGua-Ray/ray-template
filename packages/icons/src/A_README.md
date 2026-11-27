@@ -14,14 +14,19 @@ const name: IconName = 'directional/resize_h'
 
 ## Groups
 
-| Directory     | Purpose                                                                  |
-| ------------- | ------------------------------------------------------------------------ |
-| `action`      | Search, reload, close, fullscreen, settings, printing, and other actions |
-| `directional` | Arrows, directions, row start/end, and resizing directions               |
-| `navigation`  | Page and feature navigation                                              |
-| `logo`        | Brand and product marks                                                  |
-| `status`      | Error, help, and other status indicators                                 |
-| `system`      | Language, light/dark themes, and system preferences                      |
+| Directory       | Purpose                                                                  |
+| --------------- | ------------------------------------------------------------------------ |
+| `action`        | Search, reload, close, fullscreen, settings, printing, and other actions |
+| `analytics`     | Charts, trends, metrics, and reports                                     |
+| `commerce`      | Shopping, payments, orders, and shipping                                 |
+| `communication` | Notifications, mail, messages, and calls                                 |
+| `directional`   | Arrows, directions, row start/end, and resizing directions               |
+| `files`         | Folders, document formats, attachments, and media                        |
+| `logo`          | Brand and product marks                                                  |
+| `navigation`    | Page and feature navigation                                              |
+| `status`        | Error, help, and other status indicators                                 |
+| `system`        | Appearance, devices, infrastructure, and security                        |
+| `users`         | Accounts, profiles, contacts, and teams                                  |
 
 Use lowercase letters, digits, underscores, or hyphens for filenames/directories, starting with a letter. SVGs must be inside a group. Nesting is supported: `business/orders/approved.svg` becomes `business/orders/approved`. Different groups may contain the same filename.
 

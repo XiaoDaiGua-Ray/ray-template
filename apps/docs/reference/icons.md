@@ -57,6 +57,6 @@ const renderIcon = () => <RIcon name={name} />
 
 ## 图标来源
 
-通用图标选自 [Iconfont 的 IconPark 线性合辑](https://www.iconfont.cn/collections/detail?cid=51731)。[来源清单](https://github.com/XiaoDaiGua-Ray/ray-template/blob/main/packages/icons/ICON-SOURCES.md)按用途列出包内名称和对应的 Iconfont ID。单色图标跟随文本颜色；Ray 和其他品牌标识保留各自原色。
+默认图标库包含操作、导航、数据分析、文件、消息、人员和商业等分包。通用图标来自 Iconfont 的 IconPark 线性合辑与 IconPark 官方 SVG 包。单色图标跟随文本颜色，Ray 和其他品牌标识保留各自原色。[来源与许可](https://github.com/XiaoDaiGua-Ray/ray-template/blob/main/packages/icons/ICON-SOURCES.md)
 
 已有图标名优先保留。三个退役资源的旧路由配置会在读取时迁移：`action/export_excel` → `action/download`、`logo/office` → `navigation/table`、`illustration/login_bg` → `navigation/other`。新代码直接使用新的完整名称。

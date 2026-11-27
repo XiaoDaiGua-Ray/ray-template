@@ -104,6 +104,13 @@ export default defineComponent({
         if (show) resetSearch()
       },
     )
+    watch(
+      [() => props.show, input],
+      ([show, field]) => {
+        if (show) field?.focus()
+      },
+      { flush: 'post' },
+    )
 
     const openPage = async (option: AppMenuOption) => {
       // 从当前菜单重新解析，缓存里的旧路径不能绕过权限或路由来源变化。
@@ -167,7 +174,7 @@ export default defineComponent({
         onUpdateShow={(value) => {
           modelShow.value = value
         }}
-        onAfterEnter={() => input.value?.focus()}
+        autoFocus={false}
         transformOrigin="center"
         displayDirective="if"
       >
@@ -179,25 +186,34 @@ export default defineComponent({
         >
           {{
             header: () => (
-              <div class="global-search__header">
-                <label for={inputId}>{t('title')}</label>
-                <NButton
-                  quaternary
-                  size="small"
-                  aria-label={t('close')}
-                  onClick={() => {
-                    modelShow.value = false
-                  }}
-                >
-                  <RIcon name="action/close" />
-                </NButton>
-              </div>
+              <label class="global-search__title" for={inputId}>
+                {t('title')}
+              </label>
+            ),
+            'header-extra': () => (
+              <NButton
+                quaternary
+                circle
+                size="small"
+                class="global-search__close"
+                aria-label={t('close')}
+                onClick={() => {
+                  modelShow.value = false
+                }}
+              >
+                <RIcon name="action/close" size={16} />
+              </NButton>
             ),
             default: () => (
               <>
                 <NInput
                   ref={input}
+                  class="global-search__input"
                   size="large"
+                  themeOverrides={{
+                    color: 'var(--r-surface-muted)',
+                    colorFocus: 'var(--r-surface)',
+                  }}
                   value={searchValue.value}
                   onUpdateValue={(value) => {
                     searchValue.value = value
@@ -212,21 +228,24 @@ export default defineComponent({
                   onKeydown={(event) => moveResult(event, true)}
                   clearable
                 >
-                  {{ prefix: () => <RIcon name="action/search" /> }}
+                  {{ prefix: () => <RIcon name="action/search" size={18} /> }}
                 </NInput>
                 {storageUnavailable.value && (
                   <p class="global-search__hint" role="status">
                     {t('storageUnavailable')}
                   </p>
                 )}
-                <NScrollbar class="global-search__results">
+                <NScrollbar
+                  class="global-search__results"
+                  contentClass="global-search__results-content"
+                >
                   {options.value.length ? (
                     groups.value.map((group) => (
                       <section class="global-search__group" key={group.key}>
-                        <div class="global-search__group-heading">
-                          <h2>{t(group.key)}</h2>
-                        </div>
-                        <ul role="list">
+                        <h2 class="global-search__group-heading">
+                          {t(group.key)}
+                        </h2>
+                        <ul class="global-search__list" role="list">
                           {group.options.map((option) => {
                             const favorite = favoritePaths.value.includes(
                               option.fullPath,
@@ -252,15 +271,23 @@ export default defineComponent({
                                   onKeydown={(event) => moveResult(event)}
                                   onClick={() => void openPage(option)}
                                 >
-                                  {typeof option.meta.icon === 'string' &&
-                                  option.meta.icon ? (
-                                    <RIcon name={option.meta.icon} size={20} />
-                                  ) : (
-                                    <RIcon name="navigation/menu" size={20} />
-                                  )}
-                                  <span>{option.breadcrumbLabel}</span>
+                                  <span class="global-search__page-icon">
+                                    <RIcon
+                                      name={
+                                        typeof option.meta.icon === 'string' &&
+                                        option.meta.icon
+                                          ? option.meta.icon
+                                          : 'navigation/menu'
+                                      }
+                                      size={18}
+                                    />
+                                  </span>
+                                  <span class="global-search__page-label">
+                                    {option.breadcrumbLabel}
+                                  </span>
                                   {option.meta.windowOpen && (
                                     <RIcon
+                                      class="global-search__external"
                                       name="action/external-link"
                                       size={14}
                                     />
@@ -268,6 +295,7 @@ export default defineComponent({
                                 </button>
                                 <NButton
                                   quaternary
+                                  circle
                                   size="small"
                                   class="global-search__favorite"
                                   type={favorite ? 'primary' : 'default'}
@@ -278,9 +306,14 @@ export default defineComponent({
                                   )}
                                   onClick={() => toggle(option.fullPath)}
                                 >
-                                  <span aria-hidden="true">
-                                    {favorite ? '★' : '☆'}
-                                  </span>
+                                  <RIcon
+                                    name={
+                                      favorite
+                                        ? 'action/star-filled'
+                                        : 'action/star'
+                                    }
+                                    size={18}
+                                  />
                                 </NButton>
                               </li>
                             )
@@ -289,8 +322,11 @@ export default defineComponent({
                       </section>
                     ))
                   ) : (
-                    <p class="global-search__empty">
-                      {t(searchValue.value.trim() ? 'noResults' : 'empty')}
+                    <p class="global-search__empty" role="status">
+                      <RIcon name="action/search" size={24} />
+                      <span>
+                        {t(searchValue.value.trim() ? 'noResults' : 'empty')}
+                      </span>
                     </p>
                   )}
                 </NScrollbar>
@@ -308,7 +344,15 @@ export default defineComponent({
                   <kbd>Esc</kbd> {t('close')}
                 </span>
                 {recentPaths.value.length > 0 && (
-                  <NButton text size="tiny" onClick={clearRecent}>
+                  <NButton
+                    class="global-search__clear"
+                    quaternary
+                    size="small"
+                    onClick={() => {
+                      clearRecent()
+                      input.value?.focus()
+                    }}
+                  >
                     {t('clearRecent')}
                   </NButton>
                 )}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 50 50" fill="none" stroke-width="4">
+  <!-- IconPark by ByteDance (Apache-2.0). Comment from @icon-park/svg 1.4.2, adapted for sizing and theme colors. -->
+  <path d="M44 6H4V36H13V41L23 36H44V6Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 19.5V22.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 19.5V22.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M34 19.5V22.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

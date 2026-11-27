@@ -1,6 +1,10 @@
 # 图标来源
 
-操作、方向、导航、状态和系统图标来自 [Iconfont · 迈鼎icon](https://www.iconfont.cn/collections/detail?cid=51731) 的 IconPark 线性图形。原作者为 [ByteDance IconPark](https://github.com/bytedance/IconPark)，Copyright 2019-present Bytedance Inc.；开源许可见 [Apache 2.0](LICENSE-ICONPARK)。表内 ID 对应该合辑的具体条目。入包时保留原始绘制路径，去掉透明画布路径和导出属性。按实际图形边界重设正方形视图框，让常规图标的主体约占八成半；省略号和展开箭头保留更多留白。轮廓补少量描边，使小尺寸下的线条更清楚，填充和描边均使用 `currentColor`。
+下表列出 Iconfont 合辑中的 IconPark 线性图标与对应条目 ID。入包时保留原始绘制路径，去掉透明画布路径和导出属性，重新调整视图框和描边，使小尺寸下的轮廓更清楚。[Iconfont · 迈鼎icon](https://www.iconfont.cn/collections/detail?cid=51731)
+
+扩充的图标取自 IconPark 官方 SVG 包 1.4.2。每个 SVG 的注释记录了上游图标名。新增图标使用线框主题，收藏星标另有实心版本，沿用上游路径并统一视图框、描边和 `currentColor`。[IconPark 官方 SVG 包](https://www.npmjs.com/package/@icon-park/svg/v/1.4.2)
+
+两批图标均由 ByteDance IconPark 发布，Copyright 2019-present Bytedance Inc.，采用 Apache 2.0 许可。[IconPark 上游项目](https://github.com/bytedance/IconPark) · [许可全文](LICENSE-ICONPARK)
 
 The `action/close_all`, `action/pin`, `action/table-striped`, and `action/table-bordered` icons are original artwork in this repository, covered by its MIT license.
 

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 50 50" fill="none" stroke-width="4">
+  <!-- IconPark by ByteDance (Apache-2.0). BookOpen from @icon-park/svg 1.4.2, adapted for sizing and theme colors. -->
+  <path d="M5 7H16C20.4183 7 24 10.5817 24 15V42C24 38.6863 21.3137 36 18 36H5V7Z" stroke="currentColor" stroke-linejoin="round"/>
+  <path d="M43 7H32C27.5817 7 24 10.5817 24 15V42C24 38.6863 26.6863 36 30 36H43V7Z" stroke="currentColor" stroke-linejoin="round"/>
+</svg>

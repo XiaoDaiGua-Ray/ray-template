@@ -57,7 +57,7 @@ The inner SVG is hidden from screen readers. For an action, wrap it in a button 
 
 ## Icon sources {#图标来源}
 
-Shared icons come from the [IconPark outline collection on Iconfont](https://www.iconfont.cn/collections/detail?cid=51731). The [source inventory](https://github.com/XiaoDaiGua-Ray/ray-template/blob/main/packages/icons/ICON-SOURCES.md) lists names and Iconfont IDs by use. Monochrome icons follow text color. Ray and other brand marks retain their original colors.
+The default library includes groups for actions, navigation, analytics, files, communication, users, and commerce. General-purpose icons come from the IconPark outline collection on Iconfont and the official IconPark SVG package. Monochrome icons follow text color. Ray and other brand marks retain their original colors. [Sources and license](https://github.com/XiaoDaiGua-Ray/ray-template/blob/main/packages/icons/ICON-SOURCES.md)
 
 Prefer existing icon names. Three retired assets migrate when loading old route configurations.
 

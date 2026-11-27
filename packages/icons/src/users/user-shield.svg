@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 50 50" fill="none" stroke-width="4">
+  <!-- IconPark by ByteDance (Apache-2.0). PeopleSafeOne from @icon-park/svg 1.4.2, adapted for sizing and theme colors. -->
+  <circle cx="24" cy="11" r="7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4 41C4 32.1634 12.0589 25 22 25" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M28 29.2C28 28.1333 35 26 35 26C35 26 42 28.1333 42 29.2C42 37.7333 35 42 35 42C35 42 28 37.7333 28 29.2Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

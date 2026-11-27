@@ -107,6 +107,7 @@ it('does not navigate while composing and supports keyboard result focus and Ent
     await flushPromises()
     const input = wrapper.find('input').element as HTMLInputElement
 
+    expect(document.activeElement).toBe(input)
     input.value = 'Visible'
     input.dispatchEvent(new Event('input', { bubbles: true }))
     await flushPromises()

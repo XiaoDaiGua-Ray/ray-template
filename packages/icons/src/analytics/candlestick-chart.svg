@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 50 50" fill="none" stroke-width="4">
+  <!-- IconPark by ByteDance (Apache-2.0). ChartStock from @icon-park/svg 1.4.2, adapted for sizing and theme colors. -->
+  <rect x="6" y="16" width="8" height="16" stroke="currentColor" stroke-linejoin="round"/>
+  <path d="M10 6V16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 32V42" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="34" y="16" width="8" height="16" stroke="currentColor" stroke-linejoin="round"/>
+  <path d="M38 6V16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M38 32V42" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="20" y="14" width="8" height="16" stroke="currentColor" stroke-linejoin="round"/>
+  <path d="M24 4V14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 30V40" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
