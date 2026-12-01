@@ -75,6 +75,8 @@ export default defineComponent({
                 class={['r-iframe__container', this.iframeClass]}
                 ref="iframeRef"
                 src={this.src}
+                sandbox={this.sandbox}
+                referrerpolicy={this.referrerpolicy}
                 allow={this.allow}
                 name={this.name}
                 title={this.title}

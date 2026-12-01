@@ -1,7 +1,8 @@
-import { computed, defineComponent, onMounted, shallowRef } from 'vue'
+import { computed, defineComponent, onMounted, shallowRef, watch } from 'vue'
 import './index.scss'
 import { completeSize } from '@ray-template/composables/element'
 import { call } from '@ray-template/composables/vue'
+import type { loadIconAsset } from '@ray-template/icons/load-asset'
 import { useUiServices } from '../../services'
 import props from './props'
 
@@ -11,12 +12,32 @@ export default defineComponent({
   setup(props) {
     const { iconUrl } = useUiServices()
     const symbolId = computed(() => iconUrl?.(props.name, props.prefix))
-    const assets = shallowRef<typeof import('@ray-template/icons/assets')>()
-    const asset = computed(() => assets.value?.getIconAsset(props.name))
+    const asset = shallowRef<Awaited<ReturnType<typeof loadIconAsset>>>()
 
-    onMounted(async () => {
-      if (!iconUrl) assets.value = await import('@ray-template/icons/assets')
-    })
+    if (!iconUrl) {
+      onMounted(() => {
+        watch(
+          () => props.name,
+          async (name, _, onCleanup) => {
+            let active = true
+
+            onCleanup(() => {
+              active = false
+            })
+            asset.value = void 0
+            const { loadIconAsset } =
+              await import('@ray-template/icons/load-asset')
+
+            if (!active) return
+
+            const next = await loadIconAsset(name)
+
+            if (active) asset.value = next
+          },
+          { immediate: true },
+        )
+      })
+    }
 
     const cssVars = computed(() => {
       const cssVar = {

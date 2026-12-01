@@ -11,6 +11,10 @@ Use this topic for dependencies, public exports, aliases, auto-imports, producti
 
 Each workspace's `package.json#exports` defines its public exports. Compare Vite, TypeScript, and Vitest resolution when changing aliases. Update generated declarations through configuration. When publishing the combined site, check both the admin and documentation bases.
 
+Run `pnpm test:<suite>` from the root for a single suite under `__test__`, such as `pnpm test:hooks`. `pnpm test:utils` runs the utility suites together. `pnpm test:all` runs all Vitest tests once. Use `pnpm test:run <path>` for an individual test file.
+
 `pnpm lint` checks resolved `@deprecated` usages in TypeScript, TSX, JavaScript scripts, and Vue script blocks. ESLint uses the existing workspace TypeScript projects and the [script lint project](../../tsconfig.eslint-scripts.json). Use `void 0` for runtime values and `undefined` in type annotations.
+
+Use `pnpm lint:fix <file> [...]` for autofixes. It requires existing individual file paths, rejects directories and patterns, and processes files covered by ESLint. The [local `ray-template/no-undefined` rule](../../scripts/eslint-rules/no-undefined.mjs) fixes reads of the built-in runtime value. Type positions keep `undefined`. Rename shadowing bindings by hand. Markdown and JSON are covered by Prettier. The commit hook runs the same lint fixer for staged code.
 
 Targeted verification: `pnpm harness verify toolchain` runs package-boundary and type checks. For changes to dependencies, public exports, or build configuration, run `pnpm harness verify all` once at completion using the [verification scope](../README.md#choosing-the-verification-scope). Preview affected entry points when build artifacts or deployment paths change. Toolchain prose alone does not trigger these runtime checks. Passing targeted checks does not prove CI, Docker, or production publication succeeded.

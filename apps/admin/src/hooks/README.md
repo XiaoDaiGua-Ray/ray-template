@@ -42,6 +42,6 @@ Shared hooks are exported through `@/hooks`. Internal callers should import by r
 - `usePagination` resets to the first option in the current `pagination.value.pageSizes` and supports Naive UI object options. Default option arrays are isolated between instances. Calling `setCallback()` removes the default callback.
 - `useDomToImage` loads the rendering library on the first `create` call; import failures use the same error and cleanup callbacks as renderer failures.
 - A disposed `useElementFullscreen` instance cannot enter again; create a fresh instance in a live scope when a target is remounted.
-- `usePrint` unwraps its target when called. DOM targets print as HTML by default. Blob images and binary PDFs are converted first; callers can await the returned Promise.
+- `usePrint` unwraps its target when called. DOM targets print as HTML by default. Blob images and binary PDFs are converted first; callers can await the returned Promise. The composables package marks its entry point and the Day.js locale registration as side-effectful so that unused hook re-exports do not load the print engine.
 
 Screenshots and printing depend on real browsers. Happy DOM tests verify state and error handling; they do not replace native print-dialog or physical-output acceptance.

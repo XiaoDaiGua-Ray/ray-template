@@ -22,15 +22,16 @@ export const renderReport = (url: string) => (
 )
 ```
 
-| 属性                                 | 默认     | 说明                                                       |
-| ------------------------------------ | -------- | ---------------------------------------------------------- |
-| `src`                                | 必填     | iframe 地址。接收用户输入时应由业务限制可嵌入来源。        |
-| `width` / `height`                   | `'100%'` | CSS 尺寸。百分比高度依赖父级。                             |
-| `frameborder`                        | `0`      | 模板边框样式变量。                                         |
-| `iframeWrapperClass` / `iframeClass` | 无       | 外层容器与原生 iframe 的类名。                             |
-| `title` / `name` / `allow`           | 无       | 原生 iframe 属性。`title` 用于辅助技术识别。               |
-| `lazy`                               | `true`   | `true` / `'lazy'` 延迟加载，`false` / `'eager'` 主动加载。 |
-| `customSpinProps`                    | `{}`     | NSpin 配置，`show` 由组件内状态覆盖。                      |
+| 属性                                 | 默认     | 说明                                                                           |
+| ------------------------------------ | -------- | ------------------------------------------------------------------------------ |
+| `src`                                | 必填     | iframe 地址。接收用户输入时应由业务限制可嵌入来源。                            |
+| `width` / `height`                   | `'100%'` | CSS 尺寸。百分比高度依赖父级。                                                 |
+| `frameborder`                        | `0`      | 模板边框样式变量。                                                             |
+| `iframeWrapperClass` / `iframeClass` | 无       | 外层容器与原生 iframe 的类名。                                                 |
+| `title` / `name` / `allow`           | 无       | 原生 iframe 属性。`title` 用于辅助技术识别。                                   |
+| `sandbox` / `referrerpolicy`         | 无       | 向原生 iframe 传入嵌入限制与来源策略。空字符串 `sandbox=""` 启用全部沙箱限制。 |
+| `lazy`                               | `true`   | `true` / `'lazy'` 延迟加载，`false` / `'eager'` 主动加载。                     |
+| `customSpinProps`                    | `{}`     | NSpin 配置，`show` 由组件内状态覆盖。                                          |
 
 `onSuccess(iframe, event)` 和 `onError(event)` 支持函数或回调数组。每次 `src` 变化都会重新显示 Spin，在 `load` / `error` 后关闭。组件 ref 上的 `iframe` 和兼容别名 `iframeInst` 都是原生 DOM 元素（尚未挂载时为 `null`）；Vue 已自动解包，无需再访问 `.value`。额外插槽交给 Spin，但默认内容始终为 iframe。
 

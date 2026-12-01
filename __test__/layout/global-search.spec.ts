@@ -120,6 +120,13 @@ it('does not navigate while composing and supports keyboard result focus and Ent
     await wrapper.get('input').setValue('tablepro')
     await flushPromises()
     expect(wrapper.findAll('.global-search__destination')).toHaveLength(1)
+    expect(
+      wrapper.get('[data-enter-target] .global-search__destination').text(),
+    ).toBe('Visible page')
+    expect(
+      document.getElementById(input.getAttribute('aria-describedby')!)
+        ?.textContent,
+    ).toContain('Visible page')
     expect(wrapper.get('.global-search__destination').text()).toBe(
       'Visible page',
     )

@@ -39,7 +39,7 @@
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     grid-template-areas: 'story panel';
     border: 1px solid var(--r-line);
-    border-radius: 20px;
+    border-radius: var(--r-radius);
     overflow: clip;
     background: var(--r-surface);
     box-shadow: var(--r-shadow-soft);
@@ -57,12 +57,11 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 44px;
-    color: #f1f7ff;
-    background:
-      radial-gradient(ellipse at 95% 88%, #204c7e, transparent 64%), #132743;
+    color: var(--r-text);
+    background-color: var(--r-surface-muted);
 
     .login__eyebrow {
-      color: #9ce7ff;
+      color: var(--login-story-secondary, var(--r-text-secondary));
     }
 
     h2 {
@@ -74,11 +73,26 @@
       text-wrap: balance;
     }
 
+    h2:lang(zh) {
+      max-width: none;
+      white-space: pre-line;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
     h2 + p {
       max-width: 36ch;
-      color: #c6d7eb;
+      color: var(--login-story-secondary, var(--r-text-secondary));
       line-height: 1.75;
     }
+  }
+
+  &--modern &__story {
+    background-image: radial-gradient(
+      ellipse at 95% 88%,
+      color-mix(in srgb, var(--r-theme-primary-color) 24%, transparent),
+      transparent 66%
+    );
   }
 
   &__stack {
@@ -90,8 +104,8 @@
     margin: 24px 0 0;
 
     li {
-      border: 1px solid #6983a3;
-      border-radius: 100px;
+      border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+      border-radius: var(--r-control-radius);
       padding: 5px 12px;
       font-size: 12px;
     }
@@ -107,7 +121,7 @@
     background: repeating-radial-gradient(
       circle,
       transparent 0 29px,
-      rgb(156 231 255 / 20%) 30px 31px
+      color-mix(in srgb, currentColor 15%, transparent) 30px 31px
     );
   }
 
@@ -152,6 +166,16 @@
     color: var(--r-text-secondary);
     font-size: 13px;
   }
+}
+
+.r-template--light .login--modern .login__story {
+  --login-story-secondary: color-mix(
+    in srgb,
+    var(--r-surface) 84%,
+    var(--r-text)
+  );
+  color: var(--r-surface);
+  background-color: var(--r-text);
 }
 
 @media (max-width: 760px) {

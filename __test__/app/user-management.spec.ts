@@ -1,11 +1,75 @@
 import * as adminApi from '@/api/admin'
 import { AdminApiError } from '@/api/admin/client'
+import { userOptionsSchema } from '@/api/admin/contracts'
 import { router } from '@/router'
 import { piniaSigningStore } from '@/store/modules/signing'
 import UserManagement from '@/views/user-management'
 import { useUserErrorMessage } from '@/views/user-management/error-message'
 import { flushPromises, mount } from '@vue/test-utils'
+import { NTree } from 'naive-ui'
+import { safeParse } from 'valibot'
 import setupMiniApp from '../utils/setupMiniApp'
+
+it('indexes unordered departments in linear work and preserves the tree order', async () => {
+  const { app } = await setupMiniApp()
+  let parentReads = 0
+  const departments = Array.from({ length: 1000 }, (_, index) => ({
+    id: String(index),
+    name: `Team ${index}`,
+    get parentId() {
+      parentReads++
+
+      return index < 2 ? '999' : null
+    },
+  }))
+
+  vi.spyOn(adminApi, 'getUserOptions').mockResolvedValue({
+    departments,
+    roles: [],
+  })
+  const wrapper = mount(UserManagement, {
+    global: {
+      plugins: [router],
+      stubs: { RTablePro: true, Tree: true, RIcon: true },
+    },
+  })
+
+  try {
+    await flushPromises()
+    const tree = wrapper.getComponent(NTree)
+    const children = tree.props('data')![0].children!
+
+    expect(children).toHaveLength(998)
+    expect(children[0].key).toBe('2')
+    expect(children.at(-1)?.children?.map(({ label }) => label)).toEqual([
+      'Team 0',
+      'Team 1',
+    ])
+    expect(tree.props('defaultExpandedKeys')).toEqual(['', '999'])
+    expect(parentReads).toBeLessThanOrEqual(departments.length * 2)
+  } finally {
+    wrapper.unmount()
+    app.unmount()
+    vi.restoreAllMocks()
+  }
+})
+
+it('accepts a deep valid department tree and rejects cycles and missing parents', () => {
+  const departments = Array.from({ length: 2000 }, (_, index) => ({
+    id: String(index),
+    name: String(index),
+    parentId: index ? String(index - 1) : null,
+  })).reverse()
+  const valid = () =>
+    safeParse(userOptionsSchema, { departments, roles: [] }).success
+  const root = departments.at(-1)!
+
+  expect(valid()).toBe(true)
+  root.parentId = '1999'
+  expect(valid()).toBe(false)
+  root.parentId = 'missing'
+  expect(valid()).toBe(false)
+})
 
 it('keeps the current list and selection context when opening and closing an editor', async () => {
   localStorage.clear()

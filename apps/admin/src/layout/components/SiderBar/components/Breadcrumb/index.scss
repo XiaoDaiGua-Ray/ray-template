@@ -57,3 +57,27 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.layout-breadcrumb__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-inline-size: 100%;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--r-control-radius);
+  color: var(--r-text-secondary);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    color: var(--r-text);
+    background: var(--r-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--r-theme-primary-color);
+  }
+}

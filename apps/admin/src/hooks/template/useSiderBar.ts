@@ -8,57 +8,74 @@ export type CloseMenuTag = Key | MenuTagOptions
 
 /**
  *
- * @param target 标签页对象、索引或路径
- * @param fn 用于日志的调用方方法名
- *
- * @returns 当前标签列表中的对象和索引，找不到时返回 undefined。
- */
-const normalMenuTagOption = (target: CloseMenuTag, fn: string) => {
-  const { getMenuTagOptions } = useMenuGetters()
-
-  const tags = getMenuTagOptions.value
-  const index =
-    typeof target === 'number'
-      ? target
-      : tags.findIndex(
-          (tag) =>
-            tag.fullPath ===
-            (typeof target === 'string' ? target : target.fullPath),
-        )
-
-  if (!Number.isInteger(index) || index < 0 || index >= tags.length) {
-    console.warn(`[${fn}]: Could not find menu tag.`)
-
-    return
-  }
-
-  return { option: tags[index], index }
-}
-
-/**
- *
  * @returns 标签页检查与关闭方法；状态由共享菜单 Store 持有。
  */
 export function useSiderBar() {
   const { getMenuTagOptions, getCurrentMenuOption } = useMenuGetters()
   const { router } = useVueRouter()
-  const {
-    changeMenuModelValue,
-    spliceMenTagOptions,
-    setMenuTagOptions,
-    isMenuTagFixed,
-  } = useMenuActions()
-
+  const { setMenuTagOptions, isMenuTagFixed } = useMenuActions()
   const canClose = (tag: MenuTagOptions) => !isMenuTagFixed(tag)
-  const closeWhere = (matches: (index: number) => boolean) => {
-    const current = getMenuTagOptions.value
-    const remaining = current.filter(
-      (tag, index) => !matches(index) || !canClose(tag),
-    )
 
-    if (remaining.length !== current.length) setMenuTagOptions(remaining, false)
+  /**
+   *
+   * @param target 标签页对象、索引或路径
+   * @param fn 用于日志的调用方方法名
+   *
+   * @returns 当前标签列表中的对象和索引，找不到时返回 undefined。
+   */
+  const normalMenuTagOption = (target: CloseMenuTag, fn: string) => {
+    const tags = getMenuTagOptions.value
+    const index =
+      typeof target === 'number'
+        ? target
+        : tags.findIndex(
+            (tag) =>
+              tag.fullPath ===
+              (typeof target === 'string' ? target : target.fullPath),
+          )
 
-    return remaining
+    if (!Number.isInteger(index) || index < 0 || index >= tags.length) {
+      console.warn(`[${fn}]: Could not find menu tag.`)
+
+      return
+    }
+
+    return { option: tags[index], index }
+  }
+
+  const closeTags = (
+    candidates: MenuTagOptions[],
+    destination?: string,
+    replace = false,
+  ) => {
+    const closing = new Set(candidates.filter(canClose))
+    const commit = () => {
+      // 守卫等待期间，其他调用方可以打开、固定或替换标签；只移除本次选定且仍可关闭的项。
+      const current = getMenuTagOptions.value
+      const remaining = current.filter(
+        (tag) => !closing.has(tag) || !canClose(tag),
+      )
+
+      if (remaining.length !== current.length)
+        setMenuTagOptions(remaining, false)
+    }
+
+    if (!destination || router.currentRoute.value.fullPath === destination) {
+      commit()
+
+      return
+    }
+
+    const navigation = replace
+      ? router.replace(destination)
+      : router.push(destination)
+
+    return navigation.then((failure) => {
+      if (!failure && router.currentRoute.value.fullPath === destination)
+        commit()
+
+      return failure
+    })
   }
 
   /**
@@ -81,7 +98,10 @@ export function useSiderBar() {
     const normal = normalMenuTagOption(target, 'checkCloseRight')
 
     return (
-      !!normal && getMenuTagOptions.value.slice(normal.index + 1).some(canClose)
+      !!normal &&
+      getMenuTagOptions.value.some(
+        (tag, index) => index > normal.index && canClose(tag),
+      )
     )
   }
 
@@ -95,7 +115,10 @@ export function useSiderBar() {
     const normal = normalMenuTagOption(target, 'checkCloseLeft')
 
     return (
-      !!normal && getMenuTagOptions.value.slice(0, normal.index).some(canClose)
+      !!normal &&
+      getMenuTagOptions.value.some(
+        (tag, index) => index < normal.index && canClose(tag),
+      )
     )
   }
 
@@ -115,16 +138,15 @@ export function useSiderBar() {
       const { index, option } = normal
       const active = option.fullPath === getCurrentMenuOption.value?.fullPath
 
-      spliceMenTagOptions(index)
+      const tags = getMenuTagOptions.value
 
-      if (!getMenuTagOptions.value.length)
-        return router.replace(WELCOME_ROUTE_PATH)
+      if (tags.length === 1)
+        return closeTags([option], WELCOME_ROUTE_PATH, true)
 
-      if (active) {
-        const tag = getMenuTagOptions.value[Math.max(0, index - 1)]
-
-        return tag && changeMenuModelValue(tag.fullPath, tag)
-      }
+      return closeTags(
+        [option],
+        active ? (tags[index - 1] ?? tags[index + 1]).fullPath : void 0,
+      )
     }
   }
 
@@ -137,11 +159,16 @@ export function useSiderBar() {
    */
   const closeAll = () => {
     const current = getCurrentMenuOption.value?.fullPath
-    const remaining = closeWhere(() => true)
+    const tags = getMenuTagOptions.value
+    const fixed = tags.filter(isMenuTagFixed)
 
-    if (remaining.some((tag) => tag.fullPath === current)) return
-
-    return router.replace(remaining[0]?.fullPath ?? WELCOME_ROUTE_PATH)
+    return closeTags(
+      tags,
+      fixed.some((tag) => tag.fullPath === current)
+        ? void 0
+        : (fixed[0]?.fullPath ?? WELCOME_ROUTE_PATH),
+      true,
+    )
   }
 
   const closeForbiddenPage = () => {
@@ -174,10 +201,12 @@ export function useSiderBar() {
       const currentIndex = getCurrentTagIndex()
       const current = getMenuTagOptions.value[currentIndex]
 
-      closeWhere((tagIndex) => tagIndex > index)
-
-      if (currentIndex > index && canClose(current))
-        return changeMenuModelValue(option.fullPath, option)
+      return closeTags(
+        getMenuTagOptions.value.slice(index + 1),
+        current && currentIndex > index && canClose(current)
+          ? option.fullPath
+          : void 0,
+      )
     }
   }
 
@@ -196,10 +225,12 @@ export function useSiderBar() {
       const currentIndex = getCurrentTagIndex()
       const current = getMenuTagOptions.value[currentIndex]
 
-      closeWhere((tagIndex) => tagIndex < index)
-
-      if (currentIndex >= 0 && currentIndex < index && canClose(current))
-        return changeMenuModelValue(option.fullPath, option)
+      return closeTags(
+        getMenuTagOptions.value.slice(0, index),
+        current && currentIndex < index && canClose(current)
+          ? option.fullPath
+          : void 0,
+      )
     }
   }
 
@@ -214,12 +245,14 @@ export function useSiderBar() {
     const normal = normalMenuTagOption(target, 'closeOther')
 
     if (normal) {
-      const { option, index } = normal
+      const { option } = normal
 
-      closeWhere((tagIndex) => tagIndex !== index)
-
-      if (getCurrentMenuOption.value?.fullPath !== option.fullPath)
-        return changeMenuModelValue(option.fullPath, option)
+      return closeTags(
+        getMenuTagOptions.value.filter((tag) => tag !== option),
+        getCurrentMenuOption.value?.fullPath === option.fullPath
+          ? void 0
+          : option.fullPath,
+      )
     }
   }
 

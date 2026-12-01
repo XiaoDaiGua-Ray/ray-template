@@ -1,11 +1,8 @@
-import type { DragEvent } from '@interactjs/actions/drag/plugin'
-import type { DropEvent } from '@interactjs/actions/drop/DropEvent'
-import type { PointerEvent as InteractPointerEvent } from '@interactjs/pointer-events/PointerEvent'
 import { useEventListener } from '@vueuse/core'
 import { watch } from 'vue'
 import type { Ref } from 'vue'
 
-type Interact = typeof import('interactjs').default
+type InteractApi = typeof import('interactjs').default
 type Placement = 'before' | 'after'
 type ClientPosition = Pick<PointerEvent, 'clientX' | 'clientY'>
 
@@ -26,7 +23,7 @@ interface DropMarker {
 
 interface Press {
   down: PointerEvent
-  pointer: InteractPointerEvent
+  pointer: Interact.PointerEvent
   row: HTMLElement
   tab: HTMLElement
   button: HTMLButtonElement
@@ -44,7 +41,7 @@ interface Drag {
 let activeTagDrags = 0
 let previousDynamicDrop = false
 
-const retainDynamicDrop = (interact: Interact) => {
+const retainDynamicDrop = (interact: InteractApi) => {
   // dynamicDrop 由同一个 interact.js 实例共享，最后一次标签拖动结束时恢复。
   if (activeTagDrags === 0) {
     previousDynamicDrop = interact.dynamicDrop() === true
@@ -181,7 +178,7 @@ export function useTagReorder(
   }
 
   const bind = (
-    interact: Interact,
+    interact: InteractApi,
     row: HTMLElement,
     viewport: HTMLElement,
   ) => {
@@ -218,7 +215,7 @@ export function useTagReorder(
     }
 
     const placementAt = (
-      event: DropEvent,
+      event: Interact.DropEvent,
       x: number,
     ): DropMarker | undefined => {
       const { target: tab, relatedTarget: source } = event
@@ -271,7 +268,7 @@ export function useTagReorder(
           draggableElement.parentElement === row,
         overlap: 'pointer',
         checker: (
-          event: DragEvent,
+          event: Interact.DragEvent,
           _native,
           over,
           _zone,
@@ -308,10 +305,10 @@ export function useTagReorder(
             released.pageY < rect.bottom
           )
         },
-        ondropmove: (event: DropEvent) =>
+        ondropmove: (event: Interact.DropEvent) =>
           mark(placementAt(event, event.dragEvent.clientX)),
         ondragleave: () => mark(),
-        ondrop: (event: DropEvent) => {
+        ondrop: (event: Interact.DropEvent) => {
           const released = drag?.release
 
           if (!press || !released) return
@@ -328,7 +325,7 @@ export function useTagReorder(
         },
       })
       .pointerEvents({ ignoreFrom: CLOSE_SELECTOR })
-      .on('down', (pointer: InteractPointerEvent) => {
+      .on('down', (pointer: Interact.PointerEvent) => {
         const event = pointer.originalEvent
         const tab = pointer.currentTarget
 

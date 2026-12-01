@@ -15,24 +15,14 @@ export default defineComponent({
     const { getBreadcrumbIcon, getBreadcrumbIconFallback } = useSettingGetters()
     const { isTabletOrSmaller } = useDevice()
 
-    const dropdownSelect = (key: string | number, option: DropdownOption) => {
-      changeMenuModelValue(key, option as unknown as AppMenuOption)
+    const expanded = ref<string>()
+    const setExpanded = (path: string, open: boolean) => {
+      if (open) expanded.value = path
+      else if (expanded.value === path) expanded.value = void 0
     }
-
-    /**
-     *
-     * @param option bread option
-     *
-     * 点击面包屑，如果包含子集，则允许点击更新页面
-     */
-    const breadcrumbItemClick = (option: AppMenuOption) => {
-      if (!option.children?.length) {
-        const { meta = {} } = option
-
-        if (!meta.sameLevel) {
-          changeMenuModelValue(option.fullPath, option)
-        }
-      }
+    const dropdownSelect = (key: string | number, option: DropdownOption) => {
+      expanded.value = void 0
+      changeMenuModelValue(key, option as unknown as AppMenuOption)
     }
 
     const renderIcon = (option: Pick<AppMenuOption, 'icon'>) => {
@@ -85,20 +75,59 @@ export default defineComponent({
         <NBreadcrumb class="layout-breadcrumb">
           <TransitionGroup name="breadcrumb" appear>
             {trail.map((option) => (
-              <NBreadcrumbItem
-                key={option.fullPath}
-                onClick={() => breadcrumbItemClick(option)}
-              >
+              <NBreadcrumbItem key={option.fullPath} clickable={false}>
                 {option.children && option.children.length > 1 ? (
                   <NDropdown
+                    trigger="hover"
+                    show={expanded.value === option.fullPath}
+                    onUpdateShow={(show) => setExpanded(option.fullPath, show)}
                     labelField="breadcrumbLabel"
                     keyField="fullPath"
                     options={option.children}
                     renderIcon={renderIcon}
                     onSelect={dropdownSelect}
                   >
-                    {renderLabel(option, option === current)}
+                    <button
+                      type="button"
+                      class="layout-breadcrumb__trigger"
+                      aria-haspopup="menu"
+                      aria-expanded={expanded.value === option.fullPath}
+                      onClick={() =>
+                        setExpanded(
+                          option.fullPath,
+                          expanded.value !== option.fullPath,
+                        )
+                      }
+                      onKeydown={(event) => {
+                        if (event.key === 'Tab')
+                          setExpanded(option.fullPath, false)
+
+                        if (
+                          event.key === 'ArrowDown' &&
+                          expanded.value !== option.fullPath
+                        ) {
+                          event.preventDefault()
+                          event.stopPropagation()
+                          setExpanded(option.fullPath, true)
+                        }
+                      }}
+                    >
+                      {renderLabel(option, option === current)}
+                      <RIcon name="directional/expanded" size="0.85em" />
+                    </button>
                   </NDropdown>
+                ) : option !== current &&
+                  !option.children?.length &&
+                  !option.meta.sameLevel ? (
+                  <button
+                    type="button"
+                    class="layout-breadcrumb__trigger"
+                    onClick={() =>
+                      changeMenuModelValue(option.fullPath, option)
+                    }
+                  >
+                    {renderLabel(option, false)}
+                  </button>
                 ) : (
                   renderLabel(option, option === current)
                 )}

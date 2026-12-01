@@ -26,7 +26,7 @@
     margin-block: 16px;
     padding: 12px;
     border: 1px solid var(--r-line);
-    border-radius: 8px;
+    border-radius: var(--r-radius);
 
     summary {
       cursor: pointer;
@@ -75,7 +75,7 @@
     max-height: 480px;
     overflow: auto;
     border: 1px solid var(--r-line);
-    border-radius: 8px;
+    border-radius: var(--r-radius);
 
     li {
       display: grid;

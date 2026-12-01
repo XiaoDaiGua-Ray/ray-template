@@ -48,21 +48,27 @@ export const userOptionsSchema = v.pipe(
     )
       return false
 
+    const connected = new Set<string>()
+
     return departments.every((item) => {
       const seen = new Set<string>()
       let current: Department | undefined = item
 
-      while (current) {
+      while (current && !connected.has(current.id)) {
         if (seen.has(current.id)) return false
 
         seen.add(current.id)
 
-        if (current.parentId === null) return true
+        if (current.parentId === null) break
 
         current = byId.get(current.parentId)
       }
 
-      return false
+      if (!current) return false
+
+      for (const id of seen) connected.add(id)
+
+      return true
     })
   }, 'Departments must form a tree with unique identifiers.'),
 )

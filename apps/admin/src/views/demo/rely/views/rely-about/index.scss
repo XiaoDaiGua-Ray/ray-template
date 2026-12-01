@@ -19,7 +19,7 @@
       gap: 8px;
       padding: 10px;
       border: 1px solid var(--r-line);
-      border-radius: 8px;
+      border-radius: var(--r-control-radius);
       background: var(--r-surface-muted);
       overflow-wrap: anywhere;
     }

@@ -7,7 +7,7 @@ import type {
 import { provideUiServices } from '@ray-template/ui/services'
 import { flushPromises, mount } from '@vue/test-utils'
 import { NDataTable, NDropdown, NPagination } from 'naive-ui'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, reactive } from 'vue'
 import * as csv from '../../packages/ui/src/RTablePro/src/csv'
 
 const columns = [{ title: 'Name', key: 'name' }]
@@ -92,6 +92,34 @@ it('loads and paginates once per action, without rewriting the filter object', a
       { email: 'alice', page: 1, pageSize: 20 },
     ])
     expect(filters).toEqual({ email: '@example.test', page: 99 })
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+it('keeps the current page for equivalent filters and reloads after a nested filter changes', async () => {
+  const filter = reactive({ state: 'active' })
+  const request = vi.fn(async (_params: TableProParams) => response('Alice'))
+  const wrapper = mount(RTablePro, {
+    props: {
+      columns,
+      request,
+      params: { filter: { state: 'active' } },
+      tool: false,
+    },
+  })
+
+  try {
+    await flushPromises()
+    await (wrapper.vm as unknown as TableProInst).setPage(2)
+    await wrapper.setProps({ params: { filter } })
+    await flushPromises()
+    expect(request.mock.calls.map(([query]) => query.page)).toEqual([1, 2])
+
+    filter.state = 'disabled'
+    await flushPromises()
+    expect(request.mock.calls.map(([query]) => query.page)).toEqual([1, 2, 1])
+    expect(request.mock.lastCall?.[0].filter).toEqual({ state: 'disabled' })
   } finally {
     wrapper.unmount()
   }

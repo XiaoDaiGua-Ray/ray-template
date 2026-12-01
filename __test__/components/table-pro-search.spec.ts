@@ -59,6 +59,7 @@ it('applies the latest measured search column count on the next frame', async ()
 
     expect(resizeSearch).toBeTypeOf('function')
     expect(grid.props('cols')).toBe(1)
+    expect(grid.find('button[type="submit"]').exists()).toBe(false)
 
     resizeSearch?.(864)
     await nextTick()
@@ -71,6 +72,7 @@ it('applies the latest measured search column count on the next frame', async ()
     vi.advanceTimersToNextFrame()
     await nextTick()
     expect(grid.props('cols')).toBe(3)
+    expect(grid.find('button[type="submit"]').exists()).toBe(true)
   } finally {
     wrapper.unmount()
     vi.unstubAllGlobals()

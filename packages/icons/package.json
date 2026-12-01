@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./manifest": "./src/manifest.ts",
-    "./assets": "./src/assets.ts"
+    "./assets": "./src/assets.ts",
+    "./load-asset": "./src/load-asset.ts"
   },
   "rayTemplate": {
     "runtime": "browser"

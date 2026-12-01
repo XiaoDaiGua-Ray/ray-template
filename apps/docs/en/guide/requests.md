@@ -38,7 +38,7 @@ export function loadOrders(
 }
 ```
 
-The default canceler identifies duplicate requests by URL, method, query, and body. It compares the encoded parameter sequence for `URLSearchParams` and the ordered fields, text values, and file instances for `FormData`. The default layout cancels managed requests before the route updates. Callers that supply `signal` or set `cancelConfig.cancel: false` manage cancellation themselves. In the example above, TablePro owns the signal.
+The default canceler identifies duplicate requests by URL, method, query, and body. It compares the encoded parameter sequence for `URLSearchParams` and the ordered fields, text values, and file instances for `FormData`. Raw files, blobs, buffers, typed-array views, and readable streams are identified by instance. Resending the same instance cancels its earlier pending request. The default layout cancels managed requests before the route updates. Callers that supply `signal` or set `cancelConfig.cancel: false` manage cancellation themselves. In the example above, TablePro owns the signal.
 
 ## Configuration and interceptors {#配置与拦截器}
 

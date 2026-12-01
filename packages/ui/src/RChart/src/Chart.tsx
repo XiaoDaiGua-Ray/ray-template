@@ -320,7 +320,7 @@ export default defineComponent({
 
     watch(
       [
-        () => props.watchOptions && renderRequest.value !== null,
+        () => props.watchOptions && instance.value,
         () => props.watchDeep,
         () => props.watchOptionsThrottleWait,
       ],
@@ -345,7 +345,7 @@ export default defineComponent({
           update.cancel()
         })
       },
-      { immediate: true },
+      { immediate: true, flush: 'sync' },
     )
     watch(
       theme,

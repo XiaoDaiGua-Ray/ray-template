@@ -1,16 +1,16 @@
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import {
-  appendFileSync,
-  chmodSync,
   existsSync,
   readFileSync,
+  renameSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs'
 import { createServer } from 'node:net'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
-import { parseEnv } from 'node:util'
+import { isDeepStrictEqual, parseEnv } from 'node:util'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const envFile = new URL('../apps/server/.env.local', import.meta.url)
@@ -58,6 +58,63 @@ function configuration() {
     )
 
   return { ...parseEnv(readFileSync(envFile, 'utf8')), ...process.env }
+}
+
+function envEntry(key, value) {
+  for (const quote of ['"', "'", '']) {
+    const line = `${key}=${quote}${value}${quote}`
+    const parsed = parseEnv(line)
+
+    if (Object.keys(parsed).length === 1 && parsed[key] === value) return line
+  }
+
+  throw new Error(
+    `${key} cannot be saved in .env.local. Use a dotenv-compatible value.`,
+  )
+}
+
+function updateSettings(source, saved, changes) {
+  const missing = new Set(Object.keys(changes))
+  const lines = source.split('\n').map((line) => {
+    const key = /^\s*(?:export\s+)?(\w+)\s*=/u.exec(line)?.[1]
+
+    if (!Object.hasOwn(changes, key)) return line
+
+    missing.delete(key)
+
+    return envEntry(key, changes[key])
+  })
+
+  for (const key of missing) lines.push(envEntry(key, changes[key]))
+
+  const content = lines.join('\n').replace(/\n?$/u, '\n')
+
+  if (!isDeepStrictEqual({ ...parseEnv(content) }, { ...saved, ...changes }))
+    throw new Error(
+      'Update the connection settings in apps/server/.env.local explicitly.',
+    )
+
+  const temporary = new URL(
+    `.env.setup-${randomBytes(8).toString('hex')}.local`,
+    envFile,
+  )
+
+  writeFileSync(temporary, content, { flag: 'wx', mode: 0o600 })
+
+  try {
+    if (readFileSync(envFile, 'utf8') !== source)
+      throw new Error(
+        'Configuration changed during setup. Retry using the saved settings.',
+      )
+
+    renameSync(temporary, envFile)
+  } finally {
+    rmSync(temporary, { force: true })
+  }
+}
+
+function checkRedis(env) {
+  return run(process.execPath, ['apps/server/scripts/check-redis.mjs'], env)
 }
 
 function compose(env) {
@@ -267,10 +324,42 @@ try {
   if (action === 'setup' || action === 'up') {
     const external = flags.includes('--external')
 
-    if (!existsSync(envFile)) {
-      if (external && (!process.env.DATABASE_URL || !process.env.REDIS_URL))
-        throw new Error('External setup requires DATABASE_URL and REDIS_URL.')
+    const source = existsSync(envFile) ? readFileSync(envFile, 'utf8') : null
+    const saved = parseEnv(source ?? '')
+    const changes = {}
 
+    const connectionKeys = ['DATABASE_URL', 'REDIS_URL']
+
+    if (action === 'setup' && !external) {
+      for (const key of connectionKeys)
+        if (process.env[key] !== void 0 && process.env[key] !== saved[key])
+          throw new Error(
+            `${key} differs from the saved Compose settings. Use fullstack:setup --external with both connection URLs for external services.`,
+          )
+    }
+
+    if (external) {
+      const switching = saved.RAY_FULLSTACK_SERVICES === 'compose'
+
+      for (const key of connectionKeys) {
+        const requested = process.env[key]
+        const target = switching ? requested : (requested ?? saved[key])
+
+        if (!target)
+          throw new Error(
+            'External setup requires both DATABASE_URL and REDIS_URL.',
+          )
+
+        if (saved[key] !== target) changes[key] = target
+      }
+
+      if (saved.RAY_FULLSTACK_SERVICES !== 'external')
+        changes.RAY_FULLSTACK_SERVICES = 'external'
+
+      await checkRedis({ ...saved, ...process.env, ...changes })
+    }
+
+    if (source === null) {
       const password = randomBytes(24).toString('base64url')
       const redisPassword = randomBytes(24).toString('base64url')
       const postgresPort = portFrom(process.env, 'POSTGRES_PORT', '5432')
@@ -289,6 +378,9 @@ try {
         POSTGRES_PORT: postgresPort,
         REDIS_PASSWORD: redisPassword,
         REDIS_PORT: redisPort,
+        ...(process.env.REDIS_KEY_PREFIX && {
+          REDIS_KEY_PREFIX: process.env.REDIS_KEY_PREFIX,
+        }),
         APP_PORT: portFrom(process.env, 'APP_PORT', '8080'),
         APP_PROXY_NETWORK: process.env.APP_PROXY_NETWORK || '172.30.67',
         DATABASE_URL: external
@@ -304,14 +396,15 @@ try {
         CORS_ORIGINS: devOrigins(adminPort).join(','),
         TRUST_PROXY: 'false',
         DEMO_ENABLED: 'true',
-        JWT_SECRET: randomBytes(32).toString('base64url'),
+        JWT_SECRET:
+          process.env.JWT_SECRET ?? randomBytes(32).toString('base64url'),
       }
 
       // 配置只创建一次，避免重复初始化覆盖用户配置和已修改的凭据。
       writeFileSync(
         envFile,
         Object.entries(values)
-          .map(([key, value]) => `${key}=${JSON.stringify(value)}`)
+          .map(([key, value]) => envEntry(key, value))
           .join('\n') + '\n',
         { flag: 'wx', mode: 0o600 },
       )
@@ -319,21 +412,15 @@ try {
         'Created apps/server/.env.local. Initial administrator credentials are stored there; keep this file private.',
       )
     } else {
-      const saved = parseEnv(readFileSync(envFile, 'utf8'))
-      const additions = []
-
-      // 升级时只补缺少的字段，保留已有连接和管理员配置。
       if (!('JWT_SECRET' in saved))
-        additions.push(`JWT_SECRET=${randomBytes(32).toString('base64url')}`)
+        changes.JWT_SECRET =
+          process.env.JWT_SECRET ?? randomBytes(32).toString('base64url')
 
-      if (external && !('RAY_FULLSTACK_SERVICES' in saved))
-        additions.push('RAY_FULLSTACK_SERVICES=external')
-
-      if (additions.length) {
-        if (process.platform !== 'win32') chmodSync(envFile, 0o600)
-
-        appendFileSync(envFile, `\n${additions.join('\n')}\n`)
-        console.log('Updated apps/server/.env.local for this version.')
+      if (Object.keys(changes).length) {
+        updateSettings(source, saved, changes)
+        console.log(
+          `Updated apps/server/.env.local (${Object.keys(changes).join(', ')}).`,
+        )
       }
     }
 
@@ -366,15 +453,14 @@ try {
         `Fullstack services ready at http://127.0.0.1:${port}/ray-template/.`,
       )
     } else {
-      if (external && (!env.DATABASE_URL || !env.REDIS_URL))
-        throw new Error('External setup requires DATABASE_URL and REDIS_URL.')
-
-      if (!external)
+      if (!external) {
         await run(
           'docker',
           [...compose(env), 'up', '-d', '--wait', 'postgres', 'redis'],
           env,
         )
+        await checkRedis(env)
+      }
 
       await run(pnpm, ['server:db:migrate'], env)
       await run(pnpm, ['server:db:seed'], env)

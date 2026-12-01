@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { createHttpClient } from '@ray-template/http'
 import RequestCanceler from '@ray-template/http/RequestCanceler'
 import type { AppRawRequestConfig } from '@ray-template/http/types'
@@ -42,6 +44,56 @@ it('compares repeated form fields, URL parameters and uploaded file identity whe
   expect(anotherFile.aborted).toBe(false)
   canceler.cancelAllRequest()
   expect(anotherFile.aborted).toBe(true)
+})
+
+it('keeps independent binary uploads pending and cancels repeats of the same instance', async () => {
+  const pending: Array<() => void> = []
+  const adapter: AxiosAdapter = (config) =>
+    new Promise((resolve, reject) => {
+      pending.push(() =>
+        resolve({
+          data: 'ok',
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+        }),
+      )
+      config.signal?.addEventListener?.('abort', () =>
+        reject(new AxiosError('aborted', 'ERR_CANCELED', config)),
+      )
+    })
+  const { request, canceler } = createHttpClient({ axios: { adapter } })
+  const upload = (data: unknown) =>
+    request.post('/binary', data).catch((error: AxiosError) => error.code)
+  const bodies = [
+    new Blob(['a']),
+    new Blob(['b']),
+    new File(['a'], 'same.bin'),
+    new File(['b'], 'same.bin'),
+    new Uint8Array([1]).buffer,
+    new Uint8Array([2]).buffer,
+    new Uint8Array([1]),
+    new Uint8Array([1]),
+    new DataView(new ArrayBuffer(1)),
+    new DataView(new ArrayBuffer(1)),
+    new ReadableStream(),
+    new ReadableStream(),
+  ]
+  const uploads = bodies.map(upload)
+
+  await vi.waitFor(() => expect(pending).toHaveLength(bodies.length))
+  expect(canceler.getPendingCount()).toBe(bodies.length)
+  const repeated = upload(bodies[0])
+
+  await vi.waitFor(() => expect(pending).toHaveLength(bodies.length + 1))
+  expect(await uploads[0]).toBe('ERR_CANCELED')
+  expect(canceler.getPendingCount()).toBe(bodies.length)
+  pending.forEach((finish) => finish())
+  expect(await Promise.all([...uploads.slice(1), repeated])).toEqual(
+    bodies.map(() => 'ok'),
+  )
+  expect(canceler.getPendingCount()).toBe(0)
 })
 
 it('isolates pending requests by client and leaves caller-owned signals intact', async () => {

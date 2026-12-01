@@ -9,6 +9,8 @@
 | `pnpm harness context`           | 查任务域；追加 `routing`、`table-pro`、`docs` 等查看实现与验证 |
 | `pnpm harness verify table-pro`  | 按域运行定向测试或项目检查                                     |
 | `pnpm harness verify all`        | 集成风险或发布时运行全量检查并生成本地报告                     |
+| `pnpm test:<模块>`               | 运行指定 Vitest 模块，例如 `pnpm test:hooks`                   |
+| `pnpm test:all`                  | 单次运行全部 Vitest 测试                                       |
 | `pnpm typecheck`                 | 验证图标清单，检查应用、Node 配置和测试类型                    |
 | `pnpm dev-build` / `pnpm report` | 构建开发版，或输出静态打包报告                                 |
 | `pnpm build` / `pnpm preview`    | 构建并在本机验收产物                                           |
@@ -19,6 +21,10 @@
 | `pnpm docs:preview`              | 预览已构建的文档站                                             |
 
 日常修改先运行相关测试文件或 `pnpm harness verify <scope>`，再根据改动补充格式、ESLint 和类型检查。纯措辞、注释或维护文档修正可只检查内容和格式；索引变化加 `pnpm harness check`。依赖、公共导出、构建配置等集成风险、发布或明确要求时，才在任务收尾运行一次全量检查。Pages 发布独立运行构建，本地全量检查入口仍为 `pnpm check`。
+
+根 `package.json` 按 `__test__` 中的测试目录提供模块命令。`pnpm test:utils` 一起运行各工具测试目录。单个文件可用 `pnpm test:run <文件>` 运行。
+
+`pnpm lint` 检查整个工作区。自动修复用 `pnpm lint:fix <文件> [...]`，逐个指定要修复的代码文件。修复会将内置 `undefined` 的运行时读取改成 `void 0`，类型位置仍使用 `undefined`。Markdown 和 JSON 的格式用 `pnpm exec prettier --check <文件>` 检查。
 
 全量检查包含环境、Harness、API 与包边界、图标同步、类型、ESLint、Prettier、Vitest，以及后台和文档构建。`pnpm harness verify` 省略 scope 时仍执行全量，日常使用应显式指定 scope。Harness 在 `.harness-local/runs/` 写命令结果，所有命令均不启动浏览器。
 

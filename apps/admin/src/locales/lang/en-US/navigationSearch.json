@@ -11,6 +11,7 @@
   "empty": "Search for a page and use the star to save a favorite.",
   "storageUnavailable": "Your browser cannot save history right now. It remains available for this visit.",
   "move": "Move",
+  "enterTarget": "Enter opens {title}",
   "open": "Open",
   "close": "Close"
 }

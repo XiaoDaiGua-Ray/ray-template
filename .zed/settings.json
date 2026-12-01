@@ -27,7 +27,11 @@
     },
     "JSON": {
       "formatter": "prettier",
-      "format_on_save": "on"
+      "format_on_save": "on",
+      "language_servers": ["!eslint", "..."]
+    },
+    "JSONC": {
+      "language_servers": ["!eslint", "..."]
     },
     "SCSS": {
       "formatter": "prettier",
@@ -44,7 +48,8 @@
     },
     "Markdown": {
       "formatter": "prettier",
-      "format_on_save": "on"
+      "format_on_save": "on",
+      "language_servers": ["!eslint", "..."]
     }
   },
   "lsp": {

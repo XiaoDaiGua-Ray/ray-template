@@ -54,6 +54,7 @@ const renderRemote = () => (
 - 搜索提交回到第 1 页。外部筛选用 `params`，复杂表单可从 `filters` 插槽调用 `submit(values)`。服务端排序和过滤由调用方将事件值映射进 `params`。
 - 默认每页 10 条；用 `pageSize`、`pagination.pageSizes` 调整，或传 `pagination={false}` 关闭。关闭时不添加分页字段；`bare pagination` 可单独开启分页。
 - 初始页用 `pagination.defaultPage`。远端模式下组件管理当前页、每页条数和总数；调用方已有自己的远端控制时可传 `remote + data + pagination`，并自行处理范围切换。受控分页由调用方在回调中更新页码和每页条数；搜索重置和实例操作都触发对应回调。
+- 等值替换 `params` 保留当前页。修改筛选值（包括嵌套的响应式字段）会从第一页重新查询。
 
 ## 高级搜索
 
@@ -110,7 +111,7 @@ const renderRemote = () => (
 
 扩展表格区域可用 `title`、`toolbar`、`tableFooter`、`tableAction`；错误区域用 `error` 插槽。
 
-工具栏分为业务操作与内置工具两组。`request` 模式提供刷新，列设置、复制图片和全屏为直接入口；密度、斑马纹、边框和 CSV 收入「更多操作」。斑马纹和边框的功能图标始终显示，选中状态在文字右侧单独标记；密度子菜单只保留文字和选中标记。TablePro 的 `size` 默认是 `medium`（标准），菜单与表格共用该值；传入 `small` 或 `large` 时分别选中紧凑或宽松。打印默认不显示，设置 `showPrint` 后才加入菜单。`tool={false}` 隐藏内置工具，保留自定义 `toolbar` 插槽。
+工具栏分为业务操作与内置工具两组。`request` 模式提供刷新，列设置和全屏为直接入口，表格宽度小于 600px 时复制图片移入「更多操作」；密度、斑马纹、边框和 CSV 收入「更多操作」。斑马纹和边框的功能图标始终显示，选中状态在文字右侧单独标记；密度子菜单只保留文字和选中标记。TablePro 的 `size` 默认是 `medium`（标准），菜单与表格共用该值；传入 `small` 或 `large` 时分别选中紧凑或宽松。打印默认不显示，设置 `showPrint` 后才加入菜单。`tool={false}` 隐藏内置工具，保留自定义 `toolbar` 插槽。
 
 ### `useTablePro`
 

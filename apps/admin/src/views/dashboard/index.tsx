@@ -80,17 +80,6 @@ export default defineComponent({
             <RIcon name="logo/ray" size={44} />
           </span>
         </AppPageHeader>
-        <div class="r-dashboard-stack">
-          {stack.map((item) => (
-            <article key={item.name} class="r-dashboard-stack__item">
-              <span>{item.name}</span>
-              <strong>{item.version}</strong>
-              <small>
-                {item.name === 'Pinia' ? text('stateManagement') : item.detail}
-              </small>
-            </article>
-          ))}
-        </div>
         {shortcuts.value.length ? (
           <section aria-labelledby={shortcutsTitle}>
             <h2 id={shortcutsTitle} class="r-dashboard__section-title">
@@ -120,6 +109,17 @@ export default defineComponent({
             </nav>
           </section>
         ) : null}
+        <div class="r-dashboard-stack">
+          {stack.map((item) => (
+            <article key={item.name} class="r-dashboard-stack__item">
+              <span>{item.name}</span>
+              <strong>{item.version}</strong>
+              <small>
+                {item.name === 'Pinia' ? text('stateManagement') : item.detail}
+              </small>
+            </article>
+          ))}
+        </div>
         <div class="r-dashboard-info">
           <NCard title={text('project')}>
             <p class="r-dashboard-info__intro">{text('projectDescription')}</p>

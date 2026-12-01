@@ -6,7 +6,7 @@
 
 两批图标均由 ByteDance IconPark 发布，Copyright 2019-present Bytedance Inc.，采用 Apache 2.0 许可。[IconPark 上游项目](https://github.com/bytedance/IconPark) · [许可全文](LICENSE-ICONPARK)
 
-The `action/close_all`, `action/pin`, `action/table-striped`, and `action/table-bordered` icons are original artwork in this repository, covered by its MIT license.
+The `action/maximize-workspace`, `action/restore-workspace`, `action/close_all`, `action/pin`, `action/table-striped`, and `action/table-bordered` icons are original artwork in this repository, covered by its MIT license.
 
 品牌标识沿用仓库已有的 SVG。不要将品牌标识与这批通用线性图标的来源或许可混用。
 

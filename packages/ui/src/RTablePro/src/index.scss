@@ -160,6 +160,14 @@
   }
 }
 
+.r-table-search__inline-actions {
+  align-self: end;
+
+  .r-table-search__actions {
+    justify-content: flex-start;
+  }
+}
+
 .r-table-search__item {
   min-inline-size: 0;
 

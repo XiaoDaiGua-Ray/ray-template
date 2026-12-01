@@ -38,7 +38,7 @@ export function loadOrders(
 }
 ```
 
-默认取消器按 URL、方法、参数和请求体识别重复请求。`URLSearchParams` 比较编码后的参数序列，`FormData` 比较有序字段、文本值和文件实例。默认布局在路由更新前取消受管理的请求。调用方提供 `signal` 或设置 `cancelConfig.cancel: false` 时自行管理取消；示例中的信号由 TablePro 管理。
+默认取消器按 URL、方法、参数和请求体识别重复请求。`URLSearchParams` 比较编码后的参数序列，`FormData` 比较有序字段、文本值和文件实例。直接上传的文件、Blob、缓冲区、类型化数组视图或可读流按实例识别。重复发送同一实例会取消前一次仍在进行的请求。默认布局在路由更新前取消受管理的请求。调用方提供 `signal` 或设置 `cancelConfig.cancel: false` 时自行管理取消；示例中的信号由 TablePro 管理。
 
 ## 配置与拦截器
 

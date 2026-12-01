@@ -44,6 +44,8 @@ import type { DataTableColumn, DataTableColumns, TreeOption } from 'naive-ui'
 import { useUserErrorMessage } from './error-message'
 import UserEditor from './UserEditor'
 
+const contractUrl = `${import.meta.env.BASE_URL}contracts/admin-api.json`
+
 export default defineComponent({
   name: 'UserManagement',
   setup() {
@@ -113,47 +115,50 @@ export default defineComponent({
 
     void loadOptions()
 
-    const departmentLabel = (id: string) => {
-      const department = options.value?.departments.find(
-        (item) => item.id === id,
+    const organization = computed(() => {
+      const departments = options.value?.departments ?? []
+      const byId = new Map(
+        departments.map(({ id, name, labelKey }) => [
+          id,
+          {
+            key: id,
+            label: labelKey ? translate(labelKey) : name,
+            children: [] as TreeOption[],
+          },
+        ]),
       )
+      const root = {
+        key: '',
+        label: t('allUsers'),
+        children: [] as TreeOption[],
+      }
+      const expandedKeys = ['']
 
-      return department?.labelKey
-        ? translate(department.labelKey)
-        : (department?.name ?? (id || t('allUsers')))
-    }
+      for (const { id, parentId } of departments) {
+        // 接口契约保证父节点存在；先建索引以支持子节点排在父节点之前。
+        const parent = parentId === null ? root : byId.get(parentId)!
+
+        if (parentId !== null && !parent.children.length)
+          expandedKeys.push(parentId)
+
+        parent.children.push(byId.get(id)!)
+      }
+
+      return { byId, tree: [root], expandedKeys }
+    })
+    const departmentLabel = (id: string) =>
+      organization.value.byId.get(id)?.label ?? (id || t('allUsers'))
     const roleLabel = (value: string) => {
       const role = options.value?.roles.find((item) => item.value === value)
 
       return role?.labelKey ? translate(role.labelKey) : (role?.label ?? value)
     }
-    const tree = computed(() => {
-      const visit = (parentId: string | null): TreeOption[] =>
-        (options.value?.departments ?? [])
-          .filter((item) => item.parentId === parentId)
-          .map((item) => ({
-            key: item.id,
-            label: departmentLabel(item.id),
-            children: visit(item.id),
-          }))
-
-      return [{ key: '', label: t('allUsers'), children: visit(null) }]
-    })
     const renderOrganizationTree = () => (
       <NTree
-        data={tree.value}
+        data={organization.value.tree}
         blockLine
         indent={12}
-        defaultExpandedKeys={[
-          '',
-          ...(options.value?.departments ?? [])
-            .filter((item) =>
-              options.value?.departments.some(
-                (child) => child.parentId === item.id,
-              ),
-            )
-            .map((item) => item.id),
-        ]}
+        defaultExpandedKeys={organization.value.expandedKeys}
         selectedKeys={[departmentId.value]}
         onUpdateSelectedKeys={(keys) => {
           departmentId.value = String(keys[0] ?? '')
@@ -453,6 +458,10 @@ export default defineComponent({
           }),
       })
 
+    const canReset = computed(
+      () => apiMockEnabled && hasPermission('users:reset'),
+    )
+
     return () => (
       <section
         ref={pageElement}
@@ -468,7 +477,11 @@ export default defineComponent({
           eyebrow="WORKSPACE / USERS"
           title={t('title')}
           description={t(
-            apiMockEnabled ? 'descriptionMock' : 'descriptionServer',
+            apiMockEnabled
+              ? compact.value
+                ? 'descriptionMockCompact'
+                : 'descriptionMock'
+              : 'descriptionServer',
           )}
         >
           {hasPermission('users:create') && (
@@ -482,22 +495,50 @@ export default defineComponent({
               <RIcon name="action/add" /> {t('createUser')}
             </NButton>
           )}
-          {apiMockEnabled && hasPermission('users:reset') && (
-            <NButton secondary disabled={busy.value} onClick={reset}>
-              {t('reset')}
-            </NButton>
+          {compact.value ? (
+            <NDropdown
+              trigger="click"
+              options={[
+                ...(canReset.value
+                  ? [{ key: 'reset', label: t('reset'), disabled: busy.value }]
+                  : []),
+                { key: 'contract', label: t('apiContract') },
+              ]}
+              onSelect={(key) => {
+                if (key === 'contract')
+                  window.open(contractUrl, '_blank', 'noopener,noreferrer')
+                else if (key === 'reset' && canReset.value && !busy.value)
+                  reset()
+              }}
+            >
+              <NButton
+                secondary
+                aria-label={translate('appComponents.moreActions')}
+                aria-haspopup="menu"
+              >
+                <RIcon name="action/more" aria-hidden="true" />
+              </NButton>
+            </NDropdown>
+          ) : (
+            <>
+              {canReset.value && (
+                <NButton secondary disabled={busy.value} onClick={reset}>
+                  {t('reset')}
+                </NButton>
+              )}
+              <NButton
+                tag="a"
+                {...{
+                  href: contractUrl,
+                  target: '_blank',
+                  rel: 'noreferrer',
+                }}
+                secondary
+              >
+                {t('apiContract')}
+              </NButton>
+            </>
           )}
-          <NButton
-            tag="a"
-            {...{
-              href: `${import.meta.env.BASE_URL}contracts/admin-api.json`,
-              target: '_blank',
-              rel: 'noreferrer',
-            }}
-            secondary
-          >
-            {t('apiContract')}
-          </NButton>
         </AppPageHeader>
         <NSpin show={optionLoading.value}>
           {optionError.value ? (

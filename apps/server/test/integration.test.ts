@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
+import { parseEnv } from 'node:util'
 import {
   accountProfileSchema,
   loginResultSchema,
@@ -555,6 +556,124 @@ test('profiles are self-scoped and credential changes revoke every prior session
     1,
   )
   assert.equal(JSON.stringify(audit).includes(password), false)
+})
+
+test('external setup verifies Redis and persists the connections used for migration', async () => {
+  const fixture = await mkdtemp(join(tmpdir(), 'ray-external-setup-'))
+  const file = join(fixture, 'apps/server/.env.local')
+  const steps = join(fixture, 'steps')
+  const saved =
+    '# keep this comment\nRAY_FULLSTACK_SERVICES=compose\nDATABASE_URL=postgresql://localhost/previous\nREDIS_URL=redis://localhost:6379\nADMIN_USERNAME=custom_admin\n'
+  const env = { ...process.env }
+
+  delete env.DATABASE_URL
+  delete env.REDIS_URL
+  const setup = (overrides: NodeJS.ProcessEnv = {}) =>
+    spawnSync(
+      process.execPath,
+      ['scripts/fullstack.mjs', 'setup', '--external'],
+      {
+        cwd: fixture,
+        env: { ...env, ...overrides },
+        encoding: 'utf8',
+        timeout: 20000,
+      },
+    )
+
+  try {
+    await mkdir(join(fixture, 'scripts'))
+    await mkdir(join(fixture, 'apps/server/scripts'), { recursive: true })
+    await copyFile(
+      new URL('../../../scripts/fullstack.mjs', import.meta.url),
+      join(fixture, 'scripts/fullstack.mjs'),
+    )
+    const probe = new URL('../scripts/check-redis.mjs', import.meta.url)
+
+    await writeFile(
+      join(fixture, 'apps/server/scripts/check-redis.mjs'),
+      `import ${JSON.stringify(probe.href)}\n`,
+    )
+    await writeFile(
+      join(fixture, 'migrate.mjs'),
+      `import { appendFileSync, readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
+const saved = parseEnv(readFileSync('apps/server/.env.local', 'utf8'))
+if (['DATABASE_URL', 'REDIS_URL'].some((key) => saved[key] !== process.env[key])) process.exit(1)
+appendFileSync('steps', 'migrate ')
+`,
+    )
+    await writeFile(
+      join(fixture, 'package.json'),
+      JSON.stringify({
+        private: true,
+        scripts: {
+          'server:db:migrate': 'node migrate.mjs',
+          'server:db:seed': `node -e "require('node:fs').appendFileSync('steps', 'seed ')"`,
+        },
+      }),
+    )
+    await writeFile(steps, '')
+    const targets = {
+      DATABASE_URL: databaseUrl.toString(),
+      REDIS_URL: config.redisUrl,
+    }
+    const invalid = { ...targets, REDIS_URL: 'https://invalid.example' }
+
+    assert.equal(setup(invalid).status, 1)
+    await assert.rejects(readFile(file), { code: 'ENOENT' })
+
+    await writeFile(file, saved, { mode: 0o600 })
+    assert.equal(setup({ DATABASE_URL: targets.DATABASE_URL }).status, 1)
+    const rejected = setup(invalid)
+
+    assert.equal(rejected.status, 1)
+    assert.match(rejected.stderr, /Redis check failed/)
+    assert.equal(await readFile(file, 'utf8'), saved)
+    assert.equal(await readFile(steps, 'utf8'), '')
+
+    assert.equal(setup(targets).status, 0)
+    const updated = await readFile(file, 'utf8')
+    const settings = parseEnv(updated)
+
+    assert.ok(
+      settings.DATABASE_URL === targets.DATABASE_URL &&
+        settings.REDIS_URL === targets.REDIS_URL,
+    )
+    assert.equal(settings.RAY_FULLSTACK_SERVICES, 'external')
+    assert.equal(settings.ADMIN_USERNAME, 'custom_admin')
+    assert.ok(updated.startsWith('# keep this comment\n'))
+    const nextDatabase = new URL(targets.DATABASE_URL)
+    const nextRedis = new URL(targets.REDIS_URL)
+
+    nextDatabase.searchParams.set('application_name', 'next-external-setup')
+    nextRedis.searchParams.set('connection', 'next-external-setup')
+
+    for (const [key, target] of [
+      ['DATABASE_URL', nextDatabase.href],
+      ['REDIS_URL', nextRedis.href],
+    ]) {
+      const result = setup({ [key]: target })
+
+      assert.equal(result.status, 0)
+      assert.ok(
+        result.stdout.includes(`Updated apps/server/.env.local (${key}).`),
+      )
+      assert.ok(!result.stdout.includes(target))
+      settings[key] = target
+      const persisted = parseEnv(await readFile(file, 'utf8'))
+
+      assert.ok(
+        Object.keys(settings).every(
+          (name) => persisted[name] === settings[name],
+        ),
+      )
+    }
+
+    assert.equal(setup().status, 0)
+    assert.equal(await readFile(steps, 'utf8'), 'migrate seed '.repeat(4))
+  } finally {
+    await rm(fixture, { force: true, recursive: true })
+  }
 })
 
 test('the development launcher refuses a port already serving backend readiness', async () => {

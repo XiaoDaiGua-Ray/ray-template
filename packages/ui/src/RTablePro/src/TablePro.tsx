@@ -1,5 +1,5 @@
 import { call } from '@ray-template/composables/vue/call'
-import { isEqual } from 'lodash-es'
+import { cloneDeep, isEqual } from 'lodash-es'
 import { NButton, NEmpty } from 'naive-ui'
 import type { PaginationProps } from 'naive-ui'
 import {
@@ -100,6 +100,17 @@ export interface TableProInst extends TablePanelInst {
   /** 恢复并提交默认搜索值 */
   resetSearch: () => Promise<boolean>
 }
+
+// 请求参数可能在同一响应式对象内修改。比较独立快照，使等值替换保留查询与分页。
+const stableParams = (read: () => TableProParams) =>
+  computed<TableProParams>((previous) => {
+    const values = { ...read() }
+
+    delete values.page
+    delete values.pageSize
+
+    return previous && isEqual(previous, values) ? previous : cloneDeep(values)
+  })
 
 function createSearchSnapshot(
   values: TableProSearchValues,
@@ -246,6 +257,8 @@ export default defineComponent({
       return true
     }
 
+    const externalParams = stableParams(() => props.params ?? {})
+    const searchParams = stableParams(() => applied.value.params)
     const {
       reload: load,
       activeResult,
@@ -254,7 +267,7 @@ export default defineComponent({
       state: queryState,
     } = useTableRequest({
       request: () => props.request,
-      filters: () => ({ ...props.params, ...applied.value.params }),
+      filters: () => ({ ...externalParams.value, ...searchParams.value }),
       paging: () =>
         paginated.value
           ? { page: page.value, pageSize: pageSize.value }
@@ -331,6 +344,8 @@ export default defineComponent({
       normalize = true,
     ) {
       const previous = applied.value
+      const previousParams =
+        !reason && props.request ? searchParams.value : void 0
 
       try {
         const normalized = normalize
@@ -354,8 +369,7 @@ export default defineComponent({
       searchFailed.value = false
       const snapshot = applied.value
 
-      if (!reason && props.request && isEqual(previous.params, snapshot.params))
-        return true
+      if (previousParams && previousParams === searchParams.value) return true
 
       updatePage(1)
 
@@ -414,7 +428,7 @@ export default defineComponent({
     })
 
     watch(
-      [() => props.request, () => props.params, paginated, configuredPageSize],
+      [() => props.request, externalParams, paginated, configuredPageSize],
       ([, , , configuredSize], previous) => {
         if (configuredSize !== previous[3]) pageSize.value = configuredSize
 
@@ -422,7 +436,7 @@ export default defineComponent({
 
         void reload(previous.length > 0)
       },
-      { deep: true, immediate: true },
+      { immediate: true },
     )
 
     const instance: TableProInst = {

@@ -40,6 +40,7 @@ const env = {
   POSTGRES_PORT: String(postgresPort),
   REDIS_PASSWORD: randomBytes(18).toString('base64url'),
   REDIS_PORT: String(redisPort),
+  REDIS_KEY_PREFIX: project,
   ADMIN_USERNAME: 'smoke_admin',
   ADMIN_EMAIL: 'smoke-admin@example.test',
   ADMIN_PASSWORD: password,
@@ -179,7 +180,7 @@ try {
       'redis',
       'redis-cli',
       'GET',
-      `ray:production:limit:login-ip:${digest}`,
+      `${project}:limit:login-ip:${digest}`,
     ],
     true,
   )

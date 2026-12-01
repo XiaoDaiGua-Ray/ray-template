@@ -40,7 +40,7 @@
       place-items: center;
       min-width: 22px;
       height: 20px;
-      border-radius: 5px;
+      border-radius: var(--r-control-radius);
       color: var(--r-text-muted);
       background: var(--r-surface-muted);
       font-size: 10px;
@@ -64,8 +64,8 @@
   justify-content: center;
   align-items: center;
   border: 1px solid var(--r-line);
-  border-radius: 9px;
-  color: var(--r-text-secondary);
+  border-radius: var(--r-control-radius);
+  color: var(--r-text);
   background: var(--r-surface-muted);
   cursor: pointer;
   transition:
@@ -73,17 +73,18 @@
     border-color 0.18s ease;
 
   > span:last-child {
+    color: var(--r-text-secondary);
     font-family: var(--r-font-mono);
-    font-size: 10px;
+    font-size: 12px;
     overflow-wrap: anywhere;
   }
-  &:hover {
+  &:hover,
+  &:focus-visible {
     border-color: var(--r-control-border);
     background: var(--r-surface);
-    color: var(--r-text);
   }
   &:focus-visible {
-    outline: 2px solid var(--r-theme-primary-color);
+    outline: 2px solid var(--r-text);
     outline-offset: 2px;
   }
 }

@@ -9,6 +9,8 @@
 | `pnpm harness context`           | List task areas. Add `routing`, `table-pro`, or `docs` for implementation and verification pointers. |
 | `pnpm harness verify table-pro`  | Run targeted tests or project checks for the selected scope.                                         |
 | `pnpm harness verify all`        | Run full checks and write a local report for integration risk or releases.                           |
+| `pnpm test:<suite>`              | Run a Vitest suite, such as `pnpm test:hooks`.                                                       |
+| `pnpm test:all`                  | Run the complete Vitest suite once.                                                                  |
 | `pnpm typecheck`                 | Validate the icon manifest and check types for the application, Node configuration, and tests.       |
 | `pnpm dev-build` / `pnpm report` | Create a development build or static bundle report.                                                  |
 | `pnpm build` / `pnpm preview`    | Build and preview the admin artifact locally.                                                        |
@@ -19,6 +21,10 @@
 | `pnpm docs:preview`              | Preview the built documentation site.                                                                |
 
 For routine changes, run the relevant test files or `pnpm harness verify <scope>`, then add formatting, ESLint, and type checks as the diff requires. Wording, comment, and maintainer documentation edits can use source review and formatting checks. Run `pnpm harness check` when indexes change. Run full checks once near completion for integration risk such as dependencies, public exports, or build configuration, or when a release or explicit request calls for them. Pages builds independently. The full local entry point is `pnpm check`.
+
+The root `package.json` exposes a command for each suite directory under `__test__`. `pnpm test:utils` runs the utility suites together. Use `pnpm test:run <file>` to run an individual test file.
+
+`pnpm lint` checks the entire workspace. Run `pnpm lint:fix <file> [...]` with individual code file paths to apply fixes. The fixer replaces reads of the built-in runtime `undefined` with `void 0` and keeps `undefined` in type positions. Use `pnpm exec prettier --check <file>` to check Markdown and JSON formatting.
 
 Full checks cover the environment, Harness, API and package boundaries, icon synchronization, types, ESLint, Prettier, Vitest, and both admin and docs builds. `pnpm harness verify` with no scope still runs the full suite. Specify a scope for routine work. Harness saves command results in `.harness-local/runs/`. Browser acceptance runs separately from these commands.
 

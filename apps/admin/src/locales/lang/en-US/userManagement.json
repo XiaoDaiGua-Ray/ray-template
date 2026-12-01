@@ -1,6 +1,7 @@
 {
   "title": "User management",
   "descriptionMock": "Manage members by organization. The online demo uses Mock APIs, with data saved in this browser.",
+  "descriptionMockCompact": "Demo data is saved in this browser.",
   "descriptionServer": "Manage member profiles, roles and account status by organization.",
   "organization": "Organization",
   "createUser": "Add user",

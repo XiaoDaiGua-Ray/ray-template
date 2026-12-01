@@ -33,9 +33,11 @@ export const AdminShell = defineComponent({
       default: void 0,
     },
     restore: { type: Function as PropType<() => void>, default: void 0 },
+    skipContentLabel: { type: String, default: 'Skip to main content' },
     restoreLabel: { type: String, default: 'Restore layout' },
   },
   setup(props, { slots }) {
+    const mainRef = shallowRef<HTMLElement>()
     const headerRef = shallowRef<HTMLElement>()
     const tagsRef = shallowRef<HTMLElement>()
     const footerRef = shallowRef<HTMLElement>()
@@ -129,6 +131,14 @@ export const AdminShell = defineComponent({
             },
           ]}
         >
+          <button
+            type="button"
+            class="r-layout-skip"
+            hidden={props.maximized}
+            onClick={() => mainRef.value?.focus()}
+          >
+            {props.skipContentLabel}
+          </button>
           {wideHeader ? header() : null}
           <NLayout
             class="r-layout-full__body"
@@ -167,7 +177,7 @@ export const AdminShell = defineComponent({
                     }}
                     onClick={() => props.restore?.()}
                   >
-                    <RIcon name="action/fullscreen_fold" size={18} />
+                    <RIcon name="action/restore-workspace" size={18} />
                   </button>
                 ) : null}
                 <NLayoutContent
@@ -182,7 +192,12 @@ export const AdminShell = defineComponent({
                       {tabs()}
                     </>
                   ) : null}
-                  <main class="r-layout-content-inner" aria-busy={props.busy}>
+                  <main
+                    ref={mainRef}
+                    tabindex={-1}
+                    class="r-layout-content-inner"
+                    aria-busy={props.busy}
+                  >
                     {slots.default?.()}
                   </main>
                   {!config.fixedFooter ? footer() : null}

@@ -101,7 +101,7 @@ export default defineComponent({
       {
         label: t('maximize'),
         key: 'maximizeLayoutContent',
-        icon: () => <RIcon name="action/fullscreen" size="1em" />,
+        icon: () => <RIcon name="action/maximize-workspace" size="1em" />,
       },
       {
         label: t('reload'),
@@ -264,24 +264,35 @@ export default defineComponent({
         ? translate(tag.meta.i18nKey)
         : tag.breadcrumbLabel || tag.fullPath
 
-    const closeCurrentMenuTag = (index: number, restoreFocus = false) => {
+    const closeCurrentMenuTag = async (index: number, restoreFocus = false) => {
       const option = getMenuTagOptions.value[index]
 
       if (!option || !canClose(option)) return
 
-      const focusIndex =
-        option.fullPath === getMenuKey.value ? Math.max(0, index - 1) : index
+      const wasActive = option.fullPath === getMenuKey.value
+      const failure = await close(index)
 
-      close(index)
+      if (
+        failure ||
+        !restoreFocus ||
+        getMenuTagOptions.value.some((tag) => tag.fullPath === option.fullPath)
+      )
+        return
 
-      if (restoreFocus) {
-        void nextTick(() => {
-          const tabs =
-            tagsRef.value?.querySelectorAll<HTMLButtonElement>('.menu-tag__tab')
+      await nextTick()
+      const tabs =
+        tagsRef.value?.querySelectorAll<HTMLButtonElement>('.menu-tag__tab')
+      const adjacent = tabs?.[Math.min(index, tabs.length - 1)]
+      const focus =
+        (wasActive
+          ? tagsRef.value?.querySelector<HTMLButtonElement>(
+              '.menu-tag__tab[aria-current="page"]',
+            )
+          : adjacent) ??
+        adjacent ??
+        actionsButton.value
 
-          tabs?.[Math.min(focusIndex, tabs.length - 1)]?.focus()
-        })
-      }
+      focus?.focus()
     }
 
     // 菜单标签点击更新当前菜单激活项
@@ -623,7 +634,7 @@ export default defineComponent({
                 title={$t('layout.maximize')}
                 onClick={() => this.maximize(true)}
               >
-                <RIcon name="action/fullscreen" size={16} />
+                <RIcon name="action/maximize-workspace" size={16} />
               </button>
               <button
                 type="button"

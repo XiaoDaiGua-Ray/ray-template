@@ -110,9 +110,7 @@ export default defineComponent({
         ),
       })),
     )
-    const canCollapse = computed(() => {
-      if (props.legacy) return false
-
+    const occupiedCells = computed(() => {
       const cols = columns.value
       let used = 0
 
@@ -124,7 +122,20 @@ export default defineComponent({
         used += span
       }
 
-      return used > cols * collapsedRows.value
+      return used
+    })
+    const canCollapse = computed(
+      () =>
+        !props.legacy &&
+        occupiedCells.value > columns.value * collapsedRows.value,
+    )
+    const inlineActionSpan = computed(() => {
+      // 展开/收起时保留同一个操作区域，避免切换网格节点丢失键盘焦点。
+      if (props.legacy || columns.value < 2 || canCollapse.value) return 0
+
+      const occupied = occupiedCells.value % columns.value
+
+      return occupied ? columns.value - occupied : 0
     })
     const model = computed(() => {
       const values = normalizeSearchValues(props.fields, props.values)
@@ -327,10 +338,18 @@ export default defineComponent({
                     {renderItem(item)}
                   </NGridItem>
                 ))}
+                {inlineActionSpan.value > 0 && (
+                  <NGridItem
+                    class="r-table-search__inline-actions"
+                    span={inlineActionSpan.value}
+                  >
+                    {renderActions()}
+                  </NGridItem>
+                )}
               </NGrid>
             </div>
           )}
-          {renderActions()}
+          {!inlineActionSpan.value && renderActions()}
           {props.failed && <div role="alert">{t('searchError')}</div>}
         </NForm>
       </div>

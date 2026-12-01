@@ -1,5 +1,12 @@
 import type { AppRawRequestConfig, CancelerParams } from './types'
 
+const opaqueBodyTags = new Set([
+  '[object Blob]',
+  '[object File]',
+  '[object ArrayBuffer]',
+  '[object ReadableStream]',
+])
+
 /**
  *
  * @description
@@ -27,8 +34,23 @@ import type { AppRawRequestConfig, CancelerParams } from './types'
 export default class RequestCanceler {
   /** 待处理请求的 Map，key 为请求标识，value 为 AbortController */
   private readonly pendingRequest = new Map<string, AbortController>()
-  private readonly fileIds = new WeakMap<File, number>()
-  private nextFileId = 0
+  private readonly pendingKeys = new WeakMap<
+    NonNullable<AppRawRequestConfig['signal']>,
+    string
+  >()
+  private readonly bodyIds = new WeakMap<object, number>()
+  private nextBodyId = 0
+
+  private bodyId(value: object) {
+    let id = this.bodyIds.get(value)
+
+    if (id === void 0) {
+      id = ++this.nextBodyId
+      this.bodyIds.set(value, id)
+    }
+
+    return id
+  }
 
   private serializePart(value: unknown) {
     if (
@@ -38,22 +60,22 @@ export default class RequestCanceler {
       return ['query', value.toString()]
 
     if (typeof FormData !== 'undefined' && value instanceof FormData) {
-      const entries = Array.from(value, ([key, entry]) => {
-        if (typeof entry === 'string') return [key, entry]
-
-        // 文件同名且尺寸相同也可能有不同内容，只将同一文件实例视为相同。
-        let id = this.fileIds.get(entry)
-
-        if (id === void 0) {
-          id = ++this.nextFileId
-          this.fileIds.set(entry, id)
-        }
-
-        return [key, id]
-      })
+      const entries = Array.from(value, ([key, entry]) => [
+        key,
+        typeof entry === 'string' ? entry : this.bodyId(entry),
+      ])
 
       return ['form', entries]
     }
+
+    // 二进制数据和流按实例区分，避免读取内容或逐字节序列化。
+    if (
+      value !== null &&
+      typeof value === 'object' &&
+      (ArrayBuffer.isView(value) ||
+        opaqueBodyTags.has(Object.prototype.toString.call(value)))
+    )
+      return ['opaque', this.bodyId(value)]
 
     return JSON.stringify(value)
   }
@@ -137,6 +159,7 @@ export default class RequestCanceler {
 
       config.signal = controller.signal
       this.pendingRequest.set(requestKey, controller)
+      this.pendingKeys.set(controller.signal, requestKey)
     }
   }
 
@@ -158,25 +181,23 @@ export default class RequestCanceler {
     const controller = this.pendingRequest.get(requestKey)
 
     if (controller) {
-      controller.abort()
+      this.pendingKeys.delete(controller.signal)
       this.pendingRequest.delete(requestKey)
+      controller.abort()
     }
   }
 
   releasePendingRequest(config: AppRawRequestConfig): void {
-    const key = this.generateRequestKey(config)
-    const controller = this.pendingRequest.get(key)
+    const { signal } = config
 
-    // Axios 可能转换请求体。用信号识别这一条请求，避免旧响应移除新请求。
-    if (controller?.signal === config.signal) {
+    if (!signal) return
+
+    // Axios 可能转换请求体，使用最初的 signal 直接定位这次请求。
+    const key = this.pendingKeys.get(signal)
+
+    if (key !== void 0) {
+      this.pendingKeys.delete(signal)
       this.pendingRequest.delete(key)
-    } else if (config.signal) {
-      for (const [pendingKey, pending] of this.pendingRequest) {
-        if (pending.signal === config.signal) {
-          this.pendingRequest.delete(pendingKey)
-          break
-        }
-      }
     }
   }
 
@@ -199,6 +220,7 @@ export default class RequestCanceler {
    */
   cancelAllRequest(): void {
     this.pendingRequest.forEach((controller) => {
+      this.pendingKeys.delete(controller.signal)
       controller.abort()
     })
     this.pendingRequest.clear()

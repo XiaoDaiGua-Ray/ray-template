@@ -256,7 +256,7 @@ it('applies a context command to the most recently right-clicked tag', async () 
   await openContextMenu(2)
 
   const command = [
-    ...document.querySelectorAll('.n-dropdown-option-body'),
+    ...document.querySelectorAll('.n-dropdown-option-body__label'),
   ].find((option) => option.textContent === 'closeCurrent')
 
   expect(command).toBeDefined()
@@ -271,7 +271,7 @@ it('keeps context commands tied to the selected page when the order changes', as
   state.tags.value.reverse()
   await nextTick()
   const command = Array.from(
-    document.querySelectorAll('.n-dropdown-option-body'),
+    document.querySelectorAll('.n-dropdown-option-body__label'),
   ).find((option) => option.textContent === 'fix')
 
   mouse(command!, 'click', 0)
@@ -568,4 +568,20 @@ it('dismisses the context menu with Escape after switching tags', async () => {
   )
   await nextTick()
   expect(contextDropdown().props('show')).toBe(false)
+})
+
+it('returns focus to tab actions after keyboard closing the final page', async () => {
+  state.tags.value.splice(1)
+  await nextTick()
+  state.close.mockImplementationOnce((index) => {
+    state.tags.value.splice(index, 1)
+  })
+  const tab = wrapper.get<HTMLButtonElement>('.menu-tag__tab')
+
+  tab.element.focus()
+  await tab.trigger('keydown', { key: 'Delete' })
+  await flushPromises()
+  expect(document.activeElement).toBe(
+    wrapper.get('button[aria-label="menuTag.actions"]').element,
+  )
 })

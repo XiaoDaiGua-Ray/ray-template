@@ -2,7 +2,7 @@
   margin: 0;
   padding: 16px 18px;
   border: 1px solid var(--r-line);
-  border-radius: 8px;
+  border-radius: var(--r-radius);
   color: var(--r-text-secondary);
   background: var(--r-surface-muted);
   white-space: pre-wrap;
@@ -39,7 +39,7 @@
     width: 30px;
     height: 30px;
     flex-shrink: 0;
-    border-radius: 8px;
+    border-radius: var(--r-control-radius);
     color: var(--r-text-secondary);
     background: var(--r-surface-muted);
     font-family: Georgia, serif;
@@ -73,7 +73,7 @@
   margin: 0 24px 20px;
   padding: 16px;
   border: 1px solid var(--r-line);
-  border-radius: 8px;
+  border-radius: var(--r-radius);
   background: var(--r-surface-muted);
 
   &__label {
@@ -147,7 +147,7 @@
   position: relative;
   padding: 28px;
   border: 1px solid var(--r-line);
-  border-radius: 12px;
+  border-radius: var(--r-radius);
   background: var(--r-surface);
   color: var(--r-text);
   box-shadow: var(--r-shadow-soft);

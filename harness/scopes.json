@@ -73,7 +73,11 @@
   "toolchain": {
     "description": "Workspaces, public exports, type checking, Vite, builds, and CI",
     "checks": ["packages:check", "typecheck"],
-    "tests": ["__test__/workspace/boundaries.spec.ts", "__test__/distribution/"]
+    "tests": [
+      "__test__/workspace/boundaries.spec.ts",
+      "__test__/workspace/no-undefined.spec.ts",
+      "__test__/distribution/"
+    ]
   },
   "harness": {
     "description": "Indexes, regression scope, verification commands, and local reports",

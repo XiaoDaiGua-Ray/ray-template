@@ -1,7 +1,7 @@
 {
   "name": "ray-template",
   "private": true,
-  "version": "6.0.2",
+  "version": "6.0.3",
   "type": "module",
   "engines": {
     "node": "^26.13.0",
@@ -24,8 +24,28 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:ui": "vitest --ui",
+    "test:all": "pnpm test:run",
+    "test:app": "pnpm test:run __test__/app/",
+    "test:axios": "pnpm test:run __test__/axios/",
+    "test:basic": "pnpm test:run __test__/basic/",
+    "test:cache": "pnpm test:run __test__/cache/",
+    "test:components": "pnpm test:run __test__/components/",
+    "test:distribution": "pnpm test:run __test__/distribution/",
+    "test:dom": "pnpm test:run __test__/dom/",
+    "test:element": "pnpm test:run __test__/element/",
+    "test:harness": "pnpm test:run __test__/harness/",
+    "test:hooks": "pnpm test:run __test__/hooks/",
+    "test:icons": "pnpm test:run __test__/icons/",
+    "test:layout": "pnpm test:run __test__/layout/",
+    "test:mock": "pnpm test:run __test__/mock/",
+    "test:precision": "pnpm test:run __test__/precision/",
+    "test:router": "pnpm test:run __test__/router/",
+    "test:utils": "pnpm test:run __test__/basic/ __test__/cache/ __test__/dom/ __test__/element/ __test__/precision/ __test__/utils-contracts/ __test__/vue/",
+    "test:utils-contracts": "pnpm test:run __test__/utils-contracts/",
+    "test:vue": "pnpm test:run __test__/vue/",
+    "test:workspace": "pnpm test:run __test__/workspace/",
     "lint": "eslint . --max-warnings=0",
-    "lint:fix": "eslint . --fix --max-warnings=0",
+    "lint:fix": "node scripts/lint-fix.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "harness": "node harness/run.mjs",
@@ -54,11 +74,11 @@
     "fullstack:setup": "node scripts/fullstack.mjs setup"
   },
   "lint-staged": {
-    "*.{js,mjs,cjs,ts,tsx,vue}": [
-      "eslint --fix --max-warnings=0 --no-warn-ignored",
+    "*.{js,mjs,cjs,ts,mts,tsx,vue}": [
+      "node scripts/lint-fix.mjs",
       "prettier --write"
     ],
-    "*.{json,css,scss,html,md,yml,yaml}": [
+    "*.{json,jsonc,css,scss,html,md,yml,yaml}": [
       "prettier --write"
     ]
   },

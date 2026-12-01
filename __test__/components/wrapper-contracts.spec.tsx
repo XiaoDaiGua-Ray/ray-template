@@ -65,12 +65,17 @@ it('preserves SVG root paint when no sprite service is installed', async () => {
   const wrapper = mount(RIcon, { props: { name: 'action/close_all' } })
 
   try {
-    await vi.waitFor(() => expect(wrapper.find('svg rect').exists()).toBe(true))
+    await vi.dynamicImportSettled()
+    expect(wrapper.find('svg rect').exists()).toBe(true)
     expect(wrapper.get('svg').attributes()).toMatchObject({
       fill: 'none',
       stroke: 'currentColor',
       'stroke-width': '1.8',
     })
+    await wrapper.setProps({ name: 'action/reload' })
+    await vi.dynamicImportSettled()
+    expect(wrapper.find('svg rect').exists()).toBe(false)
+    expect(wrapper.find('svg path').exists()).toBe(true)
   } finally {
     wrapper.unmount()
   }
@@ -107,12 +112,21 @@ it('moves segment focus past disabled choices and emits each change once', async
 })
 
 it('starts iframe loading for every source and exposes the same native element', async () => {
-  const wrapper = mount(RIframe, { props: { src: '/one.html' } })
+  const wrapper = mount(RIframe, {
+    props: { src: '/one.html', sandbox: '', referrerpolicy: 'no-referrer' },
+    attrs: { class: 'host-frame' },
+  })
 
   try {
     await nextTick()
     const frame = wrapper.get('iframe')
 
+    expect(frame.attributes('sandbox')).toBe('')
+    expect(frame.attributes('referrerpolicy')).toBe('no-referrer')
+    expect(wrapper.element.classList.contains('host-frame')).toBe(true)
+    expect(wrapper.element.hasAttribute('sandbox')).toBe(false)
+    await wrapper.setProps({ sandbox: 'allow-forms' })
+    expect(frame.attributes('sandbox')).toBe('allow-forms')
     await frame.trigger('load')
     expect(wrapper.findComponent(NSpin).props('show')).toBe(false)
     await wrapper.setProps({ src: '/two.html' })

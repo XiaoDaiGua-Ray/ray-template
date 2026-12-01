@@ -1,0 +1,5 @@
+// 在 Naive UI 首次测量镜像之前设好行数边界，避免观察回调再次改变父容器高度。
+.curd-project-editor__summary .n-input__textarea-mirror {
+  min-block-size: calc(2lh + 2 * var(--n-padding-vertical));
+  max-block-size: calc(6lh + 2 * var(--n-padding-vertical));
+}

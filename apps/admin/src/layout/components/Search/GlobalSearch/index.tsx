@@ -28,6 +28,8 @@ export default defineComponent({
       useNavigationHistoryActions()
     const input = shallowRef<InputInst>()
     const inputId = useId()
+    const enterHintId = useId()
+    const inputFocused = ref(false)
     const searchValue = ref('')
     const activeIndex = ref(0)
     const rowButtons = new Map<string, HTMLButtonElement>()
@@ -111,6 +113,10 @@ export default defineComponent({
     })
     const options = computed(() =>
       groups.value.flatMap((group) => group.options),
+    )
+
+    const enterTarget = computed(() =>
+      inputFocused.value ? options.value[activeIndex.value] : void 0,
     )
 
     watch(options, () => {
@@ -240,14 +246,32 @@ export default defineComponent({
                   inputProps={{
                     id: inputId,
                     name: 'page-search',
+                    'aria-describedby': enterHintId,
                     autocapitalize: 'off',
                     spellcheck: false,
+                  }}
+                  onFocus={() => {
+                    inputFocused.value = true
+                  }}
+                  onBlur={() => {
+                    inputFocused.value = false
                   }}
                   onKeydown={(event) => moveResult(event, true)}
                   clearable
                 >
                   {{ prefix: () => <RIcon name="action/search" size={18} /> }}
                 </NInput>
+                <span
+                  id={enterHintId}
+                  class="global-search__enter-hint"
+                  role="status"
+                >
+                  {enterTarget.value
+                    ? t('enterTarget', {
+                        title: enterTarget.value.breadcrumbLabel,
+                      })
+                    : ''}
+                </span>
                 {storageUnavailable.value && (
                   <p class="global-search__hint" role="status">
                     {t('storageUnavailable')}
@@ -273,6 +297,9 @@ export default defineComponent({
                               <li
                                 key={option.fullPath}
                                 class="global-search__item"
+                                data-enter-target={
+                                  enterTarget.value === option ? '' : void 0
+                                }
                               >
                                 <button
                                   type="button"

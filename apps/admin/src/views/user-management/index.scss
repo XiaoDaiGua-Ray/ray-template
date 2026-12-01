@@ -108,6 +108,30 @@
     flex: none;
     min-block-size: auto;
   }
+  &--compact > .r-page-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 10px;
+
+    .r-page-header__copy {
+      display: contents;
+    }
+
+    .r-page-header__eyebrow {
+      display: none;
+    }
+
+    .r-page-header__actions {
+      grid-area: 1 / 2;
+      gap: 6px;
+    }
+
+    .r-page-header__description {
+      grid-column: 1 / -1;
+      margin: 0;
+    }
+  }
   &__identity {
     display: grid;
     gap: 4px;
@@ -137,7 +161,7 @@
     padding: 12px 16px;
     background: var(--r-surface);
     border: 1px solid var(--r-line);
-    border-radius: 8px;
+    border-radius: var(--r-radius);
   }
 }
 .user-management__modal.n-card {

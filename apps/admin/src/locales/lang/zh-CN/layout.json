@@ -24,6 +24,7 @@
   "current": "当前布局配置",
   "extension": "扩展布局",
   "slots": "布局提供 header、sidebar、tabs、footer 和默认内容插槽。通过 Pinia 更新配置即可切换布局。",
+  "skipToContent": "跳至主内容",
   "navigation": "主导航",
   "maximize": "最大化内容区域",
   "restore": "退出内容最大化（Esc）",

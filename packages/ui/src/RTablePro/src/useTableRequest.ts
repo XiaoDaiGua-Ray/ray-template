@@ -42,14 +42,12 @@ export function useTableRequest({
 
     if (!load) return
 
+    // 只有某一来源的快照确实改变才合并；搜索字段可覆盖同名外部参数。
     const values = filters()
-
-    delete values.page
-    delete values.pageSize
 
     return previous?.request === load && isEqual(previous.filters, values)
       ? previous
-      : { request: load, filters: cloneDeep(values) }
+      : { request: load, filters: values }
   })
 
   const scopedResult = computed(() =>

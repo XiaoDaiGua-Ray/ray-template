@@ -4,6 +4,7 @@ x-server-environment: &server-environment
   PORT: '3000'
   DATABASE_URL: ${APP_DATABASE_URL:-postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ray_template}}
   REDIS_URL: ${APP_REDIS_URL:-redis://:${REDIS_PASSWORD}@redis:6379}
+  REDIS_KEY_PREFIX: ${REDIS_KEY_PREFIX:-ray:production}
   JWT_SECRET: ${JWT_SECRET:-}
   SESSION_COOKIE_SECURE: ${APP_SESSION_COOKIE_SECURE:-false}
   DEMO_ENABLED: ${APP_DEMO_ENABLED:-false}

@@ -1,6 +1,7 @@
 {
   "title": "用户管理",
   "descriptionMock": "按组织管理成员资料与状态。在线演示通过 Mock 接口读写，数据保存在当前浏览器。",
+  "descriptionMockCompact": "演示数据保存在当前浏览器。",
   "descriptionServer": "按组织管理成员资料、角色与账号状态。",
   "organization": "组织架构",
   "createUser": "新增用户",

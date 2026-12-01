@@ -384,3 +384,69 @@ it('updates neutral and status document titles when the language changes', async
   await flushPromises()
   expect(document.title).toContain('工作区已就绪')
 })
+
+it.each([
+  'close',
+  'closeAll',
+  'closeOther',
+  'closeRight',
+  'closeLeft',
+] as const)(
+  'preserves active, cached and saved tags when the guard declines %s',
+  async (operation) => {
+    const paths =
+      operation === 'closeLeft'
+        ? ['/orders', '/reports', '/private']
+        : ['/orders', '/private', '/reports']
+
+    for (const path of paths) await router.push(path)
+
+    if (operation === 'closeLeft') await router.push('/reports')
+
+    const before = {
+      paths: menu.menuTagOptions.map((tag) => tag.fullPath),
+      saved: getCatchMenuTagOptions(),
+      cached: [...piniaKeepAliveStore().keepAliveInclude],
+    }
+
+    router.beforeEach(() => false)
+
+    if (operation === 'closeAll') await actions.closeAll()
+    else if (operation === 'close') await actions.close('/reports')
+    else
+      await actions[operation](
+        operation === 'closeLeft' ? '/private' : '/orders',
+      )
+
+    expect(router.currentRoute.value.path).toBe('/reports')
+    expect(menu.menuKey).toBe('/reports')
+    expect(menu.menuTagOptions.map((tag) => tag.fullPath)).toEqual(before.paths)
+    expect(getCatchMenuTagOptions()).toEqual(before.saved)
+    expect(piniaKeepAliveStore().keepAliveInclude).toEqual(before.cached)
+  },
+)
+
+it('preserves a tab fixed while the close-all navigation is waiting', async () => {
+  await router.push('/orders')
+  await router.push('/reports')
+  const gate = Promise.withResolvers<boolean>()
+  const entered = Promise.withResolvers<void>()
+
+  router.beforeEach(() => {
+    entered.resolve()
+
+    return gate.promise
+  })
+  const close = actions.closeAll()
+
+  await entered.promise
+  expect(menu.menuTagOptions).toHaveLength(2)
+  menu.toggleMenuTagFixed('/orders')
+  gate.resolve(true)
+  await close
+  expect(router.currentRoute.value.path).toBe('/welcome')
+  expect(menu.menuTagOptions.map((tag) => tag.fullPath)).toEqual(['/orders'])
+  expect(getCatchMenuTagOptions().map((tag) => tag.fullPath)).toEqual([
+    '/orders',
+  ])
+})

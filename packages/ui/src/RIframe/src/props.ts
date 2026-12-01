@@ -44,6 +44,8 @@ const props = {
     type: String,
     default: null,
   },
+  sandbox: { type: String, default: void 0 },
+  referrerpolicy: { type: String as PropType<ReferrerPolicy>, default: void 0 },
   name: {
     /** iframe 定位嵌入的浏览上下文的名称 */
     type: String,

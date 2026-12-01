@@ -68,7 +68,7 @@ pnpm fullstack:setup --external
 pnpm dev:full
 ```
 
-`--external` 跳过 Docker 服务启动，仍执行迁移和初始化。已有 `apps/server/.env.local` 时保留该文件，进程环境优先。应使用为本项目准备的数据库；迁移和初始化会创建或更新本项目的数据结构。停止外部数据服务由其部署环境负责。
+`--external` 跳过 Docker 服务启动，仍执行迁移和初始化。启动器先使用实际连接验证 Redis，再执行 PostgreSQL 迁移。从 Compose 切换时，须同时提供两条连接地址；启动器将连接和服务模式保存到 `apps/server/.env.local`，保留原有管理员凭据和签名密钥。已使用外部服务时，重新执行 `setup --external` 可以单独传入新的 `DATABASE_URL` 或 `REDIS_URL`。启动器保存新地址，未提供的地址沿用文件中的值，后续终端可以直接启动。应使用为本项目准备的数据库；迁移和初始化会创建或更新本项目的数据结构。停止外部数据服务由其部署环境负责。
 
 ### 创建真实登录账号
 
@@ -102,7 +102,7 @@ node scripts/fullstack.mjs up
 
 此命令创建私有配置、构建 Admin 和 API、启动 PostgreSQL 与 Redis、执行迁移和初始化，等服务就绪后打印本机入口。宿主机无需预先安装前端依赖。默认入口为 `http://127.0.0.1:8080/ray-template/`，可通过 `APP_PORT` 改端口。使用 `node scripts/fullstack.mjs stop` 停止服务，数据卷保留。多个隔离实例要为每份配置指定不同的 `RAY_COMPOSE_PROJECT`、宿主机端口和 `APP_PROXY_NETWORK`。
 
-Nginx 将同源 `/api/` 转发给后端。默认只在回环地址暴露宿主机端口，生产模式关闭演示（可用 `APP_DEMO_ENABLED=true` 显式开启）。外部 HTTPS 入口设置 `APP_ORIGINS` 为实际浏览器来源、`APP_SESSION_COOKIE_SECURE=true`，保留同源的 `/ray-template/` 和 `/api/`。示例 Nginx 会覆盖转发头；如再接外层反代，应在 Nginx 的 real IP 设置中只信任实际上一跳，并验证转发头无法伪造限流地址。代理网段冲突时，修改 `APP_PROXY_NETWORK`（例如 `172.30.68`）。容器连接外部数据库或 Redis 时，用正确编码的 `APP_DATABASE_URL`、`APP_REDIS_URL` 指定目标；已有服务的本机开发走 `setup --external`。
+Nginx 将同源 `/api/` 转发给后端。默认只在回环地址暴露宿主机端口，生产模式关闭演示（可用 `APP_DEMO_ENABLED=true` 显式开启）。外部 HTTPS 入口设置 `APP_ORIGINS` 为实际浏览器来源、`APP_SESSION_COOKIE_SECURE=true`，保留同源的 `/ray-template/` 和 `/api/`。示例 Nginx 会覆盖转发头；如再接外层反代，应在 Nginx 的 real IP 设置中只信任实际上一跳，并验证转发头无法伪造限流地址。代理网段冲突时，修改 `APP_PROXY_NETWORK`（例如 `172.30.68`）。容器连接外部数据库或 Redis 时，用正确编码的 `APP_DATABASE_URL`、`APP_REDIS_URL` 指定目标；多个项目使用同一个外部 Redis 时，为每个项目设置不同的 `REDIS_KEY_PREFIX`。已有服务的本机开发走 `setup --external`。
 
 ### 给部署者和 AI 的验收清单
 

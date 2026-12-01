@@ -1,3 +1,24 @@
+## 6.0.3
+
+### Feats
+
+- 新增简单标签管理和复杂项目管理示例，展示弹窗编辑、独立详情页、里程碑与草稿保护。官网补齐英文指南和组件参考。
+- 四种主题的登录页、图标库和业务面板使用各自的配色和圆角。提高输入框和主按钮的对比度，简化窄屏用户页和表格工具栏。
+- 全局搜索提示按回车将打开的页面。面包屑可用键盘操作，工作区支持跳至主内容，并区分内容区最大化与浏览器全屏。
+- 根 `package.json` 提供各模块的 Vitest 命令和全量入口 `pnpm test:all`。
+
+### Fixes
+
+- 路由守卫拒绝离开编辑页时保留草稿、标签与缓存。键盘关闭最后一个标签后，焦点回到标签页操作按钮。
+- TablePro 在等值查询条件下保留页码，图表在实例就绪后才开始深度监听。用户管理按部门 ID 构建组织树，独立图标宿主按名称加载 SVG，打印引擎随打印示例按需加载。
+- 修复不同二进制请求体互相取消的问题。RIframe 将 `sandbox` 和 `referrerpolicy` 交给原生 iframe。
+- 全栈初始化先检查 Redis，再执行数据库迁移。切换到外部服务会保存实际连接，Compose 支持设置 `REDIS_KEY_PREFIX`。
+
+### Compatibility
+
+- `pnpm lint:fix <文件路径>` 只修复显式指定的文件。ESLint 自动将内置 `undefined` 的运行时读取改成 `void 0`，类型中的 `undefined` 仍可使用。Markdown 和 JSON 走 Prettier。
+- 从 Compose 切换到外部服务时，同时提供 `DATABASE_URL` 和 `REDIS_URL`。已有外部服务配置可更新其中一项。[全栈启动指南](apps/docs/guide/distributions.md)
+
 ## 6.0.2
 
 ### Feats

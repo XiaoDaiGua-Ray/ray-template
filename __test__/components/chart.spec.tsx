@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { init } from 'echarts/core'
 import type { ECharts } from 'echarts/core'
-import { nextTick, ref } from 'vue'
+import { nextTick, reactive, ref } from 'vue'
 import { RChart, useChart } from '../../packages/ui/src/RChart'
 import { USE_CHART_PROVIDER_KEY } from '../../packages/ui/src/RChart/src/config'
 import { provideUiServices } from '../../packages/ui/src/services'
@@ -223,24 +223,44 @@ it('defers offscreen initialization, even when the theme changes', async () => {
 
   vi.stubGlobal('IntersectionObserver', Observer)
   const dark = ref(false)
+  const value = ref(1)
+  const readValue = vi.fn(() => value.value)
+  const options = reactive({
+    series: [
+      {
+        data: [
+          {
+            get value() {
+              return readValue()
+            },
+          },
+        ],
+      },
+    ],
+  })
   const wrapper = mount({
     setup() {
       provideUiServices({ dark: () => dark.value })
 
-      return () => <RChart theme="default" />
+      return () => <RChart theme="default" options={options} />
     },
   })
 
   try {
     await flushPromises()
     dark.value = true
+    value.value = 2
     await nextTick()
 
     expect(init).not.toHaveBeenCalled()
+    expect(readValue).not.toHaveBeenCalled()
 
     visible()
     await flushPromises()
 
+    expect(charts[0].getOption()).toMatchObject({
+      series: [{ data: [{ value: 2 }] }],
+    })
     expect(disconnect).toHaveBeenCalled()
     expect(init).toHaveBeenLastCalledWith(
       expect.anything(),

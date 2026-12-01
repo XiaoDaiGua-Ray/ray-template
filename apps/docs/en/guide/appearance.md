@@ -4,12 +4,12 @@
 
 Switch styles under **Preferences → Appearance → Interface style**. Style is independent of light, dark, and system mode. Changes apply immediately, survive refresh, and are included in preference import and export.
 
-| Style            | Appearance                                                                        |
-| ---------------- | --------------------------------------------------------------------------------- |
-| Naive UI default | Uses the component library's native tokens.                                       |
-| Modern           | The default style. Ray blue, subdued backgrounds, moderate radii, and whitespace. |
-| Material         | Purple tones, larger radii, pill-shaped buttons, and layered surfaces.            |
-| Plain            | Neutral gray, small radii, and flat surfaces.                                     |
+| Style            | Appearance                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| Naive UI default | Native control shapes and spacing, with an accessible green accent and clearer field outlines. |
+| Modern           | The default style. Ray blue, subdued backgrounds, moderate radii, and whitespace.              |
+| Material         | Purple tones, larger radii, pill-shaped buttons, and layered surfaces.                         |
+| Plain            | Neutral gray, small radii, and flat surfaces.                                                  |
 
 A manually selected primary color takes precedence over a preset and is retained when switching styles. Use **Use preset color** to restore the active preset's color. In light mode, solid buttons use white text and darken a custom button color as needed for readability. In dark mode, they choose black or white text based on the resolved fill. A translucent fill is composited over the current card background. New users, restored defaults, and legacy settings without a style use Modern. An explicitly chosen style survives refresh and import.
 

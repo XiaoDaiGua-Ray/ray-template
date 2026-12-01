@@ -76,17 +76,19 @@ export default defineComponent({
       'dataTable',
     )
     const wrapper = useTemplateRef<HTMLElement>('wrapper')
-    const responsivePager = computed(() =>
-      typeof props.pagination === 'object' && props.pagination.simple == null
+    const responsiveTarget = computed(() =>
+      (typeof props.pagination === 'object' &&
+        props.pagination.simple == null) ||
+      (!props.bare && props.tool && props.showCopyImage)
         ? wrapper.value
         : null,
     )
-    const { width } = useElementSize(responsivePager)
-    const narrowPager = computed(() => width.value > 0 && width.value < 600)
+    const { width } = useElementSize(responsiveTarget)
+    const narrowPanel = computed(() => width.value > 0 && width.value < 600)
     const mergedPagination = computed(() =>
       typeof props.pagination === 'object' &&
       props.pagination.simple == null &&
-      narrowPager.value
+      narrowPanel.value
         ? { ...props.pagination, simple: true }
         : props.pagination,
     )
@@ -109,6 +111,9 @@ export default defineComponent({
       )
     const printing = ref(false)
     const copyingImage = ref(false)
+    const copyImageDisabled = computed(
+      () => props.rowActionsDisabled || props.loading || copyingImage.value,
+    )
     const imageFeedback = shallowRef<{ key: string; error: boolean }>()
     let pendingPrint: AbortController | undefined
     let pendingImage: AbortController | undefined
@@ -378,6 +383,16 @@ export default defineComponent({
           }
         }),
         { key: 'output-divider', type: 'divider' },
+        ...(props.showCopyImage && narrowPanel.value
+          ? [
+              {
+                key: 'copy-image',
+                label: t(copyingImage.value ? 'copyingImage' : 'copyImage'),
+                icon: () => <RIcon name="action/copy-image" size={16} />,
+                disabled: copyImageDisabled.value,
+              },
+            ]
+          : []),
         {
           key: 'csv',
           label: t('csv'),
@@ -422,6 +437,11 @@ export default defineComponent({
           break
         case 'bordered':
           bordered.value = !bordered.value
+          break
+        case 'copy-image':
+          if (props.showCopyImage && !copyImageDisabled.value)
+            await handle.copyImage()
+
           break
         case 'csv':
           if (!props.loading) handle.downloadCsv()
@@ -522,18 +542,14 @@ export default defineComponent({
                             onResetLayout={resetLayout}
                           />
                         ) : null}
-                        {props.showCopyImage ? (
+                        {props.showCopyImage && !narrowPanel.value ? (
                           <ToolButton
                             icon="action/copy-image"
                             label={t(
                               copyingImage.value ? 'copyingImage' : 'copyImage',
                             )}
                             loading={copyingImage.value}
-                            disabled={
-                              props.rowActionsDisabled ||
-                              props.loading ||
-                              copyingImage.value
-                            }
+                            disabled={copyImageDisabled.value}
                             onClick={() => {
                               void handle.copyImage()
                             }}

@@ -1,3 +1,4 @@
+import './project-editor.scss'
 import { useI18n } from '@/hooks/template/useI18n'
 import { useRuntimeGetters } from '@/store/hooks/useRuntimeStore'
 import { RForm } from '@ray-template/ui/form'
@@ -159,11 +160,12 @@ export default defineComponent({
                 labelProps={{ for: field('summary') }}
               >
                 <NInput
+                  class="curd-project-editor__summary"
                   v-model:value={draft.value.summary}
                   inputProps={{ id: field('summary') }}
                   type="textarea"
                   maxlength={500}
-                  autosize={{ minRows: 2, maxRows: 6 }}
+                  autosize
                 />
               </NFormItem>
             </NCard>

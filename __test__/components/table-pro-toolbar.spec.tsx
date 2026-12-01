@@ -4,6 +4,7 @@ import type { DropdownOption } from 'naive-ui'
 import { RTablePro, useTablePro } from '../../packages/ui/src/RTablePro'
 import type { TableProRequest } from '../../packages/ui/src/RTablePro'
 import * as csv from '../../packages/ui/src/RTablePro/src/csv'
+import * as image from '../../packages/ui/src/RTablePro/src/image'
 import * as printing from '../../packages/ui/src/RTablePro/src/printing'
 
 const columns = [{ key: 'name', title: 'Name' }]
@@ -55,6 +56,70 @@ it('hides print by default and groups secondary actions under one menu', async (
     expect(document.body.textContent).not.toContain('Print table')
   } finally {
     wrapper.unmount()
+  }
+})
+
+it('puts image copying in the named menu on narrow panels without pagination', async () => {
+  let resize: ((width: number) => void) | undefined
+
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(target: Element) {
+        if (target.matches('.r-table'))
+          resize = (width) =>
+            this.callback(
+              [
+                {
+                  target,
+                  contentRect: new DOMRect(0, 0, width, 200),
+                } as ResizeObserverEntry,
+              ],
+              this,
+            )
+      }
+      disconnect() {}
+      unobserve() {}
+    },
+  )
+  const wrapper = mount(RTablePro, {
+    props: { columns, data, pagination: false },
+  })
+
+  try {
+    await flushPromises()
+    const menu = wrapper.getComponent(NDropdown)
+    const copyOption = () =>
+      menu.props('options')?.find(({ key }) => key === 'copy-image')
+
+    expect(resize).toBeTypeOf('function')
+    resize?.(390)
+    await flushPromises()
+    expect(copyOption()).toMatchObject({ label: 'Copy table image' })
+    await wrapper.setProps({ loading: true })
+    expect(copyOption()).toMatchObject({ disabled: true })
+    await wrapper.setProps({ loading: false })
+    const copy = vi.spyOn(image, 'copyTableImage').mockResolvedValue(void 0)
+
+    menu.vm.$emit('select', 'copy-image')
+    await flushPromises()
+    expect(copy).toHaveBeenCalledOnce()
+    expect(wrapper.find('button[aria-label="Copy table image"]').exists()).toBe(
+      false,
+    )
+    await wrapper.setProps({ showCopyImage: false })
+    expect(copyOption()).toBeUndefined()
+    await wrapper.setProps({ showCopyImage: true })
+    resize?.(960)
+    await flushPromises()
+    expect(copyOption()).toBeUndefined()
+    expect(wrapper.find('button[aria-label="Copy table image"]').exists()).toBe(
+      true,
+    )
+  } finally {
+    wrapper.unmount()
+    vi.unstubAllGlobals()
   }
 })
 

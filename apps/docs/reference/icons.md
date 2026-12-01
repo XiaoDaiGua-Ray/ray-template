@@ -33,6 +33,8 @@ const renderIcon = () => <RIcon name={name} />
 
 生产时每个顶层分包生成独立、带 hash 的雪碧图，资源随部署 base 加载。迁移时直接改旧代码的裸名称；旧缓存仅当文件名唯一时自动转换。
 
+独立宿主使用 `RIcon` 时，会按图标名称加载并复用 SVG。管理端通过 `iconUrl` 提供分包 spritemap。
+
 [图标流程与分包表](https://github.com/XiaoDaiGua-Ray/ray-template/blob/main/packages/icons/src/A_README.md)
 
 ## RIcon API

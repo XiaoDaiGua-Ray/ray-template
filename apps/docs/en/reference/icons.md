@@ -33,6 +33,8 @@ The icon library copies TSX by default, such as `<RIcon name="action/search" />`
 
 Production builds generate a separate hashed sprite per top-level group, loaded under the deployment base. Replace bare names in old source. Cached bare names are migrated only if the filename is unique.
 
+An independent host loads each standalone SVG on demand by name and reuses it. The admin supplies its grouped sprites through `iconUrl`.
+
 [Icon workflow and group map](https://github.com/XiaoDaiGua-Ray/ray-template/blob/main/packages/icons/src/A_README.md)
 
 ## RIcon API

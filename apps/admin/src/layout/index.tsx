@@ -90,6 +90,7 @@ export default defineComponent({
             maximizedStyle={layoutContentMaximizeStyle.value}
             contentRef={LAYOUT_CONTENT_REF}
             restore={() => maximize(false)}
+            skipContentLabel={t('skipToContent')}
             restoreLabel={t('restore')}
           >
             {{

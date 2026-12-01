@@ -2,6 +2,10 @@
   "name": "@ray-template/composables",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "./src/index.ts",
+    "./src/useDayjs.ts"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./usePrint": "./src/usePrint.ts",

@@ -1,5 +1,5 @@
 import { setupI18n } from '../../apps/admin/src/locales'
-import { setupRouter } from '../../apps/admin/src/router'
+import { router, setupRouter } from '../../apps/admin/src/router'
 import { setupStore } from '../../apps/admin/src/store'
 import { piniaSigningStore } from '../../apps/admin/src/store/modules/signing'
 import Login from '../../apps/admin/src/views/login'
@@ -26,6 +26,7 @@ const setupMiniApp = async (authenticated = false) => {
     )
 
   await setupRouter(app, authenticated, Login)
+  await router.isReady()
 
   return {
     app,

@@ -5,6 +5,7 @@ import { h, nextTick, ref } from 'vue'
 import type { Ref } from 'vue'
 
 const state = vi.hoisted(() => ({
+  select: vi.fn(),
   compact: null as unknown as Ref<boolean>,
   icons: null as unknown as Ref<boolean>,
   fallback: null as unknown as Ref<boolean>,
@@ -16,7 +17,7 @@ vi.mock('@/hooks', () => ({
 }))
 
 vi.mock('@/store', () => ({
-  useMenuActions: () => ({ changeMenuModelValue: vi.fn() }),
+  useMenuActions: () => ({ changeMenuModelValue: state.select }),
   useMenuGetters: () => ({ getBreadcrumbOptions: state.options }),
   useSettingGetters: () => ({
     getBreadcrumbIcon: state.icons,
@@ -67,6 +68,42 @@ it('displays menu images and defaults to a fallback for the missing icon', async
     state.icons.value = false
     await nextTick()
     expect(wrapper.findAll(iconSelector)).toHaveLength(0)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+it('opens sibling pages from the keyboard and closes after selection', async () => {
+  state.compact = ref(false)
+  state.icons = ref(false)
+  state.fallback = ref(false)
+  const monthly = option('/reports/monthly', 'Monthly')
+
+  state.options = ref([
+    {
+      ...option('/reports', 'Reports'),
+      children: [monthly, option('/reports/yearly', 'Yearly')],
+    },
+    monthly,
+  ])
+  const wrapper = mount(Breadcrumb, { attachTo: document.body })
+
+  try {
+    const trigger = wrapper.get<HTMLButtonElement>(
+      'button[aria-haspopup="menu"]',
+    )
+
+    trigger.element.focus()
+    await trigger.trigger('keydown', { key: 'ArrowDown' })
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+    await trigger.trigger('keydown', { key: 'ArrowDown' })
+    await trigger.trigger('keydown', { key: 'Enter' })
+    expect(state.select).toHaveBeenCalledWith(
+      '/reports/monthly',
+      expect.objectContaining({ fullPath: '/reports/monthly' }),
+    )
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(trigger.element)
   } finally {
     wrapper.unmount()
   }

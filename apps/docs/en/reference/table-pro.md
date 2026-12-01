@@ -54,6 +54,7 @@ const renderRemote = () => (
 - Submitting search returns to page 1. Pass external filters in `params`, or use `submit(values)` from the `filters` slot for a custom form. Map sort and filter events into `params` for server-side processing.
 - The default is 10 rows per page. Set `pageSize` or `pagination.pageSizes`, or disable pagination with `pagination={false}`. Disabling omits pagination fields. `bare pagination` enables only pagination on a bare table.
 - Set the initial page with `pagination.defaultPage`. With `request`, TablePro owns the page, page size, and total. To manage remote data yourself, use `remote + data + pagination` and handle filter scope changes. In controlled mode, update the page and size in their callbacks. Search reset and instance actions invoke the corresponding callbacks.
+- Replacing `params` with equivalent filters preserves the current page. Changing a filter value, including a nested reactive value, starts a new query on page one.
 
 ## Advanced search {#高级搜索}
 
@@ -110,7 +111,7 @@ Use `defaultCollapsed`, `collapsedRows`, `maxColumns`, and field `span` for layo
 
 Extend the table with `title`, `toolbar`, `tableFooter`, or `tableAction`. Use `error` for custom error content.
 
-The toolbar separates application actions from built-in tools. In `request` mode it offers Refresh. Column settings, Copy table image, and fullscreen are direct actions. **More actions** contains density, striped rows, border, and CSV. Stripe and border icons remain visible, with a separate selection mark on the right. Density items use text and a selection mark. The default `size` is `medium` (Standard), shared by the menu and table. `small` selects Compact and `large` selects Comfortable. Use `showPrint` to add Print table. `tool={false}` hides built-in tools and retains the custom `toolbar` slot.
+The toolbar separates application actions from built-in tools. In `request` mode it offers Refresh. Column settings and fullscreen are direct actions. Panels narrower than 600px place Copy table image in **More actions**. **More actions** contains density, striped rows, border, and CSV. Stripe and border icons remain visible, with a separate selection mark on the right. Density items use text and a selection mark. The default `size` is `medium` (Standard), shared by the menu and table. `small` selects Compact and `large` selects Comfortable. Use `showPrint` to add Print table. `tool={false}` hides built-in tools and retains the custom `toolbar` slot.
 
 ### `useTablePro`
 

@@ -4,7 +4,7 @@ import AppShareLink from '@/app-components/app/AppShareLink'
 import { LOCAL_OPTIONS } from '@/app-config'
 import { useI18n } from '@/hooks'
 import ThemeSwitch from '@/layout/components/SiderBar/components/SettingDrawer/components/ThemeSwitch'
-import { useSettingActions } from '@/store'
+import { useSettingActions, useSettingGetters } from '@/store'
 import { navigateHorizontalChoice } from '@ray-template/composables/element'
 import { RIcon } from '@ray-template/ui/icon'
 import { NButton, NDropdown, NFlex, NTab, NTabs } from 'naive-ui'
@@ -23,6 +23,7 @@ export default defineComponent({
   name: 'RLogin',
   setup() {
     const { updateLocale } = useSettingActions()
+    const { getThemeStyle } = useSettingGetters()
     const { t } = useI18n('views.login.index')
     const tabsValue = ref('signing')
     const tabsId = useId()
@@ -33,6 +34,7 @@ export default defineComponent({
 
     return {
       updateLocale,
+      getThemeStyle,
       tabsValue,
       tabsId,
       copyright: __APP_CFG__.layout.copyright,
@@ -43,7 +45,7 @@ export default defineComponent({
     const copy = (key: string) => $t(`views.login.index.${key}`)
 
     return (
-      <main class="login">
+      <main class={['login', `login--${this.getThemeStyle}`]}>
         <header class="login__header">
           <div class="login__brand">
             <RIcon name="logo/ray" size={36} />

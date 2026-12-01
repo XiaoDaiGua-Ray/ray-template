@@ -7,6 +7,15 @@ export const rayPrimaryColor = {
 
 type ThemePalette = Record<'light' | 'dark', GlobalThemeOverrides>
 
+// 深色输入和选择器默认使用透明边框，需显式采用当前风格的控件边界色。
+const darkFields = (
+  common: NonNullable<GlobalThemeOverrides['common']> & { borderColor: string },
+) => ({
+  common,
+  Input: { border: `1px solid ${common.borderColor}` },
+  InternalSelection: { border: `1px solid ${common.borderColor}` },
+})
+
 const modernComponents = {
   Card: {
     borderRadius: '12px',
@@ -21,7 +30,7 @@ const modernComponents = {
 export const rayThemeOverrides = {
   dark: {
     ...modernComponents,
-    common: {
+    ...darkFields({
       borderRadius: '8px',
       fontWeightStrong: '600',
       lineHeight: '1.6',
@@ -44,7 +53,7 @@ export const rayThemeOverrides = {
       primaryColorPressed: '#96a9fa',
       primaryColorSuppl: '#aabaff',
       boxShadow1: '0 1px 2px rgb(0 0 0 / 10%), 0 8px 24px rgb(0 0 0 / 10%)',
-    },
+    }),
     Layout: { siderColor: '#172131', headerColor: '#172131' },
   },
   light: {
@@ -68,7 +77,7 @@ export const rayThemeOverrides = {
       dividerColor: '#e4e9f1',
       hoverColor: 'rgba(82, 100, 124, 0.06)',
       primaryColor: rayPrimaryColor.primaryColor,
-      primaryColorHover: '#4b70df',
+      primaryColorHover: '#486cda',
       primaryColorPressed: '#2b50be',
       primaryColorSuppl: rayPrimaryColor.primaryColor,
       boxShadow1: '0 1px 2px rgb(25 43 74 / 3%), 0 6px 20px rgb(25 43 74 / 3%)',
@@ -114,7 +123,19 @@ export const normalizeThemeStyle = (value: unknown): ThemeStyle =>
   themeStyles.find((style) => style === value) ?? DEFAULT_THEME_STYLE
 
 export const themeStyleOverrides: Record<ThemeStyle, ThemePalette> = {
-  naive: { light: {}, dark: {} },
+  naive: {
+    light: {
+      common: {
+        primaryColor: '#137743',
+        primaryColorHover: '#16824a',
+        primaryColorPressed: '#0f6538',
+        primaryColorSuppl: '#137743',
+        placeholderColor: '#676b70',
+        borderColor: '#878a90',
+      },
+    },
+    dark: darkFields({ borderColor: '#858991', placeholderColor: '#adb1b8' }),
+  },
   modern: rayThemeOverrides,
   material: {
     light: {
@@ -134,6 +155,7 @@ export const themeStyleOverrides: Record<ThemeStyle, ThemePalette> = {
         textColor1: '#201a29',
         textColor2: '#433a50',
         textColor3: '#61566c',
+        placeholderColor: '#61566c',
         borderColor: '#8c8199',
         dividerColor: '#e1d8ea',
         boxShadow1: '0 2px 6px rgb(46 31 65 / 14%)',
@@ -142,7 +164,7 @@ export const themeStyleOverrides: Record<ThemeStyle, ThemePalette> = {
     },
     dark: {
       ...materialComponents,
-      common: {
+      ...darkFields({
         primaryColor: '#d6bbff',
         primaryColorHover: '#e4d1ff',
         primaryColorPressed: '#bf9ff1',
@@ -157,10 +179,11 @@ export const themeStyleOverrides: Record<ThemeStyle, ThemePalette> = {
         textColor1: '#f1e7fa',
         textColor2: '#ded0e8',
         textColor3: '#b9a9c4',
+        placeholderColor: '#b9a9c4',
         borderColor: '#867791',
         dividerColor: '#473c52',
         boxShadow1: '0 2px 8px rgb(0 0 0 / 16%)',
-      },
+      }),
       Layout: { siderColor: '#241e2c', headerColor: '#241e2c' },
     },
   },
@@ -175,6 +198,8 @@ export const themeStyleOverrides: Record<ThemeStyle, ThemePalette> = {
         borderRadius: '2px',
         bodyColor: '#f5f5f5',
         actionColor: '#eeeeee',
+        placeholderColor: '#686868',
+        borderColor: '#858585',
         boxShadow1: 'none',
         boxShadow2: 'none',
         boxShadow3: 'none',
@@ -182,7 +207,7 @@ export const themeStyleOverrides: Record<ThemeStyle, ThemePalette> = {
     },
     dark: {
       ...plainComponents,
-      common: {
+      ...darkFields({
         primaryColor: '#d5d5d5',
         primaryColorHover: '#ededed',
         primaryColorPressed: '#bdbdbd',
@@ -193,10 +218,12 @@ export const themeStyleOverrides: Record<ThemeStyle, ThemePalette> = {
         popoverColor: '#252525',
         modalColor: '#252525',
         actionColor: '#2b2b2b',
+        placeholderColor: '#b1b1b1',
+        borderColor: '#888888',
         boxShadow1: 'none',
         boxShadow2: 'none',
         boxShadow3: 'none',
-      },
+      }),
       Layout: { siderColor: '#202020', headerColor: '#202020' },
     },
   },

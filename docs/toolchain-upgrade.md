@@ -305,3 +305,9 @@ The assembled Pages preview verified demo sign-in, session restoration, chart, f
 ESLint resolves `@deprecated` declarations in TypeScript, TSX, JavaScript scripts, and Vue script blocks through the workspace TypeScript projects. The [script lint project](../tsconfig.eslint-scripts.json) includes the JavaScript tooling. It lists the hidden Prettier config and the JavaScript entry points with paired declaration files explicitly. `no-undefined` still enforces `void 0` for runtime values. [ESLint configuration](../eslint.config.mjs) · [Deprecation rule](https://typescript-eslint.io/rules/no-deprecated/)
 
 Local lint passed. Rule probes rejected deprecated calls, property reads, option keys, and TSX props. They accepted `void 0` and TypeScript's `undefined` type. The 624 frontend tests, type checks, documentation build, and both source distribution checks passed. The full Harness stopped at the existing InteractJS package boundary errors. [Tag reordering imports](../apps/admin/src/layout/components/MenuTag/use-tag-reorder.ts)
+
+## 2026-12-01 Scoped ESLint fixes
+
+`pnpm lint:fix` requires individual file paths. The local `ray-template/no-undefined` rule fixes value reads of the built-in binding and preserves TypeScript type positions. Shadowing bindings and writes require a manual edit. [Rule](../scripts/eslint-rules/no-undefined.mjs) · [Fix command](../scripts/lint-fix.mjs)
+
+Workspace lint and the toolchain Harness passed. The scoped command fixed TS, TSX, and Vue script fixtures while preserving their type annotations and an unselected sibling file. The command rejected empty input and directories before writing. [Rule regressions](../__test__/workspace/no-undefined.spec.ts)

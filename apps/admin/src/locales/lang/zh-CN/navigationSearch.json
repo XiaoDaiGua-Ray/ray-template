@@ -11,6 +11,7 @@
   "empty": "搜索页面，并点击星标收藏常用入口。",
   "storageUnavailable": "浏览器暂时无法保存记录，本次访问中仍可使用。",
   "move": "切换",
+  "enterTarget": "按回车打开{title}",
   "open": "打开",
   "close": "关闭"
 }

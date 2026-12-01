@@ -44,6 +44,7 @@ it('offers a restore button for custom content and also exits with Escape', asyn
   setActivePinia(pinia)
   const runtime = piniaRuntimeStore()
   const wrapper = shallowMount(Layout, {
+    attachTo: document.body,
     global: {
       renderStubDefaultSlot: true,
       stubs: { RayAdminShell: false, NLayout: false, NLayoutContent: false },
@@ -58,6 +59,8 @@ it('offers a restore button for custom content and also exits with Escape', asyn
     expect(wrapper.find('.r-layout-content-restore__button').exists()).toBe(
       false,
     )
+    await wrapper.get('.r-layout-skip').trigger('click')
+    expect(document.activeElement).toBe(wrapper.get('main').element)
     runtime.setRuntimeState('layoutContentMaximize', true)
     await nextTick()
     expect(wrapper.find('[data-test="custom-content"]').exists()).toBe(true)

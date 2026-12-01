@@ -11,7 +11,7 @@
   "Password": "密码",
   "ShowPassword": "显示密码",
   "HidePassword": "隐藏密码",
-  "RayTemplate": "构建你的中后台管理系统",
+  "RayTemplate": "构建你的\n中后台管理系统",
   "TemplateDescription": "基于 Vue 3、TypeScript 和 Naive UI 的开源中后台管理模板。",
   "OtherSignInOptions": "其他登录方式示例",
   "Resources": "项目资源",

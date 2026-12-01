@@ -1,6 +1,6 @@
 # Documentation and Source Versions {#文档与源码版本}
 
-This site covers **Ray Template 6.0.2**. Ray Admin, the runnable examples, and the shared packages live in the same repository. Inline examples use workspace source at build time. Release builds pin source links to the corresponding commit.
+This site covers **Ray Template 6.0.3**. Ray Admin, the runnable examples, and the shared packages live in the same repository. Inline examples use workspace source at build time. Release builds pin source links to the corresponding commit.
 
 | Version                  | Source and documentation                                                                                                                                                                                     |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -4,6 +4,7 @@ import vue from 'eslint-plugin-vue'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
+import noUndefined from './scripts/eslint-rules/no-undefined.mjs'
 import autoImports from './unplugin/.eslintrc-auto-import.json' with { type: 'json' }
 
 export default defineConfig([
@@ -30,6 +31,7 @@ export default defineConfig([
       ...tseslint.configs.recommended,
       ...vue.configs['flat/recommended'],
     ],
+    plugins: { 'ray-template': { rules: { 'no-undefined': noUndefined } } },
     languageOptions: {
       ecmaVersion: 'latest',
       parserOptions: {
@@ -53,7 +55,7 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-undefined': ['error'],
+      'ray-template/no-undefined': 'error',
       '@typescript-eslint/no-deprecated': 'error',
       '@typescript-eslint/no-explicit-any': [
         'error',
