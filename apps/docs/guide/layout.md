@@ -2,6 +2,7 @@
 
 <script setup>
 import { withBase } from 'vitepress'
+import AdminExample from '../examples/AdminExample.vue'
 </script>
 
 打开「布局实验室」或顶部设置抽屉里的「布局」页签，切换导航和工作区。桌面支持侧边 `side`、顶部 `top`、混合 `mixed`、右侧 `right` 和通栏分组 `split` 导航；混合模式把一级导航放在顶部，侧栏只显示当前分组的子菜单。宽度不超过 768px 时改用抽屉，保留原桌面偏好。
@@ -17,6 +18,18 @@ import { withBase } from 'vitepress'
 :::
 
 菜单支持键盘操作。Tab 可聚焦菜单项，Enter 或空格展开分组或打开页面。侧栏用上下方向键移动焦点，顶部菜单用左右方向键。折叠侧栏和顶部菜单的子菜单可用方向键选择、Enter 打开、Esc 关闭。
+
+## 自定义布局与源码生成
+
+「布局实验室」从一块固定的路由内容区开始。点击积木将其加入画布，或直接拖到目标位置。面包屑、操作栏、页面标签和导航都能放在内容上方或下方，可合并到同一行、调整行内顺序或移动整行。侧栏可放在左侧或右侧，页脚可单独添加。选中画布里的积木，也可以用位置菜单和移动按钮完成这些操作。
+
+在桌面宽度点击「试用布局」，当前页面就会使用草稿中的真实组件。可以边试用边编辑，结束试用后返回原布局。下方文档示例宽度较窄时，请点「在新标签页运行此示例」试用桌面布局。内置的「双行顶部」将页面标签和操作栏放在第一行，导航放在第二行。
+
+填写唯一的布局 ID 和显示名称。独立打开本机回环地址的 Vite 开发页面时，「生成到工程」会在 `apps/admin/src/layout/definitions/<id>.layout.tsx` 创建源码文件，同名文件会提示冲突。生产页面、远程访问及嵌入预览提供「下载布局源码」，将文件放入该目录即可参与发现。部署站点在下次构建发布时包含新布局。布局定义会作为工程代码导入，来自其他人的 TSX 应先审阅再放入目录。
+
+`autoRegister` 控制自动注册，`selectable` 控制是否允许进入已注册的布局。两者默认开启。在组件的 `setup()` 中调用 `useLayout()`（从 `@/layout/api` 导入）可读取 `layouts` 和 `activeLayoutId`，使用 `updateLayout('custom-top')` 切换，使用 `registerLayout(definition)` 显式注册。页面宽度和间距仍可通过原有的设置接口调整。
+
+<AdminExample path="/layout-demo" title="布局实验室与源码生成" layout :height="740" deferred />
 
 ## 配置工作区
 

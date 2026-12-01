@@ -1,3 +1,4 @@
+import { LAYOUT_SIDER_REF } from '@/app-config'
 import {
   useAppNavigation,
   useBadge,
@@ -354,13 +355,13 @@ export default defineComponent({
             () => (
               <NFlex>
                 <NButton
-                  disabled={settings.getLayoutConfig.value.mode === 'top'}
+                  disabled={!LAYOUT_SIDER_REF.value}
                   onClick={() => siderScrollTo({ top: 0, behavior: 'smooth' })}
                 >
                   {text('siderTop')}
                 </NButton>
                 <NButton
-                  disabled={settings.getLayoutConfig.value.mode === 'top'}
+                  disabled={!LAYOUT_SIDER_REF.value}
                   onClick={() => siderScrollTo(0, 300)}
                 >
                   {text('sider300')}

@@ -2,9 +2,10 @@ import { APP_CATCH_KEY, APP_THEME } from '@/app-config'
 import { useDayjs, useI18n } from '@/hooks'
 import type { LocalKey } from '@/hooks'
 import { resolveIconName } from '@/icons'
+import { isLayoutId } from '@/layout/id'
 import { getAppDefaultLanguage } from '@/locales/utils'
 import { WELCOME_ROUTE_PATH } from '@/router/constant'
-import type { SettingState } from '@/store/modules/setting/types'
+import type { LayoutConfig, SettingState } from '@/store/modules/setting/types'
 import type { AnyFn } from '@/types'
 import { setStorage } from '@/utils/cache'
 import { colorToRgba, setStyle } from '@/utils/element'
@@ -51,6 +52,17 @@ export const piniaSettingStore = defineStore(
       },
       ...cloneDeep(getDefaultSettingConfig()),
     })
+
+    // 内置模式沿用历史字段；自定义布局另存 ID，偏好文件 v1 导出其内置回退模式。
+    const customLayoutId = ref<string | null>(null)
+    const selectLayout = (id: string, fallbackMode: LayoutConfig['mode']) => {
+      // 先写决定当前选项的字段，避免同步订阅读到自定义布局的回退模式。
+      if (id !== fallbackMode) customLayoutId.value = id
+
+      settingState.layoutConfig.mode = fallbackMode
+
+      if (id === fallbackMode) customLayoutId.value = null
+    }
 
     // 修改当前语言
     const updateLocale = (key: string) => {
@@ -151,6 +163,10 @@ export const piniaSettingStore = defineStore(
           ...settingState.layoutConfig,
           ...(value as object),
         })
+
+        if (value && typeof value === 'object' && Object.hasOwn(value, 'mode'))
+          customLayoutId.value = null
+
         cb?.()
 
         return
@@ -176,6 +192,7 @@ export const piniaSettingStore = defineStore(
       const { primaryColor, ...preferences } = parsePreferenceFile(text)
 
       Object.assign(settingState, preferences)
+      customLayoutId.value = null
       changePrimaryColor(primaryColor)
     }
 
@@ -210,6 +227,8 @@ export const piniaSettingStore = defineStore(
 
     return {
       ...toRefs(settingState),
+      customLayoutId,
+      selectLayout,
       themeOverrides,
       syncAppTheme,
       updateLocale,
@@ -269,6 +288,9 @@ export const piniaSettingStore = defineStore(
       },
       afterHydrate: ({ store }) => {
         store.layoutConfig = normalizeLayoutConfig(store.layoutConfig)
+
+        if (!isLayoutId(store.customLayoutId)) store.customLayoutId = null
+
         store.themeStyle = normalizeThemeStyle(store.themeStyle)
         store.syncAppTheme()
 

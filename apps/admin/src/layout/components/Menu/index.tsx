@@ -33,7 +33,7 @@ export default defineComponent({
     const { t } = useI18n('layout')
     const { getAppTheme, getMenuConfig } = useSettingGetters()
     const { getMenuOptions, getCollapsed, getMenuKey } = useMenuGetters()
-    const { globalDrawerValue } = useRuntimeGetters()
+    const { globalDrawerValue, layoutContentMaximize } = useRuntimeGetters()
     const { setRuntimeState } = useRuntimeActions()
     const { isTabletOrSmaller, width } = useDevice({
       observer: (isSmaller) => {
@@ -71,7 +71,7 @@ export default defineComponent({
     const basicMenu = () => (
       <NLayoutSider
         class={['app-menu__sider', { 'app-menu__sider--end': props.end }]}
-        {...{ inert: props.inert }}
+        {...{ inert: props.inert || layoutContentMaximize.value }}
         showTrigger={!isTabletOrSmaller.value}
         triggerStyle={triggerStyle}
         collapsedTriggerStyle={triggerStyle}

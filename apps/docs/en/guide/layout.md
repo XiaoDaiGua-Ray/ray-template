@@ -2,6 +2,7 @@
 
 <script setup>
 import { withBase } from 'vitepress'
+import AdminExample from '../../examples/AdminExample.vue'
 </script>
 
 Open the layout playground or the **Layout** tab in the top bar's Preferences drawer to switch navigation and workspace settings. Desktop modes are side (`side`), top (`top`), mixed (`mixed`), right (`right`), and split (`split`). Mixed mode puts first-level navigation at the top and displays only the active group's children in the sidebar. At widths of 768 px or less, navigation uses a drawer and preserves desktop preferences.
@@ -17,6 +18,18 @@ Try a different navigation position, pin the header, or change content width. Th
 :::
 
 Press Tab to focus menu items and Enter or Space to expand a group or open a page. Use Up and Down in the sidebar and Left and Right in the top menu. In submenus from the collapsed sidebar or top menu, use the arrow keys to select, Enter to open, and Esc to close.
+
+## Custom layouts and source generation {#自定义布局与源码生成}
+
+The designer starts with a fixed area for the current page. Click a block to add it or drag it into position. Place breadcrumbs, actions, tabs and navigation above or below the page. Combine blocks in a row, reorder them, or move the whole row. Add a left or right sidebar and an optional footer. Selecting a block exposes the same placement and ordering controls for keyboard and touch.
+
+At desktop widths, try the draft to see its actual components around the current page. You can continue editing while trying it and return to your saved layout when done. If the embedded example is too narrow, choose **Run this example in a new tab** to try a desktop layout. The built-in **Two-row top** puts tabs beside the actions in the first row and navigation in the second.
+
+Enter a unique layout ID and display name. In a top-level page on a loopback Vite development server, **Generate into project** creates `apps/admin/src/layout/definitions/<id>.layout.tsx`. Existing files are protected. Production pages, remote previews and embedded previews offer **Download layout source**. Place the downloaded file in the same directory. The next build includes the new layout in your deployment. Discovery imports layout modules as executable project code. Review third-party TSX before placing it in this directory.
+
+`autoRegister` controls automatic registration and `selectable` controls entry into a registered layout. Both default to true. In component setup, import `useLayout` from `@/layout/api` to read `layouts` and `activeLayoutId`, call `updateLayout('custom-top')` to switch, or call `registerLayout(definition)` to register explicitly. Existing settings actions also support changes to width and spacing.
+
+<AdminExample path="/layout-demo" title="Layout playground and source generation" layout :height="740" deferred />
 
 ## Configure the workspace {#配置工作区}
 

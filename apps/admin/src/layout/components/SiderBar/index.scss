@@ -20,13 +20,16 @@
   &__actions {
     flex-shrink: 0;
   }
+}
 
+.layout-header,
+.r-layout-row {
   .n-breadcrumb {
     font-size: 13px;
   }
 
   .override-button__layout,
-  &__menu-toggle {
+  .layout-header__menu-toggle {
     inline-size: 36px;
     padding: 0;
     border-radius: var(--r-control-radius);
@@ -51,7 +54,7 @@
     }
   }
 
-  &__account {
+  .layout-header__account {
     block-size: 40px;
     margin-inline-start: 8px;
     padding-inline: 8px;
@@ -67,12 +70,12 @@
     }
   }
 
-  &__account-chevron {
+  .layout-header__account-chevron {
     color: var(--r-text-muted);
     transition: transform 160ms ease;
   }
 
-  &__account.is-open &__account-chevron {
+  .layout-header__account.is-open .layout-header__account-chevron {
     transform: rotate(180deg);
   }
 }
@@ -110,14 +113,14 @@
     }
 
     .override-button__layout,
-    &__menu-toggle,
-    &__account {
+    .layout-header__menu-toggle,
+    .layout-header__account {
       inline-size: 44px;
       block-size: 44px;
       padding: 0;
     }
 
-    &__account {
+    .layout-header__account {
       margin-inline-start: 0;
 
       .r-app-avatar__name,

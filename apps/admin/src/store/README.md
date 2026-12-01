@@ -76,6 +76,7 @@ import { useDemoGetters, useMenuActions } from '@/store'
 - `runtime`: Global loading, mobile drawers, page refresh, content maximization, and content loading animations. Read/write through `useRuntimeGetters` / `useRuntimeActions`. Do not persist it; release the store and timers on application unmount.
 - `lock-screen`: Lock-screen state also belongs to Pinia. Preserve its historical boolean format, cache key, and cross-tab synchronization.
 - `setting.layoutConfig`: Layout mode, content width/spacing, and header/footer positioning. Use existing `useSettingGetters` / `useSettingActions` and the existing settings cache key. Add defaults to old caches without clearing historical preferences.
+- `setting.customLayoutId`: Browser-only selection for a registered custom layout. Its built-in fallback is stored in `layoutConfig.mode` and exported by preference-file v1. Updating an explicit built-in mode or importing v1 selects that mode. Updating geometry preserves the custom selection. The workspace resolves the saved ID against its layout registry.
 - The separate `global-variable` module was removed. Its original five state names remain in runtime; callers use store hooks. Add global state by responsibility in `src/store/modules`, rather than creating shared reactive singletons in ordinary modules.
 
 ```ts

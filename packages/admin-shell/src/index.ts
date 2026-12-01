@@ -1,5 +1,7 @@
 export * from './AdminShell'
 export * from './LayoutSettings'
+export { builtinLayoutPreviews } from './layout-preview'
+export type { LayoutPreview, LayoutPreviewBlock } from './layout-preview'
 export * from './layout-css-vars'
 export { default as RouteTransition } from './RouteTransition.vue'
 export type * from './transition-types'

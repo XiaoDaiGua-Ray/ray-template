@@ -1,38 +1,47 @@
 import { statSync } from 'node:fs'
 
-const files = process.argv.slice(process.argv[2] === '--' ? 3 : 2)
+export async function applyLintFixes(paths, { explicitFiles = false } = {}) {
+  const { ESLint } = await import('eslint')
+  const eslint = new ESLint({
+    fix: true,
+    globInputPaths: false,
+    errorOnUnmatchedPattern: explicitFiles,
+  })
+  let lintablePaths = paths
 
-if (files.length === 0) {
-  console.error('Usage: pnpm lint:fix <file> [<file> ...]')
-  process.exit(1)
-}
+  if (explicitFiles) {
+    lintablePaths = []
 
-const invalidFile = files.find(
-  (file) => !statSync(file, { throwIfNoEntry: false })?.isFile(),
-)
+    for (const file of paths) {
+      if (!(await eslint.isPathIgnored(file))) lintablePaths.push(file)
+    }
+  }
 
-if (invalidFile !== void 0) {
-  console.error(`Expected an existing file path: ${invalidFile}`)
-  process.exit(1)
-}
+  if (lintablePaths.length === 0) return 0
 
-const { ESLint } = await import('eslint')
-const eslint = new ESLint({ fix: true, globInputPaths: false })
-const lintableFiles = []
-
-for (const file of files) {
-  if (!(await eslint.isPathIgnored(file))) lintableFiles.push(file)
-}
-
-if (lintableFiles.length > 0) {
-  const results = await eslint.lintFiles(lintableFiles)
+  const results = await eslint.lintFiles(lintablePaths)
   const formatter = await eslint.loadFormatter()
 
   await ESLint.outputFixes(results)
   process.stdout.write(await formatter.format(results))
 
-  if (
-    results.some(({ errorCount, warningCount }) => errorCount || warningCount)
+  return Number(
+    results.some(({ errorCount, warningCount }) => errorCount || warningCount),
   )
-    process.exitCode = 1
+}
+
+if (import.meta.main) {
+  const files = process.argv.slice(process.argv[2] === '--' ? 3 : 2)
+  const invalidFile = files.find(
+    (file) => !statSync(file, { throwIfNoEntry: false })?.isFile(),
+  )
+
+  if (invalidFile !== void 0) {
+    console.error(`Expected an existing file path: ${invalidFile}`)
+    process.exit(1)
+  }
+
+  process.exitCode = files.length
+    ? await applyLintFixes(files, { explicitFiles: true })
+    : await applyLintFixes(['.'])
 }

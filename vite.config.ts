@@ -2,11 +2,12 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import pkg from './apps/admin/package.json' with { type: 'json' }
 import workspace from './package.json' with { type: 'json' }
+import { layoutWriterPlugin } from './vite-helper/layout-writer.ts'
 import config from './vite.custom.config.ts'
 import vitePlugins from './vite.plugin.config.ts'
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command, isPreview }) => {
   const { dependencies, name, version } = pkg
   const { devDependencies } = workspace
   const {
@@ -39,12 +40,15 @@ export default defineConfig(({ mode }) => {
     define: {
       __APP_CFG__: JSON.stringify(__APP_CFG__),
       __DEV__: mode === 'development',
+      __LAYOUT_PROJECT_WRITER__:
+        command === 'serve' && !isPreview && mode !== 'production',
     },
     resolve: {
       alias: alias,
     },
     plugins: [
       vitePlugins(mode),
+      layoutWriterPlugin(fileURLToPath(new URL('.', import.meta.url))),
       mode === 'production' && {
         name: 'ray:clean-production-output',
         apply: 'build' as const,

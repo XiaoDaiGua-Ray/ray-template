@@ -15,25 +15,23 @@
 .r-layout-presets {
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 72px), 1fr));
-  gap: 6px;
-  max-inline-size: min(100%, 410px);
-  padding: 5px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr));
+  gap: 10px;
+  inline-size: 100%;
+  padding: 6px 12px;
 }
 
 .r-layout-preset {
   position: relative;
   box-sizing: border-box;
   display: grid;
-  align-content: center;
-  place-items: center;
-  gap: 4px;
-  align-self: start;
+  align-content: start;
+  justify-items: center;
+  gap: 7px;
   min-inline-size: 0;
-  min-block-size: 0;
+  min-block-size: 86px;
   inline-size: 100%;
-  block-size: 68px;
-  padding: 4px;
+  padding: 10px 12px;
   border: 1px solid var(--r-line);
   border-radius: var(--r-radius);
   background: var(--r-surface-muted);
@@ -49,7 +47,13 @@
     background-color 0.18s var(--r-bezier),
     color 0.18s var(--r-bezier);
 
-  &:hover {
+  &:disabled {
+    cursor: not-allowed;
+    color: var(--r-text-muted);
+    border-style: dashed;
+  }
+
+  &:hover:enabled {
     border-color: var(--r-theme-primary-color);
     background: var(--r-surface-hover);
   }
@@ -62,95 +66,96 @@
       var(--r-surface)
     );
     color: var(--r-selected-text);
-    font-weight: 600;
   }
 }
 
 .r-layout-preset__label {
-  font-size: 11px;
+  max-inline-size: 100%;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 
 .r-layout-preview {
   box-sizing: border-box;
-  display: grid;
-  grid-template: minmax(0, 1fr) minmax(0, 3fr) / minmax(0, 1fr) minmax(0, 3fr);
-  gap: 3px;
-  inline-size: min(65%, 37px);
-  max-inline-size: 100%;
-  aspect-ratio: 1;
-  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  inline-size: min(100%, 62px);
+  block-size: 42px;
+  padding: 3px;
   border: 1px solid var(--r-line);
-  border-radius: 8px;
+  border-radius: 5px;
   background: var(--r-surface);
 
-  > span {
-    border-radius: 2px;
+  &__frame,
+  &__main {
+    display: flex;
+    flex: 1;
+    gap: 2px;
+    min-block-size: 0;
+    min-inline-size: 0;
+  }
+
+  &__main {
+    flex-direction: column;
+  }
+
+  &__aside,
+  &__body,
+  &__footer,
+  &__row > span {
+    border-radius: 1px;
     background: currentColor;
   }
 
   &__aside {
-    grid-area: 1 / 1 / 3 / 2;
-    opacity: 0.65;
-  }
-
-  &__header {
-    grid-area: 1 / 2 / 2 / 3;
-    opacity: 0.28;
+    flex: 0 0 20%;
+    opacity: 0.7;
   }
 
   &__body {
-    grid-area: 2 / 2 / 3 / 3;
-    opacity: 0.2;
+    flex: 1;
+    opacity: 0.16;
   }
 
-  &--top {
-    .r-layout-preview__aside {
-      display: none;
-    }
-
-    .r-layout-preview__header,
-    .r-layout-preview__body {
-      grid-column: 1 / -1;
-    }
+  &__footer {
+    block-size: 2px;
+    opacity: 0.4;
   }
 
-  &--top .r-layout-preview__header,
-  &--mixed .r-layout-preview__header {
-    opacity: 0.65;
-  }
+  &__row {
+    display: flex;
+    gap: 2px;
+    block-size: 3px;
 
-  &--right {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-
-    .r-layout-preview__aside {
-      grid-column: 2;
+    > span {
+      flex: 1;
+      min-inline-size: 0;
     }
 
-    .r-layout-preview__header,
-    .r-layout-preview__body {
-      grid-column: 1;
-    }
-  }
-
-  &--split {
-    .r-layout-preview__header {
-      grid-column: 1 / -1;
-      opacity: 0.65;
+    .r-layout-preview__breadcrumb {
+      opacity: 0.38;
     }
 
-    .r-layout-preview__aside {
-      grid-row: 2;
+    .r-layout-preview__actions {
+      flex: 0 1 9px;
+      margin-inline-start: auto;
+      background: radial-gradient(circle, currentColor 1px, transparent 1.3px)
+        right center / 3px 3px repeat-x;
     }
-  }
 
-  &--mixed .r-layout-preview__header {
-    background: linear-gradient(
-      to bottom,
-      currentColor 30%,
-      transparent 30% 52%,
-      currentColor 52%
-    );
+    .r-layout-preview__tabs {
+      opacity: 0.55;
+      background: repeating-linear-gradient(
+        to right,
+        currentColor 0 6px,
+        transparent 6px 8px
+      );
+    }
+
+    .r-layout-preview__navigation {
+      opacity: 0.78;
+    }
   }
 }
 

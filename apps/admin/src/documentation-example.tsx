@@ -40,6 +40,7 @@ const examplePaths = new Set([
   '/draggable-card',
   '/svg-icons',
   '/directive',
+  '/layout-demo',
   '/template-hooks',
   '/web-hooks',
   '/multi',

@@ -30,6 +30,7 @@ declare global {
   }
 
   declare const __DEV__: boolean
+  declare const __LAYOUT_PROJECT_WRITER__: boolean
 
   declare const __APP_CFG__: AppConfig
 

@@ -1,0 +1,251 @@
+.layout-designer {
+  container-type: inline-size;
+  min-inline-size: 0;
+
+  h3 {
+    margin: 0 0 10px;
+    font-size: 1rem;
+    color: var(--r-text);
+  }
+
+  &__grid,
+  &__workspace,
+  &__viewer,
+  &__rows,
+  &__inspector {
+    display: grid;
+    align-content: start;
+    min-inline-size: 0;
+  }
+  &__grid {
+    gap: 20px;
+  }
+  &__workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  &__bricks,
+  &__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+    gap: 8px;
+  }
+  &__palette p,
+  &__project p {
+    color: var(--r-text-secondary);
+    margin: 0 0 12px;
+  }
+  &__brick,
+  &__tile {
+    min-inline-size: 0;
+    min-block-size: 44px;
+    padding: 6px 10px;
+    background: var(--r-surface);
+    border: 1px solid var(--r-control-border);
+    border-radius: var(--r-control-radius);
+    color: var(--r-text);
+    font: inherit;
+    cursor: grab;
+    overflow-wrap: anywhere;
+
+    &:hover {
+      background-color: var(--r-surface-hover);
+    }
+  }
+  &__brick {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    text-align: start;
+  }
+  &__brick span:last-child {
+    color: var(--r-primary-text);
+  }
+  &__tile[aria-pressed='true'] {
+    border-color: var(--r-theme-primary-color);
+    color: var(--r-selected-text);
+    box-shadow: inset 0 0 0 1px var(--r-theme-primary-color);
+  }
+  &__canvas {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    min-inline-size: 0;
+    gap: 6px;
+    padding: 10px;
+    border: 1px solid var(--r-line);
+    border-radius: var(--r-radius);
+    background-color: var(--r-surface-muted);
+  }
+  &__viewer {
+    position: relative;
+    flex: 1 1 0;
+    gap: 6px;
+  }
+  &__row {
+    display: flex;
+    gap: 4px;
+    min-inline-size: 0;
+    padding: 2px;
+    border-radius: var(--r-control-radius);
+    > * {
+      flex: 1 1 0;
+    }
+  }
+  &__rows {
+    gap: 4px;
+  }
+  &__outlet {
+    display: grid;
+    place-content: center;
+    gap: 4px;
+    padding: 12px;
+    min-block-size: 120px;
+    border: 1px dashed var(--r-control-border);
+    border-radius: var(--r-control-radius);
+    background-color: var(--r-canvas);
+    color: var(--r-text-secondary);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  &__tile--sidebar {
+    flex: 0 1 19%;
+  }
+  &__rail,
+  &__footer-drop {
+    position: absolute;
+    z-index: 1;
+    background: var(--r-surface);
+  }
+  &__rail {
+    inset-block: 4px;
+    inline-size: 22%;
+    &[data-side='left'] {
+      inset-inline-start: 4px;
+    }
+    &[data-side='right'] {
+      inset-inline-end: 4px;
+    }
+  }
+  &__footer-drop {
+    inset-inline: 0;
+    inset-block-end: 0;
+  }
+  &__new-row {
+    color: var(--r-text-secondary);
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    &[aria-disabled='true'] {
+      cursor: default;
+    }
+  }
+  &__drop {
+    display: grid;
+    place-items: center;
+    min-inline-size: 0;
+    min-block-size: 36px;
+    border: 1px dashed var(--r-control-border);
+    border-radius: var(--r-control-radius);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  [data-drop-active] {
+    outline: 2px solid var(--r-theme-primary-color);
+    outline-offset: -2px;
+  }
+  &__tile[data-drop-after] {
+    --layout-drop-edge: -4px;
+  }
+  &__canvas-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-block-end: 10px;
+    h3 {
+      margin: 0;
+    }
+  }
+  &__tile[data-drop-active] {
+    outline: none;
+    box-shadow: inset var(--layout-drop-edge, 4px) 0
+      var(--r-theme-primary-color);
+  }
+  &__inspector {
+    gap: 10px;
+    margin-block-start: 10px;
+    padding: 10px;
+    border: 1px solid var(--r-line);
+    border-radius: var(--r-control-radius);
+  }
+  &__selection,
+  &__buttons {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  &__selection {
+    justify-content: space-between;
+  }
+  &__fields,
+  &__project > &__buttons {
+    margin-block-end: 12px;
+  }
+  &__fields label,
+  &__inspector label {
+    display: grid;
+    gap: 4px;
+    color: var(--r-text-secondary);
+  }
+  &__inspector select {
+    min-inline-size: 0;
+    min-block-size: 36px;
+    inline-size: 100%;
+    padding-inline: 8px;
+    border: 1px solid var(--r-control-border);
+    border-radius: var(--r-control-radius);
+    background: var(--r-surface);
+    color: var(--r-text);
+    font: inherit;
+  }
+  &__project {
+    margin-block: 20px 12px;
+    padding-block-start: 16px;
+    border-block-start: 1px solid var(--r-line);
+  }
+  &__project code {
+    display: block;
+    margin-block: 6px 12px;
+    overflow-wrap: anywhere;
+    font-family: var(--r-font-mono);
+  }
+  summary {
+    cursor: pointer;
+    color: var(--r-primary-text);
+  }
+  &__sr {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@container (min-width: 760px) {
+  .layout-designer__grid {
+    grid-template-columns: minmax(160px, 1fr) minmax(0, 3fr);
+  }
+}
+
+@container (max-width: 420px) {
+  .layout-designer__canvas {
+    padding: 4px;
+    gap: 3px;
+  }
+  .layout-designer__tile {
+    padding-inline: 2px;
+  }
+}

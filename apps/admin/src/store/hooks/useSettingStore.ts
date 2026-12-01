@@ -2,6 +2,7 @@ import { piniaSettingStore } from '../modules/setting'
 
 export const useSettingGetters = () => {
   const variable = piniaSettingStore()
+  const getCustomLayoutId = computed(() => variable.customLayoutId)
   const getLayoutConfig = computed(() => variable.layoutConfig)
 
   /**
@@ -133,6 +134,7 @@ export const useSettingGetters = () => {
   const getDynamicDocumentTitle = computed(() => variable.dynamicDocumentTitle)
 
   return {
+    getCustomLayoutId,
     getLayoutConfig,
     getDrawerPlacement,
     getPrimaryColorOverride,
@@ -165,6 +167,7 @@ export const useSettingGetters = () => {
 
 export const useSettingActions = () => {
   const {
+    selectLayout,
     updateLocale,
     changePrimaryColor,
     updateSettingState,
@@ -174,6 +177,7 @@ export const useSettingActions = () => {
   } = piniaSettingStore()
 
   return {
+    selectLayout,
     updateLocale,
     changePrimaryColor,
     updateSettingState,

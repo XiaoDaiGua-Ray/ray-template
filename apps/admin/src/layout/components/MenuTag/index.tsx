@@ -16,7 +16,7 @@ import {
   useResizeObserver,
   useTimeoutFn,
 } from '@vueuse/core'
-import { NDropdown, NFlex, NLayoutHeader, NScrollbar } from 'naive-ui'
+import { NDropdown, NFlex, NScrollbar } from 'naive-ui'
 import type { ScrollbarInst } from 'naive-ui'
 import { TransitionGroup, useTemplateRef } from 'vue'
 import { useTagReorder } from './use-tag-reorder'
@@ -499,181 +499,179 @@ export default defineComponent({
     } = this
 
     return (
-      <NLayoutHeader>
-        <div class="menu-tag">
-          <NDropdown
-            class="menu-tag__dropdown"
-            options={this.moreOptions}
-            x={this.actionState.x}
-            y={this.actionState.y}
-            show={this.actionState.actionDropdownShow}
-            trigger="manual"
-            placement="bottom-start"
-            onSelect={actionDropdownSelect}
-            onUpdateShow={(show) => {
-              this.actionState.actionDropdownShow = show
-            }}
-            onClickoutside={this.dismissContextMenu}
-          />
-          <NFlex
-            class="menu-tag-space"
-            size={4}
-            wrap={false}
-            align="center"
-            justify="space-between"
-            inline
+      <div class="menu-tag">
+        <NDropdown
+          class="menu-tag__dropdown"
+          options={this.moreOptions}
+          x={this.actionState.x}
+          y={this.actionState.y}
+          show={this.actionState.actionDropdownShow}
+          trigger="manual"
+          placement="bottom-start"
+          onSelect={actionDropdownSelect}
+          onUpdateShow={(show) => {
+            this.actionState.actionDropdownShow = show
+          }}
+          onClickoutside={this.dismissContextMenu}
+        />
+        <NFlex
+          class="menu-tag-space"
+          size={4}
+          wrap={false}
+          align="center"
+          justify="space-between"
+          inline
+        >
+          <button
+            type="button"
+            class="menu-tag__control menu-tag__control--scroll"
+            aria-label={$t('menuTag.scrollLeft')}
+            aria-disabled={!this.scrollState.left}
+            title={$t('menuTag.scrollLeft')}
+            onClick={() => this.scrollX('left')}
           >
-            <button
-              type="button"
-              class="menu-tag__control menu-tag__control--scroll"
-              aria-label={$t('menuTag.scrollLeft')}
-              aria-disabled={!this.scrollState.left}
-              title={$t('menuTag.scrollLeft')}
-              onClick={() => this.scrollX('left')}
+            <Chevron direction="left" />
+          </button>
+          <NScrollbar
+            xScrollable
+            onScroll={this.syncScroll}
+            ref="scrollRef"
+            class="menu-tag__scroll"
+            themeOverrides={{ width: '0px', height: '0px' }}
+          >
+            <div
+              ref="tags"
+              class="menu-tag-wrapper"
+              data-menu-tag-sortable={this.getMenuTagDrag ? '' : void 0}
+              role="group"
+              aria-label={$t('menuTag.pages')}
+              onKeydown={this.moveTagWithKey}
             >
-              <Chevron direction="left" />
-            </button>
-            <NScrollbar
-              xScrollable
-              onScroll={this.syncScroll}
-              ref="scrollRef"
-              class="menu-tag__scroll"
-              themeOverrides={{ width: '0px', height: '0px' }}
-            >
-              <div
-                ref="tags"
-                class="menu-tag-wrapper"
-                data-menu-tag-sortable={this.getMenuTagDrag ? '' : void 0}
-                role="group"
-                aria-label={$t('menuTag.pages')}
-                onKeydown={this.moveTagWithKey}
-              >
-                <TransitionGroup name="menu-tag" css={false}>
-                  {getMenuTagOptions.map((curr, idx) => {
-                    const active = curr.fullPath === this.getMenuKey
-                    const label = this.tagLabel(curr)
-                    const topped = this.isMenuTagTopped(curr)
-                    const fixed = this.isMenuTagFixed(curr)
-                    const topLabel = topped ? $t('menuTag.topped') : ''
-                    const fixedLabel = fixed ? $t('menuTag.fixed') : ''
+              <TransitionGroup name="menu-tag" css={false}>
+                {getMenuTagOptions.map((curr, idx) => {
+                  const active = curr.fullPath === this.getMenuKey
+                  const label = this.tagLabel(curr)
+                  const topped = this.isMenuTagTopped(curr)
+                  const fixed = this.isMenuTagFixed(curr)
+                  const topLabel = topped ? $t('menuTag.topped') : ''
+                  const fixedLabel = fixed ? $t('menuTag.fixed') : ''
 
-                    return (
-                      <ShellTab
-                        key={curr.fullPath}
-                        label={label}
-                        active={active}
-                        data-menu-tag-path={curr.fullPath}
-                        data-menu-tag-top={topped ? '' : void 0}
-                        statusLabel={
-                          topLabel && fixedLabel
-                            ? `${topLabel} · ${fixedLabel}`
-                            : topLabel || fixedLabel
-                        }
-                        round={this.getMenuTagRound}
-                        keyShortcuts={
-                          this.getMenuTagDrag
-                            ? 'Shift+ArrowLeft Shift+ArrowRight'
-                            : void 0
-                        }
-                        select={() => menuTagClick(curr)}
-                        closeLabel={$t('menuTag.closeNamed', { name: label })}
-                        close={
-                          !fixed
-                            ? (restoreFocus) =>
-                                closeCurrentMenuTag(idx, restoreFocus)
-                            : void 0
-                        }
-                        contextMenu={(event) =>
-                          menuTagContextMenu(curr.fullPath, event)
-                        }
-                      >
-                        {{
-                          prefix: fixed
-                            ? () => (
-                                <RIcon
-                                  name="action/pin"
-                                  size={14}
-                                  aria-hidden="true"
-                                />
-                              )
-                            : void 0,
-                        }}
-                      </ShellTab>
-                    )
-                  })}
-                </TransitionGroup>
-              </div>
-            </NScrollbar>
-            <span ref="reorderStatus" class="menu-tag__status" role="status" />
+                  return (
+                    <ShellTab
+                      key={curr.fullPath}
+                      label={label}
+                      active={active}
+                      data-menu-tag-path={curr.fullPath}
+                      data-menu-tag-top={topped ? '' : void 0}
+                      statusLabel={
+                        topLabel && fixedLabel
+                          ? `${topLabel} · ${fixedLabel}`
+                          : topLabel || fixedLabel
+                      }
+                      round={this.getMenuTagRound}
+                      keyShortcuts={
+                        this.getMenuTagDrag
+                          ? 'Shift+ArrowLeft Shift+ArrowRight'
+                          : void 0
+                      }
+                      select={() => menuTagClick(curr)}
+                      closeLabel={$t('menuTag.closeNamed', { name: label })}
+                      close={
+                        !fixed
+                          ? (restoreFocus) =>
+                              closeCurrentMenuTag(idx, restoreFocus)
+                          : void 0
+                      }
+                      contextMenu={(event) =>
+                        menuTagContextMenu(curr.fullPath, event)
+                      }
+                    >
+                      {{
+                        prefix: fixed
+                          ? () => (
+                              <RIcon
+                                name="action/pin"
+                                size={14}
+                                aria-hidden="true"
+                              />
+                            )
+                          : void 0,
+                      }}
+                    </ShellTab>
+                  )
+                })}
+              </TransitionGroup>
+            </div>
+          </NScrollbar>
+          <span ref="reorderStatus" class="menu-tag__status" role="status" />
+          <button
+            type="button"
+            class="menu-tag__control menu-tag__control--scroll"
+            aria-label={$t('menuTag.scrollRight')}
+            aria-disabled={!this.scrollState.right}
+            title={$t('menuTag.scrollRight')}
+            onClick={() => this.scrollX('right')}
+          >
+            <Chevron direction="right" />
+          </button>
+          <div class="menu-tag__tools">
+            {this.showingForbidden && (
+              <button
+                type="button"
+                class="menu-tag__control"
+                aria-label={$t('menuTag.closeCurrent')}
+                title={$t('menuTag.closeCurrent')}
+                onClick={(event) => this.closeStatus(event.detail === 0)}
+              >
+                <RIcon name="action/close" size={16} aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
-              class="menu-tag__control menu-tag__control--scroll"
-              aria-label={$t('menuTag.scrollRight')}
-              aria-disabled={!this.scrollState.right}
-              title={$t('menuTag.scrollRight')}
-              onClick={() => this.scrollX('right')}
+              class="menu-tag__control"
+              aria-label={$t('layout.maximize')}
+              title={$t('layout.maximize')}
+              onClick={() => this.maximize(true)}
             >
-              <Chevron direction="right" />
+              <RIcon name="action/maximize-workspace" size={16} />
             </button>
-            <div class="menu-tag__tools">
-              {this.showingForbidden && (
-                <button
-                  type="button"
-                  class="menu-tag__control"
-                  aria-label={$t('menuTag.closeCurrent')}
-                  title={$t('menuTag.closeCurrent')}
-                  onClick={(event) => this.closeStatus(event.detail === 0)}
-                >
-                  <RIcon name="action/close" size={16} aria-hidden="true" />
-                </button>
-              )}
+            <button
+              type="button"
+              class="menu-tag__control"
+              aria-label={$t('menuTag.reload')}
+              title={$t('menuTag.reload')}
+              onClick={() => reload()}
+            >
+              <RIcon
+                name="action/reload"
+                size={16}
+                customClassName={
+                  globalMainLayoutLoad
+                    ? ''
+                    : 'menu-tag__right-setting--spinning'
+                }
+              />
+            </button>
+            <RMoreDropdown
+              class="menu-tag__dropdown"
+              options={this.moreOptions}
+              trigger="click"
+              onSelect={actionDropdownSelect}
+            >
               <button
+                ref="actionsButton"
                 type="button"
                 class="menu-tag__control"
-                aria-label={$t('layout.maximize')}
-                title={$t('layout.maximize')}
-                onClick={() => this.maximize(true)}
+                aria-label={$t('menuTag.actions')}
+                title={$t('menuTag.actions')}
+                onClick={this.selectActiveContext}
               >
-                <RIcon name="action/maximize-workspace" size={16} />
+                <RIcon name="action/more" size={16} />
               </button>
-              <button
-                type="button"
-                class="menu-tag__control"
-                aria-label={$t('menuTag.reload')}
-                title={$t('menuTag.reload')}
-                onClick={() => reload()}
-              >
-                <RIcon
-                  name="action/reload"
-                  size={16}
-                  customClassName={
-                    globalMainLayoutLoad
-                      ? ''
-                      : 'menu-tag__right-setting--spinning'
-                  }
-                />
-              </button>
-              <RMoreDropdown
-                class="menu-tag__dropdown"
-                options={this.moreOptions}
-                trigger="click"
-                onSelect={actionDropdownSelect}
-              >
-                <button
-                  ref="actionsButton"
-                  type="button"
-                  class="menu-tag__control"
-                  aria-label={$t('menuTag.actions')}
-                  title={$t('menuTag.actions')}
-                  onClick={this.selectActiveContext}
-                >
-                  <RIcon name="action/more" size={16} />
-                </button>
-              </RMoreDropdown>
-            </div>
-          </NFlex>
-        </div>
-      </NLayoutHeader>
+            </RMoreDropdown>
+          </div>
+        </NFlex>
+      </div>
     )
   },
 })

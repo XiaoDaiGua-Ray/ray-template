@@ -23,6 +23,11 @@ export const AdminShell = defineComponent({
     layout: { type: Object as PropType<LayoutConfig>, required: true },
     mode: { type: String as PropType<LayoutMode>, default: void 0 },
     groupedSidebar: Boolean,
+    sidebarPlacement: {
+      type: String as PropType<'left' | 'right' | 'none'>,
+      default: void 0,
+    },
+    wideHeader: { type: Boolean, default: void 0 },
     showTabs: Boolean,
     showFooter: Boolean,
     busy: Boolean,
@@ -32,6 +37,7 @@ export const AdminShell = defineComponent({
       type: Object as PropType<CSSProperties>,
       default: void 0,
     },
+    restoreOnUnmount: { type: Boolean, default: true },
     restore: { type: Function as PropType<() => void>, default: void 0 },
     skipContentLabel: { type: String, default: 'Skip to main content' },
     restoreLabel: { type: String, default: 'Restore layout' },
@@ -78,7 +84,7 @@ export const AdminShell = defineComponent({
       { flush: 'post' },
     )
     onBeforeUnmount(() => {
-      if (props.maximized) props.restore?.()
+      if (props.restoreOnUnmount && props.maximized) props.restore?.()
     })
 
     const header = () => (
@@ -110,11 +116,16 @@ export const AdminShell = defineComponent({
     return () => {
       const config = props.layout
       const mode = props.mode ?? config.mode
-      const wideHeader = mode === 'split' && config.fixedHeader
-      const hasSider =
+      const wideHeader =
+        (props.wideHeader ?? mode === 'split') && config.fixedHeader
+      const legacySider =
         mode === 'side' ||
         mode === 'right' ||
         ((mode === 'mixed' || mode === 'split') && props.groupedSidebar)
+      const placement =
+        props.sidebarPlacement ??
+        (legacySider ? (mode === 'right' ? 'right' : 'left') : 'none')
+      const hasSider = placement !== 'none'
       const sidebar = () => (hasSider ? slots.sidebar?.() : null)
 
       return (
@@ -143,10 +154,10 @@ export const AdminShell = defineComponent({
           <NLayout
             class="r-layout-full__body"
             hasSider={hasSider}
-            siderPlacement={mode === 'right' ? 'right' : 'left'}
+            siderPlacement={placement === 'right' ? 'right' : 'left'}
             embedded
           >
-            {mode !== 'right' ? sidebar() : null}
+            {placement === 'left' ? sidebar() : null}
             <NLayoutContent class="r-layout-full__viewer">
               {config.fixedHeader ? (
                 <>
@@ -206,7 +217,7 @@ export const AdminShell = defineComponent({
               </div>
               {config.fixedFooter ? footer() : null}
             </NLayoutContent>
-            {mode === 'right' ? sidebar() : null}
+            {placement === 'right' ? sidebar() : null}
           </NLayout>
         </div>
       )

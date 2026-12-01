@@ -75,6 +75,7 @@
     "checks": ["packages:check", "typecheck"],
     "tests": [
       "__test__/workspace/boundaries.spec.ts",
+      "__test__/workspace/lint-fix.spec.ts",
       "__test__/workspace/no-undefined.spec.ts",
       "__test__/distribution/"
     ]

@@ -24,7 +24,24 @@ For routine changes, run the relevant test files or `pnpm harness verify <scope>
 
 The root `package.json` exposes a command for each suite directory under `__test__`. `pnpm test:utils` runs the utility suites together. Use `pnpm test:run <file>` to run an individual test file.
 
-`pnpm lint` checks the entire workspace. Run `pnpm lint:fix <file> [...]` with individual code file paths to apply fixes. The fixer replaces reads of the built-in runtime `undefined` with `void 0` and keeps `undefined` in type positions. Use `pnpm exec prettier --check <file>` to check Markdown and JSON formatting.
+`pnpm lint` checks the entire workspace. Run these autofix commands from the repository root.
+
+| Command                           | Scope                                                                                              |
+| --------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `pnpm lint:fix`                   | ESLint across the repository                                                                       |
+| `pnpm lint:fix <file> [...]`      | ESLint for the named code files                                                                    |
+| `pnpm format:fix` / `pnpm format` | Prettier across the repository                                                                     |
+| `pnpm fix`                        | ESLint and Prettier across the repository                                                          |
+| `pnpm <workspace>:fix`            | ESLint and Prettier for one workspace, such as `pnpm admin:fix`, `pnpm docs:fix`, or `pnpm ui:fix` |
+| `pnpm packages:fix`               | ESLint and Prettier for all shared packages                                                        |
+| `pnpm fix <directory>`            | ESLint and Prettier for the named directory                                                        |
+
+<!-- fullstack:start -->
+
+In the fullstack edition, use `pnpm server:fix` to fix the backend workspace.
+<!-- fullstack:end -->
+
+Combined commands run ESLint before Prettier. If ESLint still reports errors or warnings, the command exits with a nonzero status after formatting. ESLint replaces reads of the built-in runtime `undefined` with `void 0` and keeps `undefined` in type positions. Use `pnpm exec prettier --check <file>` to check Markdown and JSON formatting.
 
 Full checks cover the environment, Harness, API and package boundaries, icon synchronization, types, ESLint, Prettier, Vitest, and both admin and docs builds. `pnpm harness verify` with no scope still runs the full suite. Specify a scope for routine work. Harness saves command results in `.harness-local/runs/`. Browser acceptance runs separately from these commands.
 

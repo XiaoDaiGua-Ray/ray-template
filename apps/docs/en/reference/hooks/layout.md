@@ -14,6 +14,26 @@ These APIs operate on the template's default layout. Check [layout slots and ins
 <<< @/../admin/src/views/demo/template-hooks/index.tsx
 :::
 
+## useLayout
+
+Import `useLayout` from `@/layout/api` and call it in component setup. Each application instance owns a registry.
+
+| Member                           | Behavior                                                                          |
+| -------------------------------- | --------------------------------------------------------------------------------- |
+| `layouts`                        | Read-only list of registered layouts, including disabled choices.                 |
+| `selectedLayoutId`               | Saved layout ID used for restoration.                                             |
+| `activeLayout`, `activeLayoutId` | Resolved desktop selection. The compact host uses the full navigation drawer.     |
+| `registerLayout(definition)`     | Explicit registration. Invalid definitions and duplicate IDs throw.               |
+| `updateLayout(id)`               | Returns `true` for an available choice and `false` for an unknown or disabled ID. |
+
+An optional `preview` describes the thumbnail in layout settings. For example, `{ rows: [['actions']], bottomRows: [['tabs']], sidebar: 'right', footer: true }` places actions above the content, tabs below it, and navigation on the right. The designer generates this metadata from the arrangement. A handwritten definition without a preview uses the thumbnail for its `fallbackMode`, which defaults to the sidebar layout.
+
+See the [layout file conventions and playground](../../guide/layout#自定义布局与源码生成).
+
+A layout component can use Vue’s `defineAsyncComponent`. With its default loading behavior, the previous page stays interactive. After the new layout mounts, the host checks that it has one content outlet. A loading error or an invalid outlet count restores the last working layout. If the user switches again while loading, the latest selection wins.
+
+Built-in and designer-generated layouts share the main content container, preserving an iframe’s document and unsaved input when switching layouts. If a handwritten layout needs to move the page to a different DOM parent and the browser lacks state-preserving moves, the host keeps the embedded document open and indicates when it will apply the change.
+
 ## useMaximize
 
 `useMaximize(defaults?)` returns `isLayoutContentMaximized`, its alias `isFullscreen`, `maximize(full, options?)`, and `toggleFullscreen()`. The page, tab menu, and exit button use the same Pinia state. For a single DOM element, use [useElementFullscreen](./browser#useelementfullscreen).

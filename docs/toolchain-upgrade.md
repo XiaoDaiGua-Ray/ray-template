@@ -311,3 +311,9 @@ Local lint passed. Rule probes rejected deprecated calls, property reads, option
 `pnpm lint:fix` requires individual file paths. The local `ray-template/no-undefined` rule fixes value reads of the built-in binding and preserves TypeScript type positions. Shadowing bindings and writes require a manual edit. [Rule](../scripts/eslint-rules/no-undefined.mjs) · [Fix command](../scripts/lint-fix.mjs)
 
 Workspace lint and the toolchain Harness passed. The scoped command fixed TS, TSX, and Vue script fixtures while preserving their type annotations and an unselected sibling file. The command rejected empty input and directories before writing. [Rule regressions](../__test__/workspace/no-undefined.spec.ts)
+
+## 2026-12-01 Workspace autofix commands
+
+`pnpm lint:fix` defaults to the whole workspace. Explicit file paths retain their previous scope, including paths passed by the commit hook. `pnpm fix` and the workspace aliases apply ESLint followed by Prettier. Remaining lint errors or warnings produce a nonzero exit status after formatting. [Root scripts](../package.json)
+
+On macOS with Node.js 26.13.0 and pnpm 12.16.1, a temporary source copy verified both ESLint modes, the staged-file hook, all 13 workspace aliases, the shared-package group, and the combined and format-only commands. The combined command still formatted files when ESLint reported an error requiring manual repair. Source export verification included both editions and confirmed that `server:fix` is available in the fullstack edition. Changed-file lint and formatting, Harness index validation, and 23 targeted tests passed. Verification covered the command-line workflow and source exports. [Autofix regressions](../__test__/workspace/lint-fix.spec.ts)

@@ -1,0 +1,63 @@
+.r-layout-host {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.r-layout-outlet {
+  display: contents;
+}
+
+.r-layout-switch-notice {
+  position: fixed;
+  z-index: 4;
+  inset-inline: 1rem;
+  inset-block-end: 1rem;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin: 0 auto;
+  padding: 8px 14px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius);
+  background: var(--r-surface);
+  color: var(--r-text);
+  box-shadow: var(--r-shadow-soft);
+  pointer-events: none;
+}
+
+.r-layout-embedded.r-layout-full {
+  position: relative;
+  inset: auto;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.r-layout-row {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  padding-inline: $layoutRouterViewContainer;
+  background: var(--r-surface);
+  color: var(--r-text);
+
+  > * {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  > .layout-header__actions {
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  > .menu-tag {
+    --ray-shell-tab-gutter: 0px;
+    border: 0;
+  }
+
+  &:has(> *) {
+    min-block-size: $layoutHeaderHeight;
+    border-block-end: 1px solid var(--r-line);
+  }
+}

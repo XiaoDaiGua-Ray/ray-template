@@ -1,9 +1,10 @@
+import { LAYOUT_SIDER_REF } from '@/app-config'
 import CustomMenu from '@/layout/components/SiderBar/components/SettingDrawer/segment-views/CustomMenu'
 import { piniaSettingStore } from '@/store/modules/setting'
 import { getDefaultSettingConfig } from '@/store/modules/setting/constant'
-import type { AppMenuOption } from '@/types'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import type { LayoutInst } from 'naive-ui'
 import { NButton } from 'naive-ui'
 import { createPinia, disposePinia, setActivePinia } from 'pinia'
 import { nextTick, ref } from 'vue'
@@ -12,8 +13,7 @@ import type { Ref } from 'vue'
 const state = vi.hoisted(() => ({
   collapsed: null as unknown as Ref<boolean>,
   smaller: null as unknown as Ref<boolean>,
-  options: null as unknown as Ref<AppMenuOption[]>,
-  menuKey: null as unknown as Ref<string>,
+
   refresh: vi.fn(),
   collapse: vi.fn(),
   scroll: vi.fn(),
@@ -35,8 +35,6 @@ vi.mock('@/store', async () => {
     ...settings,
     useMenuGetters: () => ({
       getCollapsed: state.collapsed,
-      getMenuOptions: state.options,
-      getMenuKey: state.menuKey,
     }),
     useMenuActions: () => ({
       setupAppMenu: state.refresh,
@@ -52,8 +50,9 @@ beforeEach(() => {
   vi.clearAllMocks()
   state.collapsed = ref(false)
   state.smaller = ref(false)
-  state.options = ref([])
-  state.menuKey = ref('/reports')
+  const sider = LAYOUT_SIDER_REF as Ref<LayoutInst | null>
+
+  sider.value = null
   state.refresh.mockResolvedValue(void 0)
   vi.stubGlobal('$message', { success: state.success, error: state.error })
   pinia = createPinia()
@@ -92,40 +91,14 @@ it('applies size presets without replacing menu behavior or layout preferences',
 })
 
 it('enables sidebar actions only when the active desktop layout has a sidebar', async () => {
-  const settings = piniaSettingStore()
+  const sider = LAYOUT_SIDER_REF as Ref<LayoutInst | null>
 
-  await button('menu.collapse').trigger('click')
-  expect(state.collapse).toHaveBeenCalledExactlyOnceWith(true)
-  settings.updateSettingState('layoutConfig', { mode: 'top' })
-  await nextTick()
   expect(button('menu.collapse').props('disabled')).toBe(true)
   expect(button('menu.scrollTop').props('disabled')).toBe(true)
-  settings.updateSettingState('layoutConfig', { mode: 'mixed' })
+  sider.value = { scrollTo: state.scroll } as unknown as LayoutInst
   await nextTick()
-  expect(button('menu.collapse').props('disabled')).toBe(true)
-  state.options.value = [
-    {
-      fullPath: '/reports',
-      path: '/reports',
-      name: 'Reports',
-      label: 'Reports',
-      key: '/reports',
-      meta: {},
-      show: true,
-      children: [
-        {
-          fullPath: '/reports/daily',
-          path: '/reports/daily',
-          name: 'Daily',
-          label: 'Daily',
-          key: '/reports/daily',
-          meta: {},
-          show: true,
-        },
-      ],
-    },
-  ]
-  await nextTick()
+  await button('menu.collapse').trigger('click')
+  expect(state.collapse).toHaveBeenCalledExactlyOnceWith(true)
   expect(button('menu.collapse').props('disabled')).toBe(false)
   await button('menu.scrollTop').trigger('click')
   expect(state.scroll).toHaveBeenCalledExactlyOnceWith({

@@ -24,7 +24,24 @@
 
 根 `package.json` 按 `__test__` 中的测试目录提供模块命令。`pnpm test:utils` 一起运行各工具测试目录。单个文件可用 `pnpm test:run <文件>` 运行。
 
-`pnpm lint` 检查整个工作区。自动修复用 `pnpm lint:fix <文件> [...]`，逐个指定要修复的代码文件。修复会将内置 `undefined` 的运行时读取改成 `void 0`，类型位置仍使用 `undefined`。Markdown 和 JSON 的格式用 `pnpm exec prettier --check <文件>` 检查。
+`pnpm lint` 检查整个工作区。以下自动修复命令均从仓库根目录运行。
+
+| 命令                              | 修复范围                                                                               |
+| --------------------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm lint:fix`                   | 全仓 ESLint                                                                            |
+| `pnpm lint:fix <文件> [...]`      | 指定代码文件的 ESLint                                                                  |
+| `pnpm format:fix` / `pnpm format` | 全仓 Prettier                                                                          |
+| `pnpm fix`                        | 全仓 ESLint 和 Prettier                                                                |
+| `pnpm <模块>:fix`                 | 单个工作区的 ESLint 和 Prettier，例如 `pnpm admin:fix`、`pnpm docs:fix`、`pnpm ui:fix` |
+| `pnpm packages:fix`               | 所有共享包的 ESLint 和 Prettier                                                        |
+| `pnpm fix <目录>`                 | 指定目录的 ESLint 和 Prettier                                                          |
+
+<!-- fullstack:start -->
+
+全栈版也可以用 `pnpm server:fix` 修复后端工作区。
+<!-- fullstack:end -->
+
+合并命令先运行 ESLint，再运行 Prettier。若仍有 lint 错误或警告，命令在格式化后返回非零退出码。ESLint 会将内置 `undefined` 的运行时读取改成 `void 0`，类型位置仍使用 `undefined`。Markdown 和 JSON 的格式用 `pnpm exec prettier --check <文件>` 检查。
 
 全量检查包含环境、Harness、API 与包边界、图标同步、类型、ESLint、Prettier、Vitest，以及后台和文档构建。`pnpm harness verify` 省略 scope 时仍执行全量，日常使用应显式指定 scope。Harness 在 `.harness-local/runs/` 写命令结果，所有命令均不启动浏览器。
 

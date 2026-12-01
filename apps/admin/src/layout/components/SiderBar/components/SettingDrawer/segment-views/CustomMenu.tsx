@@ -1,5 +1,5 @@
+import { LAYOUT_SIDER_REF } from '@/app-config'
 import { useDevice, useI18n, useSiderScroll } from '@/hooks'
-import { findMenuRoot } from '@/layout/navigation'
 import {
   useMenuActions,
   useMenuGetters,
@@ -52,28 +52,17 @@ export default defineComponent({
   name: 'SegmentViewsCustomMenu',
   setup() {
     const { t } = useI18n('preferences')
-    const { getMenuConfig, getLayoutConfig } = useSettingGetters()
-    const { getCollapsed, getMenuOptions, getMenuKey } = useMenuGetters()
+    const { getMenuConfig } = useSettingGetters()
+    const { getCollapsed } = useMenuGetters()
     const { updateSettingState } = useSettingActions()
     const { setupAppMenu, collapsedMenu } = useMenuActions()
     const { isTabletOrSmaller } = useDevice()
     const scrollSider = useSiderScroll()
     const refreshing = ref(false)
     const id = useId()
-    const hasDesktopSidebar = computed(() => {
-      if (isTabletOrSmaller.value) return false
-
-      const { mode } = getLayoutConfig.value
-
-      if (mode === 'side' || mode === 'right') return true
-
-      if (mode === 'top') return false
-
-      return !!findMenuRoot(
-        getMenuOptions.value,
-        String(getMenuKey.value),
-      )?.children?.some((option) => option.show !== false)
-    })
+    const hasDesktopSidebar = computed(
+      () => !isTabletOrSmaller.value && !!LAYOUT_SIDER_REF.value,
+    )
 
     const refreshMenu = async () => {
       if (refreshing.value) return

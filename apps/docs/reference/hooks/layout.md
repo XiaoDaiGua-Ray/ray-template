@@ -14,6 +14,26 @@ import AdminExample from '../../examples/AdminExample.vue'
 <<< @/../admin/src/views/demo/template-hooks/index.tsx
 :::
 
+## useLayout
+
+从 `@/layout/api` 导入，在组件的 `setup()` 中调用。每个应用实例独立管理注册表。
+
+| 成员                             | 用法                                                      |
+| -------------------------------- | --------------------------------------------------------- |
+| `layouts`                        | 只读的已注册布局列表，包含禁止切换的布局。                |
+| `selectedLayoutId`               | 保存的布局 ID，用于恢复选择。                             |
+| `activeLayout`、`activeLayoutId` | 当前解析到的桌面布局。窄屏宿主使用完整菜单抽屉。          |
+| `registerLayout(definition)`     | 显式注册，重复 ID 或无效定义会抛错。                      |
+| `updateLayout(id)`               | 选中可用布局时返回 `true`，未知或关闭的 ID 返回 `false`。 |
+
+布局定义可提供 `preview` 描述设置卡片的缩略图。例如 `{ rows: [['actions']], bottomRows: [['tabs']], sidebar: 'right', footer: true }` 表示顶栏放操作区、内容下方放页面标签，并显示右侧导航和页脚。实验室根据积木组合自动生成这段配置。手写定义省略 `preview` 时，卡片使用 `fallbackMode` 的缩略图，默认使用侧边导航。
+
+参见[布局文件约定与实验室](../../guide/layout#自定义布局与源码生成)。
+
+布局组件可以使用 Vue 的 `defineAsyncComponent`。默认加载期间可以继续操作原页面。新布局挂载后，宿主会确认它提供一个内容出口；加载失败或出口数量有误时，会恢复上一个有效布局。连续切换时，以最后一次选择为准。
+
+内置布局和设计器生成的布局共用主内容区，因此切换时会保留 iframe 的文档和未保存输入。手写布局若需要跨 DOM 容器移动页面，而浏览器缺少原子移动能力，宿主会保留正在使用的内嵌文档，并提示何时应用新布局。
+
 ## useMaximize
 
 `useMaximize(defaults?)` 返回 `isLayoutContentMaximized`（`isFullscreen` 是同一状态的别名）、`maximize(full, options?)`、`toggleFullscreen()`。页面、标签菜单和退出按钮共享同一个 Pinia 状态。需要单独放大一个 DOM 元素时，使用 [useElementFullscreen](./browser#useelementfullscreen)。
