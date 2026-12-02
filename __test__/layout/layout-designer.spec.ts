@@ -2,7 +2,10 @@ import { generateLayoutSource, layoutWriteEndpoint } from '@/layout/designer'
 import { flushPromises, mount } from '@vue/test-utils'
 
 vi.mock('@/hooks/template/useI18n', () => ({
-  useI18n: () => ({ t: (key: string) => key }),
+  useI18n: () => ({
+    t: (key: string, params?: { row?: number }) =>
+      typeof params?.row === 'number' ? `${key} ${params.row}` : key,
+  }),
 }))
 vi.mock('@/layout/useLayout', () => ({
   useLayout: () => ({ layouts: { value: [{ id: 'side' }] } }),
@@ -14,7 +17,7 @@ async function mountDesigner(writer: boolean) {
   const { default: Designer } =
     await import('@/views/demo/layout-lab/LayoutDesigner')
 
-  return mount(Designer)
+  return mount(Designer, { global: { stubs: { teleport: true } } })
 }
 
 afterEach(() => {
@@ -49,8 +52,17 @@ it('posts the edited visual design on the local development server and blocks du
 
       return control
     }
-    const selectRow = (value: string) =>
-      wrapper.get('select[aria-label="position"]').setValue(value)
+    const selectRow = async (label: string) => {
+      const select = wrapper.getComponent({ name: 'Select' })
+
+      await select.get('.n-base-selection').trigger('click')
+      const option = select
+        .findAll('.n-base-select-option')
+        .find((item) => item.text() === label)
+
+      expect.assert(option)
+      await option.trigger('click')
+    }
 
     expect(wrapper.find('[data-tile]').exists()).toBe(false)
     expect(wrapper.find('.layout-designer__outlet').exists()).toBe(true)
@@ -63,8 +75,9 @@ it('posts the edited visual design on the local development server and blocks du
         .map((item) => item.text()),
     ).toEqual(['tabs', 'actions'])
     await tile('actions').trigger('click')
-    await selectRow('rows:0')
+    await selectRow('topRow 1')
     await action('left').trigger('click')
+    await selectRow('topRow 1')
     await action('rowDown').trigger('click')
     expect(
       wrapper

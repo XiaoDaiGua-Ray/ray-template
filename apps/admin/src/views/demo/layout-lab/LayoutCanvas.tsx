@@ -1,7 +1,8 @@
 import { useI18n } from '@/hooks/template/useI18n'
 import { layoutBlocks } from '@/layout/designer'
 import type { LayoutBlock, LayoutDesign } from '@/layout/designer'
-import { NButton } from 'naive-ui'
+import { NButton, NSelect } from 'naive-ui'
+import type { SelectGroupOption } from 'naive-ui'
 import type { PropType } from 'vue'
 import { useLayoutDraftPreview } from './useLayoutDraftPreview'
 
@@ -44,6 +45,7 @@ export default defineComponent({
     const dropAfter = ref(false)
     const announcement = ref('')
     const editor = useTemplateRef<HTMLElement>('editor')
+    const positionLabelId = useId()
     const rowsOf = (region: Region) => design[region] ?? []
     const positionOf = (brick: LayoutBlock) => {
       for (const region of regions) {
@@ -355,40 +357,49 @@ export default defineComponent({
       if (!pos) return
 
       const rows = rowsOf(pos.region)
+      const currentRow = `${pos.region}:${pos.row}`
+      const options: SelectGroupOption[] = regions.map((region) => {
+        const regionRows = rowsOf(region)
+
+        return {
+          type: 'group',
+          key: region,
+          label: t(region === 'rows' ? 'aboveContent' : 'belowContent'),
+          children: [
+            ...regionRows.map((_, index) => ({
+              label: rowName(region, index),
+              value: `${region}:${index}`,
+            })),
+            {
+              label: t(region === 'rows' ? 'newTop' : 'newBottom'),
+              value: `${region}:${regionRows.length}`,
+            },
+          ],
+        }
+      })
 
       return (
         <>
-          <label>
-            {t('position')}
-            <select
-              aria-label={t('position')}
-              value={`${pos.region}:${pos.row}`}
-              onChange={(event) => {
-                const [region, index] = (
-                  event.currentTarget as HTMLSelectElement
-                ).value.split(':')
+          <div
+            class="layout-designer__placement"
+            role="group"
+            aria-labelledby={positionLabelId}
+          >
+            <span id={positionLabelId}>{t('position')}</span>
+            <NSelect
+              value={currentRow}
+              options={options}
+              virtualScroll={false}
+              onUpdateValue={(value: string) => {
+                if (value === currentRow) return
+
+                const [region, index] = value.split(':')
 
                 if (region === 'rows' || region === 'bottomRows')
                   place(brick, region, Number(index))
               }}
-            >
-              {regions.map((region) => (
-                <optgroup
-                  key={region}
-                  label={t(region === 'rows' ? 'aboveContent' : 'belowContent')}
-                >
-                  {rowsOf(region).map((_, index) => (
-                    <option key={index} value={`${region}:${index}`}>
-                      {rowName(region, index)}
-                    </option>
-                  ))}
-                  <option value={`${region}:${rowsOf(region).length}`}>
-                    {t(region === 'rows' ? 'newTop' : 'newBottom')}
-                  </option>
-                </optgroup>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
           <div class="layout-designer__buttons">
             <NButton
               size="small"

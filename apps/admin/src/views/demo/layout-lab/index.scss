@@ -194,21 +194,10 @@
     margin-block-end: 12px;
   }
   &__fields label,
-  &__inspector label {
+  &__placement {
     display: grid;
     gap: 4px;
     color: var(--r-text-secondary);
-  }
-  &__inspector select {
-    min-inline-size: 0;
-    min-block-size: 36px;
-    inline-size: 100%;
-    padding-inline: 8px;
-    border: 1px solid var(--r-control-border);
-    border-radius: var(--r-control-radius);
-    background: var(--r-surface);
-    color: var(--r-text);
-    font: inherit;
   }
   &__project {
     margin-block: 20px 12px;
