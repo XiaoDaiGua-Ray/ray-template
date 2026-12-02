@@ -28,8 +28,6 @@
 
   .r-menu__logo {
     color: inherit;
-    border-block-end: 1px solid var(--r-line);
-    border-block-end-color: color-mix(in srgb, currentColor 15%, transparent);
   }
 
   .n-menu-item-content {
@@ -78,7 +76,6 @@
     flex: 1;
     min-inline-size: 0;
     padding-inline: 16px 8px;
-    border-block-end: 0;
   }
 
   .app-menu__close {

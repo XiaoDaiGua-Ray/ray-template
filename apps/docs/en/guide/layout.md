@@ -21,9 +21,9 @@ Press Tab to focus menu items and Enter or Space to expand a group or open a pag
 
 ## Custom layouts and source generation {#自定义布局与源码生成}
 
-The designer starts with a fixed area for the current page. Click a block to add it or drag it into position. Place breadcrumbs, actions, tabs and navigation above or below the page. Combine blocks in a row, reorder them, or move the whole row. Add a left or right sidebar and an optional footer. Selecting a block exposes the same placement and ordering controls for keyboard and touch.
+The designer starts with a fixed area for the current page. Click a block to add it or drag it into position. Place **Page path**, **Global toolbar**, **Page tabs**, or **Horizontal menu** above or below the page. Combine blocks in a row, reorder them, or move the whole row. Place **Side menu** on either side and add **Copyright footer** as needed. Selecting a block exposes the same placement and ordering controls for keyboard and touch.
 
-At desktop widths, try the draft to see its actual components around the current page. You can continue editing while trying it and return to your saved layout when done. If the embedded example is too narrow, choose **Run this example in a new tab** to try a desktop layout. The built-in **Two-row top** puts tabs beside the actions in the first row and navigation in the second.
+At desktop widths, try the draft to see its actual components around the current page. You can continue editing while trying it and return to your saved layout when done. If the embedded example is too narrow, choose **Run this example in a new tab** to try a desktop layout. The built-in **Two-row top** puts the page tabs beside the global toolbar in the first row and the horizontal menu in the second.
 
 Enter a unique layout ID and display name. In a top-level page on a loopback Vite development server, **Generate into project** creates `apps/admin/src/layout/definitions/<id>.layout.tsx`. Existing files are protected. Production pages, remote previews and embedded previews offer **Download layout source**. Place the downloaded file in the same directory. The next build includes the new layout in your deployment. Discovery imports layout modules as executable project code. Review third-party TSX before placing it in this directory.
 
