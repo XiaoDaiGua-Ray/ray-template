@@ -2,13 +2,13 @@
   <main class="ray-home">
     <header class="ray-hero">
       <div>
+        <p class="ray-home-version">v{{ version }}</p>
         <h1>Ray Template</h1>
         <p class="ray-lead">
-          v{{ version }}
           {{
             label(
-              '将 Ray Admin、官网文档和共享包放在同一个工作区。可在文档里直接体验真实组件。',
-              'puts Ray Admin, the documentation site, and shared packages in one workspace. Try the components directly in the docs.',
+              '基于 Vue 3、TSX 与 Naive UI 的中后台模板。跟随指南搭建页面，或直接运行组件。',
+              'An admin template built with Vue 3, TSX, and Naive UI. Follow a guide to build your first page or run a component example.',
             )
           }}
         </p>
@@ -16,47 +16,35 @@
           <a class="ray-start" :href="docsLink('/guide/start.html')">
             {{ label('快速开始', 'Quick start') }}
           </a>
-          <a class="ray-migrate" :href="docsLink('/migration.html')">
-            {{ label('v5 与 v6 的版本分界', 'Moving from v5 to v6') }}
+          <a class="ray-example-link" :href="docsLink(tableExample)">
+            {{ label('运行 TablePro 示例', 'Try TablePro') }}
           </a>
         </div>
       </div>
 
-      <section class="ray-map" aria-labelledby="ray-map-title">
-        <h2 id="ray-map-title">{{ label('v6 工作区', 'v6 workspace') }}</h2>
-        <svg class="ray-orbit" viewBox="0 0 200 200" aria-hidden="true">
-          <circle cx="100" cy="100" r="65" />
-          <circle cx="100" cy="100" r="89" stroke-dasharray="3 6" />
-          <path d="M100 0v200M0 100h200M29 29l142 142m0-142L29 171" />
-          <circle cx="100" cy="100" r="7" fill="currentColor" />
-        </svg>
-        <ul>
-          <li v-for="module in modules" :key="module.href">
-            <a :href="docsLink(module.href)">
-              <span>{{ module.title }}</span>
-              <code>{{ module.name }}</code>
-            </a>
-          </li>
-        </ul>
-      </section>
-    </header>
-
-    <section class="ray-paths" aria-labelledby="ray-paths-title">
-      <h2 id="ray-paths-title">{{ label('常用文档', 'Popular guides') }}</h2>
-      <ul>
-        <li v-for="(card, index) in cards" :key="card.href">
-          <a
-            class="ray-path"
-            :href="docsLink(card.href)"
-            :aria-labelledby="`ray-path-title-${index}`"
-            :aria-describedby="`ray-path-summary-${index}`"
-          >
-            <article>
+      <nav class="ray-paths" aria-labelledby="ray-paths-title">
+        <h2 id="ray-paths-title">
+          {{ label('按任务找文档', 'Browse by task') }}
+        </h2>
+        <ul role="list">
+          <li v-for="(card, index) in cards" :key="card.href">
+            <a
+              class="ray-path"
+              :href="docsLink(card.href)"
+              :aria-labelledby="`ray-path-title-${index}`"
+              :aria-describedby="`ray-path-summary-${index}`"
+            >
               <svg class="ray-path-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path :d="card.icon" />
               </svg>
-              <h3 :id="`ray-path-title-${index}`">{{ card.title }}</h3>
-              <p :id="`ray-path-summary-${index}`">{{ card.summary }}</p>
+              <span class="ray-path-copy">
+                <strong :id="`ray-path-title-${index}`">{{
+                  card.title
+                }}</strong>
+                <span :id="`ray-path-summary-${index}`">{{
+                  card.summary
+                }}</span>
+              </span>
               <svg
                 class="ray-path-arrow"
                 viewBox="0 0 24 24"
@@ -64,11 +52,11 @@
               >
                 <path d="M5 12h13m-5-5 5 5-5 5" />
               </svg>
-            </article>
-          </a>
-        </li>
-      </ul>
-    </section>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </header>
 
     <section class="ray-showcase" aria-labelledby="ray-showcase-title">
       <div>
@@ -87,13 +75,7 @@
           <a :href="docsLink('/reference/table-pro.html')">
             {{ label('TablePro 用法', 'TablePro reference') }}
           </a>
-          <a
-            :href="
-              docsLink(
-                '/reference/table-pro-examples.html#自适应高度与虚拟滚动',
-              )
-            "
-          >
+          <a :href="docsLink(tableExample)">
             {{ label('在线示例', 'Live example') }}
           </a>
         </div>
@@ -111,6 +93,27 @@
         "
       />
     </section>
+
+    <section class="ray-map" aria-labelledby="ray-map-title">
+      <h2 id="ray-map-title">{{ label('v6 工作区', 'v6 workspace') }}</h2>
+      <svg class="ray-orbit" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="65" />
+        <circle cx="100" cy="100" r="89" stroke-dasharray="3 6" />
+        <path d="M100 0v200M0 100h200M29 29l142 142m0-142L29 171" />
+        <circle cx="100" cy="100" r="7" fill="currentColor" />
+      </svg>
+      <ul role="list">
+        <li v-for="module in modules" :key="module.href">
+          <a :href="docsLink(module.href)">
+            <span>{{ module.title }}</span>
+            <code>{{ module.name }}</code>
+          </a>
+        </li>
+      </ul>
+      <a class="ray-map-migration" :href="docsLink('/migration.html')">
+        {{ label('v5 与 v6 的版本分界', 'Moving from v5 to v6') }}
+      </a>
+    </section>
   </main>
 </template>
 
@@ -123,6 +126,7 @@ const { localeIndex } = useData()
 const english = computed(() => localeIndex.value === 'en')
 const label = (zh: string, en: string) => (english.value ? en : zh)
 const docsLink = (path: string) => withBase((english.value ? '/en' : '') + path)
+const tableExample = '/reference/table-pro-examples.html#自适应高度与虚拟滚动'
 
 const modules = computed(() => [
   { title: 'Ray Admin', name: 'apps/admin', href: '/guide/layout.html' },
@@ -151,10 +155,10 @@ const cards = computed(() => [
   {
     title: label('组件与 Hooks', 'Components and hooks'),
     summary: label(
-      '查找表单、弹窗和常用组合式函数。',
+      '查阅表单、弹窗和组合式函数。',
       'Find forms, dialogs, and commonly used composables.',
     ),
-    href: '/reference/components.html',
+    href: '/reference/',
     icon: 'M3.5 3.5h7v7h-7z M13.5 3.5h7v7h-7z M3.5 13.5h7v7h-7z M13.5 13.5h7v7h-7z',
   },
   {

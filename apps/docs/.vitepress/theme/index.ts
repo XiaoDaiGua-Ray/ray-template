@@ -18,13 +18,48 @@ export default {
             const prefix = english ? '/en' : ''
             const path = page.value.relativePath.replace(/^en\//, '')
             const section = path.startsWith('guide/')
-              ? { zh: '开发指南', en: 'Development guide' }
+              ? {
+                  title: english ? 'Guide' : '开发指南',
+                  href: '/guide/start.html',
+                  page: 'guide/start.md',
+                }
               : path.startsWith('reference/')
-                ? { zh: '参考', en: 'Reference' }
-                : { zh: '版本迁移', en: 'Migration' }
+                ? {
+                    title: english ? 'Reference' : '参考',
+                    href: '/reference/',
+                    page: 'reference/index.md',
+                  }
+                : {
+                    title: english ? 'Migration' : '版本迁移',
+                    href: '/migration.html',
+                    page: 'migration.md',
+                  }
 
             return h('div', { class: 'ray-doc-meta' }, [
-              h('span', english ? section.en : section.zh),
+              h(
+                'nav',
+                { 'aria-label': english ? 'Documentation path' : '文档路径' },
+                h('ol', { class: 'ray-doc-trail', role: 'list' }, [
+                  h(
+                    'li',
+                    h(
+                      'a',
+                      { href: withBase(prefix + '/') },
+                      english ? 'Docs' : '文档',
+                    ),
+                  ),
+                  h(
+                    'li',
+                    path === section.page
+                      ? h('span', { 'aria-current': 'page' }, section.title)
+                      : h(
+                          'a',
+                          { href: withBase(prefix + section.href) },
+                          section.title,
+                        ),
+                  ),
+                ]),
+              ),
               path !== 'reference/source.md'
                 ? h(
                     'a',

@@ -17,20 +17,30 @@ export default defineComponent({
     const shortcutsTitle = useId()
     const { dependencies, devDependencies } = __APP_CFG__.pkg
     const stack = [
-      { name: 'Vue', version: dependencies.vue, detail: 'Composition API' },
-      { name: 'Vite', version: devDependencies.vite, detail: 'Rolldown' },
-      {
-        name: 'TypeScript',
-        version: devDependencies.typescript,
-        detail: 'TSX',
-      },
-      {
-        name: 'Pinia',
-        version: dependencies.pinia,
-        detail: text('stateManagement'),
-      },
+      { name: 'Vue', version: dependencies.vue },
+      { name: 'Vite', version: devDependencies.vite },
+      { name: 'TypeScript', version: devDependencies.typescript },
+      { name: 'Pinia', version: dependencies.pinia },
     ]
     const destinations = [
+      {
+        path: '/curd/projects',
+        icon: 'navigation/form',
+        title: 'projects',
+        description: 'projectsDescription',
+      },
+      {
+        path: '/tables/remote',
+        icon: 'navigation/table',
+        title: 'tables',
+        description: 'tablesDescription',
+      },
+      {
+        path: '/doc/doc-inside',
+        icon: 'navigation/document',
+        title: 'docs',
+        description: 'docsDescription',
+      },
       {
         path: '/template-hooks',
         icon: 'action/setting',
@@ -81,45 +91,44 @@ export default defineComponent({
           </span>
         </AppPageHeader>
         {shortcuts.value.length ? (
-          <section aria-labelledby={shortcutsTitle}>
+          <nav aria-labelledby={shortcutsTitle}>
             <h2 id={shortcutsTitle} class="r-dashboard__section-title">
               {text('explore')}
             </h2>
-            <nav class="r-dashboard-shortcuts" aria-labelledby={shortcutsTitle}>
+            <ul class="r-dashboard-shortcuts" role="list">
               {shortcuts.value.map((item) => (
-                <RouterLink
-                  key={item.path}
-                  to={item.path}
-                  class="r-dashboard-shortcut"
-                >
-                  <span class="r-dashboard-shortcut__icon" aria-hidden="true">
-                    <RIcon name={item.icon} size={20} />
-                  </span>
-                  <span class="r-dashboard-shortcut__copy">
-                    <strong>{text(item.title)}</strong>
-                    <small>{text(item.description)}</small>
-                  </span>
-                  <RIcon
-                    class="r-dashboard-shortcut__arrow"
-                    name="directional/right_arrow"
-                    size={14}
-                  />
-                </RouterLink>
+                <li key={item.path}>
+                  <RouterLink to={item.path} class="r-dashboard-shortcut">
+                    <span class="r-dashboard-shortcut__icon" aria-hidden="true">
+                      <RIcon name={item.icon} size={20} />
+                    </span>
+                    <span class="r-dashboard-shortcut__copy">
+                      <strong>{text(item.title)}</strong>
+                      <small>{text(item.description)}</small>
+                    </span>
+                    <RIcon
+                      class="r-dashboard-shortcut__arrow"
+                      name="directional/right_arrow"
+                      size={14}
+                      aria-hidden="true"
+                    />
+                  </RouterLink>
+                </li>
               ))}
-            </nav>
-          </section>
+            </ul>
+          </nav>
         ) : null}
-        <div class="r-dashboard-stack">
-          {stack.map((item) => (
-            <article key={item.name} class="r-dashboard-stack__item">
-              <span>{item.name}</span>
-              <strong>{item.version}</strong>
-              <small>
-                {item.name === 'Pinia' ? text('stateManagement') : item.detail}
-              </small>
-            </article>
-          ))}
-        </div>
+        <section>
+          <h2 class="r-dashboard__section-title">{text('stack')}</h2>
+          <dl class="r-dashboard-stack">
+            {stack.map((item) => (
+              <div key={item.name} class="r-dashboard-stack__item">
+                <dt>{item.name}</dt>
+                <dd>{item.version}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
         <div class="r-dashboard-info">
           <NCard title={text('project')}>
             <p class="r-dashboard-info__intro">{text('projectDescription')}</p>

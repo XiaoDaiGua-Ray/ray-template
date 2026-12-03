@@ -21,8 +21,16 @@ export default defineComponent({
             option.meta.noLocalTitle ?? option.breadcrumbLabel ?? option.name,
           )
     const shortcuts = computed(() => {
-      const leaves: { option: AppMenuOption; parent?: AppMenuOption }[] = []
-      const collect = (items: AppMenuOption[], parent?: AppMenuOption) => {
+      const leaves: {
+        option: AppMenuOption
+        parent?: AppMenuOption
+        group: string
+      }[] = []
+      const collect = (
+        items: AppMenuOption[],
+        parent?: AppMenuOption,
+        group?: string,
+      ) => {
         for (const option of items) {
           if (
             option.show === false ||
@@ -31,9 +39,11 @@ export default defineComponent({
           )
             continue
 
-          if (option.children?.length) collect(option.children, option)
+          const root = group ?? option.fullPath
+
+          if (option.children?.length) collect(option.children, option, root)
           else if (!option.meta.windowOpen && !option.fullPath.includes(':'))
-            leaves.push({ option, parent })
+            leaves.push({ option, parent, group: root })
         }
       }
 
@@ -48,11 +58,22 @@ export default defineComponent({
         return entry ? [entry] : []
       })
       const recentSet = new Set(recent.map(({ option }) => option.fullPath))
+      const groups = new Set(recent.map(({ group }) => group))
+      const firstInGroup: typeof leaves = []
+      const remaining: typeof leaves = []
 
-      return [
-        ...recent,
-        ...leaves.filter(({ option }) => !recentSet.has(option.fullPath)),
-      ]
+      for (const entry of leaves) {
+        if (recentSet.has(entry.option.fullPath)) continue
+
+        if (groups.has(entry.group)) {
+          remaining.push(entry)
+        } else {
+          groups.add(entry.group)
+          firstInGroup.push(entry)
+        }
+      }
+
+      return [...recent, ...firstInGroup, ...remaining]
         .slice(0, 6)
         .map((entry) => ({
           ...entry,
@@ -62,49 +83,53 @@ export default defineComponent({
 
     return () => (
       <section class="r-welcome">
-        <div class="r-welcome__intro">
+        <AppPageHeader
+          class="r-welcome__intro"
+          eyebrow={t('welcome.eyebrow')}
+          title={t('welcome.title')}
+          description={t('welcome.description')}
+        >
           <div class="r-welcome__mark" aria-hidden="true">
-            <RIcon name="navigation/window" size={36} />
+            <RIcon name="navigation/dashboard" size={28} />
           </div>
-          <AppPageHeader
-            eyebrow={t('welcome.eyebrow')}
-            title={t('welcome.title')}
-            description={t('welcome.description')}
-          />
-        </div>
+        </AppPageHeader>
         {shortcuts.value.length ? (
           <nav class="r-welcome__destinations" aria-labelledby={shortcutsTitle}>
             <h2 id={shortcutsTitle}>{t('welcome.shortcuts')}</h2>
             <ul class="r-welcome__grid" role="list">
-              {shortcuts.value.map(({ option, parent, recent }) => (
-                <li key={option.fullPath}>
-                  <RouterLink to={option.fullPath} class="r-welcome__link">
-                    <span class="r-welcome__icon" aria-hidden="true">
-                      <RIcon
-                        name={
-                          typeof option.meta.icon === 'string'
-                            ? option.meta.icon
-                            : 'navigation/window'
-                        }
-                        size={22}
-                      />
-                    </span>
-                    <span class="r-welcome__link-copy">
-                      <strong>{label(option)}</strong>
-                      <span>
-                        {recent
-                          ? t('welcome.recent')
-                          : parent
-                            ? label(parent)
-                            : t('welcome.openPage')}
+              {shortcuts.value.map(({ option, parent, recent }) => {
+                const icon = option.meta.icon ?? parent?.meta.icon
+                const context = recent
+                  ? t('welcome.recent')
+                  : parent && label(parent)
+
+                return (
+                  <li key={option.fullPath}>
+                    <RouterLink to={option.fullPath} class="r-welcome__link">
+                      <span class="r-welcome__icon" aria-hidden="true">
+                        <RIcon
+                          name={
+                            typeof icon === 'string'
+                              ? icon
+                              : 'navigation/window'
+                          }
+                          size={22}
+                        />
                       </span>
-                    </span>
-                    <span class="r-welcome__arrow" aria-hidden="true">
-                      →
-                    </span>
-                  </RouterLink>
-                </li>
-              ))}
+                      <span class="r-welcome__link-copy">
+                        <strong>{label(option)}</strong>
+                        {context ? <span>{context}</span> : null}
+                      </span>
+                      <RIcon
+                        class="r-welcome__arrow"
+                        name="directional/right_arrow"
+                        size={14}
+                        aria-hidden="true"
+                      />
+                    </RouterLink>
+                  </li>
+                )
+              })}
             </ul>
             <p class="r-welcome__hint">{t('welcome.navigationHint')}</p>
           </nav>

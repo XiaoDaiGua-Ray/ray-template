@@ -2,11 +2,10 @@
   "welcome": {
     "eyebrow": "Your workspace",
     "title": "Ready for your next task",
-    "description": "Choose a starting point below, or use the navigation menu to begin your next task.",
-    "shortcuts": "Choose a page",
+    "description": "Open a page available to your account, or browse the main menu.",
+    "shortcuts": "Page shortcuts",
     "recent": "Recently visited",
-    "openPage": "Open page",
-    "navigationHint": "Only available pages appear here, with your recent visits first.",
+    "navigationHint": "Recently visited pages appear first.",
     "noPagesTitle": "No starting points are available yet",
     "noPagesDescription": "There are no navigation entries to show. Ask an administrator to check the page configuration or your access."
   },

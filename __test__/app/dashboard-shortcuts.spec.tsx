@@ -31,12 +31,18 @@ const menu = (
 const setupDashboard = async () => {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['/dashboard', '/template-hooks', '/layout-demo', '/svg-icons'].map(
-      (path) => ({
-        path,
-        component: { render: () => null },
-      }),
-    ),
+    routes: [
+      '/dashboard',
+      '/curd/projects',
+      '/tables/remote',
+      '/doc/doc-inside',
+      '/template-hooks',
+      '/layout-demo',
+      '/svg-icons',
+    ].map((path) => ({
+      path,
+      component: { render: () => null },
+    })),
   })
 
   await router.push('/dashboard')
@@ -53,18 +59,24 @@ it('shows declared destinations below visible menu groups and navigates to the c
       menu('/layout-demo'),
       menu('/resources', [menu('/svg-icons')]),
     ]),
+    menu('/curd', [menu('/curd/projects')]),
+    menu('/tables', [menu('/tables/remote')]),
+    menu('/doc/doc-inside'),
   ]
   const { router, wrapper, links } = await setupDashboard()
 
   try {
     expect(links().map((link) => link.attributes('href'))).toEqual([
+      '/curd/projects',
+      '/tables/remote',
+      '/doc/doc-inside',
       '/template-hooks',
       '/layout-demo',
       '/svg-icons',
     ])
-    await links()[2].trigger('click')
+    await links()[0].trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/svg-icons')
+    expect(router.currentRoute.value.path).toBe('/curd/projects')
   } finally {
     wrapper.unmount()
   }

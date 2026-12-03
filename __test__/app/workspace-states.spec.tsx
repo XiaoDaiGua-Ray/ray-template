@@ -126,6 +126,32 @@ it('ranks current visible menu entries by recent visits without opening a page',
   }
 })
 
+it('offers a shortcut from each menu group before repeating a group', async () => {
+  menus.value = [
+    menu('/system', {
+      children: [
+        menu('/reports'),
+        menu('/maintenance', { children: [menu('/restricted')] }),
+      ],
+    }),
+    menu('/people', { children: [menu('/users')] }),
+  ]
+  const router = await createPageRouter()
+  const wrapper = mount(Welcome, { global: { plugins: [router] } })
+  const links = () =>
+    wrapper.findAll('.r-welcome__link').map((link) => link.attributes('href'))
+
+  try {
+    expect(links()).toEqual(['/reports', '/users', '/restricted'])
+
+    recentPaths.value = ['/restricted']
+    await nextTick()
+    expect(links()).toEqual(['/restricted', '/users', '/reports'])
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 it('shows an honest no-access state and updates its language', async () => {
   const router = await createPageRouter()
   const wrapper = mount(Welcome, { global: { plugins: [router] } })

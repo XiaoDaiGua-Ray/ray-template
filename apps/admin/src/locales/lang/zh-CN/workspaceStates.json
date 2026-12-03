@@ -2,11 +2,10 @@
   "welcome": {
     "eyebrow": "你的工作区",
     "title": "工作区已就绪",
-    "description": "选择一个入口，或从导航菜单打开页面，开始下一项工作。",
-    "shortcuts": "选择一个页面",
+    "description": "从当前账号可用的页面开始，也可以浏览主导航。",
+    "shortcuts": "快捷入口",
     "recent": "最近访问",
-    "openPage": "打开页面",
-    "navigationHint": "这里展示当前可用的入口，最近访问的页面会优先出现。",
+    "navigationHint": "最近访问的页面会排在前面。",
     "noPagesTitle": "暂时没有可用的入口",
     "noPagesDescription": "当前没有可显示的导航入口。请联系管理员确认页面配置或访问权限。"
   },

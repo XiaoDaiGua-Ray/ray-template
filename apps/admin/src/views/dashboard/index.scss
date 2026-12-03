@@ -2,13 +2,13 @@
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: clamp(16px, var(--layout-content-gutter, 20px), 24px);
   inline-size: 100%;
   max-inline-size: 1360px;
   margin-inline: auto;
   padding-block: 8px 20px;
 
-  &__header {
+  &__header.r-page-header {
     padding: 28px 32px;
     border: 1px solid var(--r-line);
     border-radius: var(--r-radius);
@@ -45,47 +45,51 @@
 .r-dashboard-stack {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 12px 20px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius);
+  background: var(--r-surface);
 
   &__item {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 20px 24px;
-    border: 1px solid var(--r-line);
-    border-radius: var(--r-radius);
-    background: var(--r-surface);
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
     min-inline-size: 0;
   }
-  span {
+  dt {
     color: var(--r-text-secondary);
-    font-size: 12px;
+    font-size: 13px;
   }
-  strong {
+  dd {
+    margin: 0;
     color: var(--r-text);
     font-family: var(--r-font-mono);
-    font-size: 21px;
+    font-size: 14px;
     font-weight: 600;
-    letter-spacing: -0.03em;
     overflow-wrap: anywhere;
-  }
-  small {
-    color: var(--r-text-muted);
-    font-size: 11px;
   }
 }
 
 .r-dashboard-shortcuts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .r-dashboard-shortcut {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 18px;
+  gap: 12px;
+  min-block-size: 72px;
+  block-size: 100%;
+  padding: 12px 16px;
   border: 1px solid var(--r-line);
   border-radius: var(--r-control-radius);
   color: var(--r-text);
@@ -95,7 +99,7 @@
     border-color 0.18s ease,
     background-color 0.18s ease;
 
-  &:hover {
+  &:is(:hover, :focus-visible) {
     border-color: var(--r-primary-text);
     background: var(--r-surface-muted);
   }
@@ -189,18 +193,17 @@
   }
 }
 
+@container (480px <= width < 760px) {
+  .r-dashboard-shortcuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @container (max-width: 600px) {
-  .r-dashboard__header {
+  .r-dashboard__header.r-page-header {
     padding: 20px;
   }
-  .r-dashboard-stack {
-    gap: 12px;
-  }
-  .r-dashboard-stack__item {
-    gap: 8px;
-    padding: 16px;
-  }
-  .r-dashboard__brand {
+  .r-dashboard__header .r-page-header__actions {
     display: none;
   }
 }
