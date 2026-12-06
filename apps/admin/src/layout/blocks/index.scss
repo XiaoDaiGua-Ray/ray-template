@@ -75,14 +75,9 @@
 }
 
 .r-layout-header-region:has(
-    > :is(.layout-header, .r-layout-top-navigation),
-    > .r-layout-row > *
-  ):not(
-    :has(
-      + .r-layout-tabs-region > *,
-      + .r-layout-full__body .r-layout-tabs-region > *
-    )
-  ) {
+  > :is(.layout-header, .r-layout-top-navigation),
+  > .r-layout-row > *
+) {
   border-block-end: 1px solid var(--r-line);
 }
 
