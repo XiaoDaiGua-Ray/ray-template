@@ -2,6 +2,7 @@ import './index.scss'
 import { useI18n } from '@/hooks/template/useI18n'
 import {
   generateLayoutSource,
+  isReservedLayoutFileId,
   layoutDefinitionsDirectory,
   layoutFileName,
   layoutWriteEndpoint,
@@ -171,7 +172,11 @@ export default defineComponent({
           {registered.value && writtenId.value !== design.id && (
             <p>{t('duplicate')}</p>
           )}
-          {!source.value && <p>{t('invalid')}</p>}
+          {!source.value && (
+            <p>
+              {t(isReservedLayoutFileId(design.id) ? 'reservedId' : 'invalid')}
+            </p>
+          )}
           <p role="status">{notice.value}</p>
         </div>
         {source.value && (

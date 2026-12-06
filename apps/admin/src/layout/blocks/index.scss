@@ -9,6 +9,13 @@
   display: contents;
 }
 
+.r-layout-host > .r-layout-host__settings-trigger {
+  position: absolute;
+  z-index: 5;
+  inset-inline-end: 1rem;
+  inset-block-end: 1rem;
+}
+
 .r-layout-switch-notice {
   position: fixed;
   z-index: 4;

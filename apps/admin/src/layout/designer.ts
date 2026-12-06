@@ -7,10 +7,15 @@ export const layoutWriteEndpoint = '/__ray-layout-lab/write'
 export { layoutBlocks }
 export type LayoutBlock = (typeof layoutBlocks)[number]
 
+export function isReservedLayoutFileId(id: string) {
+  return /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(id)
+}
+
 const idSchema = v.pipe(
   v.string(),
   v.maxLength(layoutIdMaxLength),
   v.regex(layoutIdPattern),
+  v.check((id) => !isReservedLayoutFileId(id)),
 )
 const layoutDesignSchema = v.pipe(
   v.strictObject({

@@ -79,6 +79,76 @@ it('lets a custom header replace the complete default header and top navigation'
   }
 })
 
+it('keeps settings accessible when the selected layout omits the toolbar', async () => {
+  const pinia = createPinia()
+
+  setActivePinia(pinia)
+  const layout = useLayout()
+
+  layout.registerLayout({
+    id: 'content-only',
+    label: 'Content only',
+    component: { render: () => h(LayoutFrame) },
+    sharedFrame: true,
+  })
+  const recoveryRouter = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/', component: { render: () => null } }],
+  })
+  const wrapper = mount(Layout, {
+    attachTo: document.body,
+    slots: { default: () => h('input', { value: 'Draft' }) },
+    global: {
+      plugins: [recoveryRouter, pinia],
+      mocks: { $t: (key: string) => key },
+      stubs: { SettingDrawer: true },
+    },
+  })
+
+  try {
+    await flushPromises()
+    const header = wrapper.get<HTMLButtonElement>('.layout-header__settings')
+    const drawer = wrapper.getComponent({ name: 'SettingDrawer' })
+    const input = wrapper.get('main input').element
+
+    expect(wrapper.find('.r-layout-host__settings-trigger').exists()).toBe(
+      false,
+    )
+    header.element.focus()
+    await header.trigger('click')
+    expect(drawer.props('show')).toBe(true)
+
+    layout.updateLayout('content-only')
+    await flushPromises()
+    const fallback = wrapper.get('.r-layout-host__settings-trigger')
+
+    expect(wrapper.get('main input').element).toBe(input)
+    expect(wrapper.findAll('.layout-header__settings')).toHaveLength(1)
+    drawer.vm.$emit('update:show', false)
+    await nextTick()
+    drawer.vm.$emit('afterLeave')
+    expect(document.activeElement).toBe(fallback.element)
+
+    await fallback.trigger('click')
+    expect(drawer.props('show')).toBe(true)
+    layout.updateLayout('top')
+    await flushPromises()
+    expect(wrapper.find('.r-layout-host__settings-trigger').exists()).toBe(
+      false,
+    )
+    expect(wrapper.get('main input').element).toBe(input)
+    drawer.vm.$emit('update:show', false)
+    await nextTick()
+    drawer.vm.$emit('afterLeave')
+    expect(document.activeElement).toBe(
+      wrapper.get('.layout-header__settings').element,
+    )
+  } finally {
+    wrapper.unmount()
+    disposePinia(pinia)
+  }
+})
+
 it('offers a restore button for custom content and also exits with Escape', async () => {
   const pinia = createPinia()
 

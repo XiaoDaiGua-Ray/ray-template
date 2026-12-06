@@ -16,6 +16,7 @@ export interface LayoutHost {
   draftRenderer: ShallowRef<Component | undefined>
   deferredFromId: Readonly<Ref<string | undefined>>
   openSettings: () => void
+  registerSettingsTrigger: () => () => void
   addOutlet: (outlet: HTMLElement) => void
   removeOutlet: (outlet: HTMLElement) => void
 }

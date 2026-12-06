@@ -4,6 +4,8 @@ import UnlockScreen from '@/app-components/app/AppLockScreen/components/UnlockSc
 import { useDevice, useI18n, useMaximize } from '@/hooks'
 import { useSettingGetters } from '@/store'
 import { LAYOUT_MODES } from '@ray-template/admin-shell'
+import { RIcon } from '@ray-template/ui/icon'
+import { NButton } from 'naive-ui'
 import { Suspense, Teleport } from 'vue'
 import type { Component } from 'vue'
 import SharedFrame from './blocks/SharedFrame'
@@ -26,11 +28,13 @@ export default defineComponent({
     const { activeLayout, layouts, updateLayout } = useLayout()
     const { getDrawerPlacement } = useSettingGetters()
     const { isTabletOrSmaller } = useDevice()
-    const { maximize } = useMaximize()
+    const { maximize, isLayoutContentMaximized } = useMaximize()
     const { t } = useI18n('layout')
+    const { t: preferenceText } = useI18n('preferences')
     const { getLockAppScreen } = useAppLockScreen()
     const locked = computed(() => apiMockEnabled && getLockAppScreen())
     const settingsShown = ref(false)
+    const settingsTriggers = ref(0)
     const root = useTemplateRef<HTMLElement>('root')
     const parking = useTemplateRef<HTMLElement>('parking')
     const sharedFrame = shallowRef<SharedFrameRenderer>()
@@ -80,8 +84,15 @@ export default defineComponent({
     const outlets = new Set<HTMLElement>()
     const target = shallowRef<HTMLElement>()
     const page = document.createElement('div')
-    const { presentation, deferred, reconcile, guardPending, markMounted } =
-      useDeferredLayout(requested, page)
+    const {
+      presentation,
+      preparing,
+      deferred,
+      reconcile,
+      guardPending,
+      markPrepared,
+      markMounted,
+    } = useDeferredLayout(requested, page)
     const renderedId = computed(() => presentation.value.id)
 
     page.className = 'r-layout-outlet'
@@ -125,9 +136,16 @@ export default defineComponent({
         }
     }
 
-    const rejectLayout = (id: string, error: unknown) => {
-      if (disposed || locked.value || renderedId.value !== id || compact.value)
+    const rejectLayout = (attempt: typeof requested.value, error: unknown) => {
+      if (
+        disposed ||
+        locked.value ||
+        compact.value ||
+        (presentation.value !== attempt && preparing.value !== attempt)
+      )
         return
+
+      const { id } = attempt
 
       console.error(`[useLayout] Layout "${id}" could not be rendered.`, error)
 
@@ -170,7 +188,7 @@ export default defineComponent({
 
         if (activeOutlets.length !== 1) {
           rejectLayout(
-            renderedId.value,
+            presentation.value,
             'A layout must mount exactly one LayoutOutlet.',
           )
 
@@ -222,6 +240,11 @@ export default defineComponent({
       slots,
       draftRenderer,
       openSettings,
+      registerSettingsTrigger: () => {
+        settingsTriggers.value++
+
+        return () => settingsTriggers.value--
+      },
       addOutlet: (element) => {
         outlets.add(element)
         checkOutlets()
@@ -270,6 +293,7 @@ export default defineComponent({
 
       const attempt = presentation.value
       const id = attempt.id
+      const preparation = preparing.value
 
       return (
         <div ref="root" class="r-layout-host" data-layout={id}>
@@ -288,17 +312,26 @@ export default defineComponent({
                 checkOutlets()
               }}
               onFailure={(error) => {
-                void nextTick(() => {
-                  if (attempt === presentation.value) rejectLayout(id, error)
-                })
+                void nextTick(() => rejectLayout(attempt, error))
               }}
             />
           </Suspense>
+          {preparation && (
+            <Suspense>
+              <LayoutPresentation
+                key={preparation.key}
+                renderer={preparation.renderer}
+                prepare
+                onReady={() => markPrepared(preparation)}
+                onFailure={(error) => {
+                  void nextTick(() => rejectLayout(preparation, error))
+                }}
+              />
+            </Suspense>
+          )}
           <SharedFrame
             onFailure={(error: unknown) => {
-              void nextTick(() => {
-                if (attempt === presentation.value) rejectLayout(id, error)
-              })
+              void nextTick(() => rejectLayout(attempt, error))
             }}
           />
           <div hidden ref="parking" />
@@ -312,6 +345,20 @@ export default defineComponent({
               {slots.default ? slots.default() : <ContentWrapper />}
             </Teleport>
           )}
+          {!slots.header &&
+            target.value &&
+            !settingsTriggers.value &&
+            !isLayoutContentMaximized.value && (
+              <NButton
+                class="r-layout-host__settings-trigger layout-header__settings"
+                onClick={openSettings}
+              >
+                {{
+                  icon: () => <RIcon name="action/setting" size={18} />,
+                  default: () => preferenceText('title'),
+                }}
+              </NButton>
+            )}
           {!slots.header && (
             <SettingDrawer
               v-model:show={settingsShown.value}

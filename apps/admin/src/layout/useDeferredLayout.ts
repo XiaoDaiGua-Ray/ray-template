@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import type { Component, ComputedRef } from 'vue'
+import { isAsyncLayout } from './renderers/LayoutPreparation'
 
 interface Presentation {
   id: string
@@ -31,14 +32,13 @@ export function useDeferredLayout(
   const presentation = shallowRef(requested.value)
   const same = (a: Presentation, b: Presentation) =>
     a.id === b.id && a.renderer === b.renderer
-  const preparing = shallowRef<symbol>()
+  const preparing = shallowRef<Presentation>()
   const deferred = computed(
     () =>
-      preparing.value !== requested.value.key &&
+      preparing.value !== requested.value &&
       !same(requested.value, presentation.value),
   )
   let mounted = presentation.value
-  let settled: symbol | undefined
   let disposed = false
   let observer: MutationObserver | undefined
 
@@ -79,6 +79,8 @@ export function useDeferredLayout(
 
     const next = requested.value
 
+    if (preparing.value !== next) preparing.value = void 0
+
     if (same(next, presentation.value)) return
 
     if (same(next, mounted)) {
@@ -102,29 +104,16 @@ export function useDeferredLayout(
 
       if (
         !page.closest('[data-shared-layout-frame]') &&
-        settled !== next.key &&
-        '__asyncLoader' in component &&
-        typeof component.__asyncLoader === 'function' &&
+        isAsyncLayout(component) &&
         !component.__asyncResolved
       ) {
-        if (preparing.value === next.key) return
-
-        preparing.value = next.key
-        const resume = () => {
-          if (disposed || requested.value !== next) return
-
-          settled = next.key
-          preparing.value = void 0
-          reconcile()
-        }
-
-        // 拒绝也交还 Vue 的原有错误边界处理。
-        void component.__asyncLoader().then(resume, resume)
+        preparing.value = next
 
         return
       }
     }
 
+    preparing.value = void 0
     presentation.value = next
   }
 
@@ -149,9 +138,16 @@ export function useDeferredLayout(
 
   return {
     presentation,
+    preparing,
     deferred,
     reconcile,
     guardPending,
+    markPrepared: (attempt: Presentation) => {
+      if (preparing.value !== attempt) return
+
+      preparing.value = void 0
+      reconcile()
+    },
     markMounted: () => {
       mounted = presentation.value
 

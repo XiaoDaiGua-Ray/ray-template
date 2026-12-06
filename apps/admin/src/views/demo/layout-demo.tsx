@@ -1,5 +1,5 @@
 import './hooks/index.scss'
-import { useI18n } from '@/hooks'
+import { useDevice, useI18n } from '@/hooks'
 import LayoutSettings from '@/layout/components/LayoutSettings'
 import { useLayout } from '@/layout/useLayout'
 import { useSettingGetters } from '@/store/hooks/useSettingStore'
@@ -15,27 +15,47 @@ export default defineComponent({
 
     const { getLayoutConfig } = useSettingGetters()
     const { updateLayout, activeLayoutId, layouts } = useLayout()
+    const { isTabletOrSmaller } = useDevice()
+    const embeddedExample =
+      window.self !== window.top && location.pathname.endsWith('/example.html')
+
+    const exampleAction = () => {
+      if (isTabletOrSmaller.value) {
+        return embeddedExample ? (
+          <NButton
+            tag="a"
+            {...{ href: location.href, target: '_blank', rel: 'noopener' }}
+          >
+            {t('designer.openExample')}
+          </NButton>
+        ) : null
+      }
+
+      return (
+        <NButton
+          disabled={
+            activeLayoutId.value === 'custom-top' ||
+            !layouts.value.some(
+              (item) => item.id === 'custom-top' && item.selectable !== false,
+            )
+          }
+          onClick={() => updateLayout('custom-top')}
+        >
+          {t('designer.tryExample')}
+        </NButton>
+      )
+    }
 
     return () => (
       <DemoPage
         title={t<string>('title')}
         eyebrow={showcaseT<string>('layoutEyebrow')}
+        description={
+          isTabletOrSmaller.value ? t('designer.desktopExample') : ''
+        }
       >
         {{
-          actions: () => (
-            <NButton
-              disabled={
-                activeLayoutId.value === 'custom-top' ||
-                !layouts.value.some(
-                  (item) =>
-                    item.id === 'custom-top' && item.selectable !== false,
-                )
-              }
-              onClick={() => updateLayout('custom-top')}
-            >
-              {t('designer.tryExample')}
-            </NButton>
-          ),
+          actions: exampleAction,
           default: () => (
             <>
               <LayoutDesigner />

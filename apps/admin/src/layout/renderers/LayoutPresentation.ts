@@ -1,4 +1,5 @@
 import type { Component, ComponentPublicInstance, PropType } from 'vue'
+import LayoutPreparation, { isAsyncLayout } from './LayoutPreparation'
 
 // Vue 跳过已卸载分支的错误钩子，迟到的加载错误由仍在挂载的宿主识别。
 const abandoned = new WeakSet<ComponentPublicInstance>()
@@ -18,6 +19,7 @@ export default defineComponent({
       type: [Object, Function] as PropType<Component>,
       required: true,
     },
+    prepare: Boolean,
     onReady: { type: Function as PropType<() => void>, required: true },
     onFailure: {
       type: Function as PropType<(error: unknown) => void>,
@@ -41,6 +43,16 @@ export default defineComponent({
       return false
     })
 
+    const ready = () => {
+      mounted = true
+      props.onReady()
+    }
+
+    const renderer = props.renderer
+
+    if (props.prepare && isAsyncLayout(renderer))
+      return () => h(LayoutPreparation, { renderer, onReady: ready })
+
     return () =>
       h(props.renderer, {
         onVnodeMounted: () => {
@@ -51,8 +63,7 @@ export default defineComponent({
           )
             return
 
-          mounted = true
-          props.onReady()
+          ready()
         },
       })
   },

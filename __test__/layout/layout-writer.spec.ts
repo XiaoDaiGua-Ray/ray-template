@@ -16,6 +16,7 @@ import type { ViteDevServer } from 'vite'
 import {
   generateLayoutSource,
   layoutDefinitionsDirectory,
+  layoutFileName,
   layoutWriteEndpoint,
   parseLayoutDesign,
 } from '../../apps/admin/src/layout/designer'
@@ -55,6 +56,25 @@ it('validates file identifiers, labels, block names and uniqueness before genera
     { bottomRows: [['invalid']] },
   ])
     expect(() => parseLayoutDesign({ ...design, ...invalid })).toThrow()
+})
+
+it('rejects Windows device names in layout output paths', () => {
+  for (const id of [
+    'con',
+    'prn',
+    'aux',
+    'nul',
+    'com1',
+    'com9',
+    'lpt1',
+    'lpt9',
+  ]) {
+    expect(() => generateLayoutSource({ ...design, id })).toThrow()
+    expect(() => layoutFileName(id)).toThrow()
+  }
+
+  expect(layoutFileName('con-workspace')).toBe('con-workspace.layout.tsx')
+  expect(layoutFileName('com10')).toBe('com10.layout.tsx')
 })
 
 type Middleware = (
@@ -161,6 +181,9 @@ it('publishes one complete source file, rejects collisions and restricts local w
     expect((await post(void 0, {}, '192.0.2.10')).status).toBe(403)
     expect((await post('x'.repeat(8193))).status).toBe(413)
     expect((await post(JSON.stringify({ ...design, id: 'a/b' }))).status).toBe(
+      400,
+    )
+    expect((await post(JSON.stringify({ ...design, id: 'con' }))).status).toBe(
       400,
     )
     expect(await readdir(directory)).toEqual([])

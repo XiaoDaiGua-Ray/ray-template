@@ -31,6 +31,13 @@ export default defineComponent({
       document.getElementsByTagName('html')[0],
     )
     const host = inject(layoutHostKey, null)
+    let unregisterSettingsTrigger: (() => void) | undefined
+
+    onMounted(() => {
+      unregisterSettingsTrigger = host?.registerSettingsTrigger()
+    })
+    onBeforeUnmount(() => unregisterSettingsTrigger?.())
+
     const accountMenuShown = ref(false)
     const { getSigningCallback } = useSigningGetters()
     // 是否展示全局搜索

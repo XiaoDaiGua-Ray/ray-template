@@ -137,6 +137,52 @@ it('uses the declared shared frame on a generated layout’s first visit with an
   }
 })
 
+it('restores the previous freeform layout at the async component timeout', async () => {
+  const { wrapper, layout, embedded, dispose } = await workspace('wrapped')
+  const report = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const loader = Promise.withResolvers<Component>()
+
+  try {
+    embedded.value = false
+    await nextTick()
+    const page = wrapper.get('main p').element
+
+    vi.useFakeTimers()
+    layout.registerLayout({
+      id: 'slow-shell',
+      label: 'Slow shell',
+      component: defineAsyncComponent({
+        loader: () => loader.promise,
+        suspensible: false,
+        delay: 0,
+        timeout: 60,
+      }),
+    })
+    layout.updateLayout('slow-shell')
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(59)
+    expect(layout.selectedLayoutId.value).toBe('slow-shell')
+    expect(wrapper.attributes('data-layout')).toBe('wrapped')
+    expect(wrapper.get('main p').element).toBe(page)
+
+    await vi.advanceTimersByTimeAsync(1)
+    expect(report).toHaveBeenCalledWith(
+      expect.stringContaining('"slow-shell"'),
+      expect.objectContaining({ message: expect.stringContaining('60ms') }),
+    )
+    expect(layout.selectedLayoutId.value).toBe('wrapped')
+    expect(wrapper.get('main p').element).toBe(page)
+
+    loader.resolve({ render: () => h(LayoutFrame, { class: 'late-shell' }) })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(wrapper.find('.late-shell').exists()).toBe(false)
+  } finally {
+    dispose()
+    vi.useRealTimers()
+    report.mockRestore()
+  }
+})
+
 it.each([
   ['side', true],
   ['side', false],

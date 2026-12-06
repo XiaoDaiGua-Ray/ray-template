@@ -5,7 +5,12 @@
       :class="{ 'r-template--dark': dark }"
       :lang="locale"
     >
-      <AdminShell :layout="layout" :groupedSidebar="true" showTabs showFooter>
+      <AdminShell
+        :layout="layout"
+        :groupedSidebar="sidebarMenu.length > 0"
+        showTabs
+        showFooter
+      >
         <template #header>
           <div class="shell-bar">
             <strong>Ray Admin</strong>
@@ -17,7 +22,7 @@
             v-if="['top', 'mixed', 'split'].includes(layout.mode)"
             :items="menu"
             :active="active"
-            :grouped="layout.mode !== 'top'"
+            :grouped="grouped"
             :label="copy.navigation"
             :select="(item) => navigate(item.fullPath)"
           />
@@ -30,7 +35,7 @@
               @keydown="keyboard.onKeydown"
             >
               <NMenu
-                :options="menu"
+                :options="sidebarMenu"
                 :value="active"
                 :nodeProps="keyboard.nodeProps"
                 :dropdownProps="keyboard.dropdownProps"
@@ -74,6 +79,7 @@ import {
   useMenuKeyboard,
 } from '@ray-template/admin-shell'
 import type { LayoutConfig } from '@ray-template/admin-shell'
+import { findMenuRoot } from '@ray-template/routing/navigation'
 import { NButton, NLayoutSider, NMenu } from 'naive-ui'
 import { computed, onMounted, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -88,6 +94,8 @@ const copy = computed(() =>
     ? {
         dashboard: 'Dashboard',
         reports: 'Reports',
+        overview: 'Overview',
+        trends: 'Trends',
         navigation: 'Navigation',
         light: 'Light theme',
         dark: 'Dark theme',
@@ -110,6 +118,8 @@ const copy = computed(() =>
     : {
         dashboard: '工作台',
         reports: '报表',
+        overview: '概览',
+        trends: '趋势',
         navigation: '导航',
         light: '浅色主题',
         dark: '深色主题',
@@ -146,9 +156,19 @@ const updateLayout = (patch: Partial<LayoutConfig>) => {
   layout.value = { ...layout.value, ...patch }
 }
 const dark = ref(false)
+const menuItem = (path: string, label: string) => ({
+  key: path,
+  label,
+  path,
+  fullPath: path,
+  name: path,
+  meta: {},
+  children: void 0,
+})
 const pages = computed(() => [
-  { path: '/', label: copy.value.dashboard },
-  { path: '/reports', label: copy.value.reports },
+  menuItem('/', copy.value.dashboard),
+  menuItem('/reports/overview', copy.value.overview),
+  menuItem('/reports/trends', copy.value.trends),
 ])
 const router = createRouter({
   history: createMemoryHistory(),
@@ -161,15 +181,20 @@ const active = computed(() => router.currentRoute.value.path)
 const title = computed(
   () => pages.value.find(({ path }) => path === active.value)?.label,
 )
-const menu = computed(() =>
-  pages.value.map(({ path, label }) => ({
-    key: path,
-    label,
-    path,
-    fullPath: path,
-    name: path,
-    meta: {},
-  })),
+const menu = computed(() => [
+  pages.value[0],
+  {
+    ...menuItem('/reports', copy.value.reports),
+    children: pages.value.slice(1),
+  },
+])
+const grouped = computed(
+  () => layout.value.mode === 'mixed' || layout.value.mode === 'split',
+)
+const sidebarMenu = computed(() =>
+  grouped.value
+    ? (findMenuRoot(menu.value, active.value)?.children ?? [])
+    : menu.value,
 )
 const navigate = (path: string) => {
   void router.push(path)

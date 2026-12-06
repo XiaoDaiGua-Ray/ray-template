@@ -9,7 +9,7 @@ Open the layout playground or the **Layout** tab in the top bar's Preferences dr
 
 ## Live layout playground {#在线布局实验}
 
-Try a different navigation position, pin the header, or change content width. The preview uses Ray Admin's layout and settings components with its own menus and state.
+Try a different navigation position, pin the header, or change content width. In Mixed or Split mode, select **Reports** in the top navigation to show **Overview** and **Trends** in the sidebar. The preview uses Ray Admin's layout and settings components with its own menus and state.
 
 <iframe :src="withBase('/en/playground/shell.html')" title="Ray Admin interactive layout preview" loading="lazy" style="width: 100%; height: 650px; border: 1px solid var(--vp-c-divider); border-radius: 12px;" />
 
@@ -23,7 +23,7 @@ Press Tab to focus menu items and Enter or Space to expand a group or open a pag
 
 The designer starts with a fixed area for the current page. Click a block to add it or drag it into position. Place **Page path**, **Global toolbar**, **Page tabs**, or **Horizontal menu** above or below the page. Combine blocks in a row, reorder them, or move the whole row. Place **Side menu** on either side and add **Copyright footer** as needed. Selecting a block exposes the same placement and ordering controls for keyboard and touch.
 
-At desktop widths, try the draft to see its actual components around the current page. You can continue editing while trying it and return to your saved layout when done. If the embedded example is too narrow, choose **Run this example in a new tab** to try a desktop layout. The built-in **Two-row top** puts the page tabs beside the global toolbar in the first row and the horizontal menu in the second.
+At desktop widths, try the draft to see its actual components around the current page. You can continue editing while trying it and return to your saved layout when done. If the embedded example is too narrow, choose **Open example in a new tab** to try a desktop layout. The built-in **Two-row top** puts the page tabs beside the global toolbar in the first row and the horizontal menu in the second. Layouts without a global toolbar provide a Preferences button in the lower-right corner of the workspace.
 
 Enter a unique layout ID and display name. In a top-level page on a loopback Vite development server, **Generate into project** creates `apps/admin/src/layout/definitions/<id>.layout.tsx`. Existing files are protected. Production pages, remote previews and embedded previews offer **Download layout source**. Place the downloaded file in the same directory. The next build includes the new layout in your deployment. Discovery imports layout modules as executable project code. Review third-party TSX before placing it in this directory.
 

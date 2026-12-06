@@ -40,6 +40,9 @@ it('posts the edited visual design on the local development server and blocks du
 
     await id.setValue('side')
     expect(button.attributes('disabled')).toBeDefined()
+    await id.setValue('con')
+    expect(wrapper.text()).toContain('reservedId')
+    expect(button.attributes('disabled')).toBeDefined()
     await id.setValue('lab-demo')
     const palette = (name: string) => wrapper.get(`[data-palette="${name}"]`)
     const tile = (name: string) => wrapper.get(`[data-tile="${name}"]`)
