@@ -1,7 +1,7 @@
 {
   "name": "ray-template",
   "private": true,
-  "version": "6.0.3",
+  "version": "6.0.4",
   "type": "module",
   "engines": {
     "node": "^26.13.0",
