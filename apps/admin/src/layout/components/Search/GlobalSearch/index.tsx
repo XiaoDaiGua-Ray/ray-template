@@ -183,9 +183,11 @@ export default defineComponent({
     }
 
     useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-      if (event.isComposing || modelShow.value) return
+      if (event.defaultPrevented || event.isComposing || modelShow.value) return
 
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        if (document.querySelector('[aria-modal="true"]')) return
+
         event.preventDefault()
         resetSearch()
         modelShow.value = true

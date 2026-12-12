@@ -38,7 +38,7 @@
   "credentialNotice": "Setting a password signs this account out on all devices.",
   "credentialSaved": "Password set.",
   "demoPasswordNotice": "This is a local demo. Use a password you do not use elsewhere.",
-  "userCreated": "User created. Set a password to enable sign-in.",
+  "userCreated": "User created. Set a password now or use More actions in the user row later. Sign-in requires a password.",
   "forbidden": "You do not have permission to change this credential.",
   "selfProtected": "Use My profile to change your own password.",
   "notFound": "This account no longer exists.",
@@ -47,5 +47,7 @@
   "signOut": "Sign out",
   "signOutPrompt": "End your session on this device?",
   "signOutFailed": "Could not end the session. Try again when the server is available.",
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "createdDisabled": "User created. Sign-in requires an enabled account and a password.",
+  "createdNoCredential": "User created. Ask an authorized administrator to set the sign-in password."
 }

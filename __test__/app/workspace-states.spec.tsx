@@ -10,6 +10,8 @@ import Welcome from '../../apps/admin/src/views/welcome'
 
 const menus = ref<AppMenuOption[]>([])
 const recentPaths = ref<string[]>([])
+const favoritePaths = ref<string[]>([])
+const toggleFavorite = vi.fn()
 const locale = ref('en-US')
 const messages: Record<
   string,
@@ -31,7 +33,13 @@ const messages: Record<
 
 vi.mock('@/store', () => ({
   useMenuGetters: () => ({ getMenuOptions: menus }),
-  useNavigationHistoryGetters: () => ({ recentPaths }),
+  useNavigationHistoryGetters: () => ({
+    recentPaths,
+    favoritePaths,
+    storageUnavailable: ref(false),
+  }),
+  useNavigationHistoryActions: () => ({ toggleFavorite }),
+  useSigningGetters: () => ({ getSigningCallback: ref({}) }),
   piniaSigningStore: () => ({ signingCallback: { role: 'viewer' } }),
 }))
 
@@ -89,6 +97,7 @@ const createPageRouter = async (path = '/welcome') => {
 beforeEach(() => {
   menus.value = []
   recentPaths.value = []
+  favoritePaths.value = []
   locale.value = 'en-US'
 })
 
@@ -147,6 +156,45 @@ it('offers a shortcut from each menu group before repeating a group', async () =
     recentPaths.value = ['/restricted']
     await nextTick()
     expect(links()).toEqual(['/restricted', '/users', '/reports'])
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+it('keeps only accessible favorites, deduplicates recent pages and expands beyond the first six links', async () => {
+  menus.value = [
+    menu('/reports'),
+    menu('/users'),
+    menu('/restricted', { show: false }),
+  ]
+  const router = await createPageRouter()
+
+  for (let index = 0; index < 5; index++) {
+    const path = `/example-${index}`
+
+    router.addRoute({ path, component: { render: () => null } })
+    menus.value.push(menu(path))
+  }
+
+  favoritePaths.value = ['/restricted', '/removed', '/reports']
+  recentPaths.value = ['/users', '/reports']
+  const wrapper = mount(Welcome, { global: { plugins: [router] } })
+
+  try {
+    const paths = () =>
+      wrapper.findAll('.r-welcome__link').map((link) => link.attributes('href'))
+
+    expect(paths()).toHaveLength(6)
+    expect(paths().slice(0, 2)).toEqual(['/reports', '/users'])
+    await wrapper.get('.r-welcome__pin[aria-pressed="true"]').trigger('click')
+    expect(toggleFavorite).toHaveBeenCalledWith('/reports')
+    expect(router.currentRoute.value.path).toBe('/welcome')
+    await wrapper.get('[aria-expanded="false"]').trigger('click')
+    expect(paths()).toHaveLength(7)
+    expect(paths()).not.toContain('/restricted')
+    menus.value.shift()
+    await nextTick()
+    expect(paths()).not.toContain('/reports')
   } finally {
     wrapper.unmount()
   }

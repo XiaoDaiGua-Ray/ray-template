@@ -7,7 +7,8 @@ import { useThemeVars } from 'naive-ui'
 export default defineComponent({
   name: 'AppStyleProvider',
   setup() {
-    const { getAppTheme, getPrimaryColorOverride } = useSettingGetters()
+    const { getAppTheme, getPrimaryColorOverride, getThemeStyle } =
+      useSettingGetters()
     const { height, width } = useWindowSize()
     const vars = useThemeVars()
     const html = document.documentElement
@@ -15,6 +16,7 @@ export default defineComponent({
       GLOBAL_CLASS_NAMES
 
     watchEffect(() => {
+      html.dataset.rStyle = getThemeStyle.value
       html.classList.toggle(darkClassName, getAppTheme.value)
       html.classList.toggle(lightClassName, !getAppTheme.value)
 

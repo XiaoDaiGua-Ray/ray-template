@@ -1,9 +1,16 @@
 import './index.scss'
 import AppPageHeader from '@/app-components/app/AppPageHeader'
 import { useI18n } from '@/hooks'
-import { useMenuGetters, useNavigationHistoryGetters } from '@/store'
+import { ACCOUNT_PROFILE_NAME, ACCOUNT_PROFILE_PATH } from '@/router/constant'
+import {
+  useMenuGetters,
+  useNavigationHistoryActions,
+  useNavigationHistoryGetters,
+  useSigningGetters,
+} from '@/store'
 import type { AppMenuOption } from '@/types'
 import { RIcon } from '@ray-template/ui/icon'
+import { NButton } from 'naive-ui'
 import { RouterLink } from 'vue-router'
 
 export default defineComponent({
@@ -12,7 +19,12 @@ export default defineComponent({
     const { t } = useI18n('workspaceStates')
     const { t: translate } = useI18n()
     const { getMenuOptions } = useMenuGetters()
-    const { recentPaths } = useNavigationHistoryGetters()
+    const { recentPaths, favoritePaths, storageUnavailable } =
+      useNavigationHistoryGetters()
+    const { getSigningCallback } = useSigningGetters()
+    const { toggleFavorite } = useNavigationHistoryActions()
+    const expanded = ref(false)
+    const router = useRouter()
     const shortcutsTitle = useId()
     const label = (option: AppMenuOption) =>
       option.meta.i18nKey
@@ -52,18 +64,25 @@ export default defineComponent({
         leaves.map((entry) => [entry.option.fullPath, entry]),
       )
       // 历史记录只用于排序；可见入口始终来自当前账号、当前路由源的菜单树。
-      const recent = recentPaths.value.flatMap((path) => {
-        const entry = byPath.get(path)
+      const favoriteSet = new Set(favoritePaths.value)
+      const recentSet = new Set(recentPaths.value)
+      const preferred = [...new Set([...favoriteSet, ...recentSet])].flatMap(
+        (path) => {
+          const entry = byPath.get(path)
 
-        return entry ? [entry] : []
-      })
-      const recentSet = new Set(recent.map(({ option }) => option.fullPath))
-      const groups = new Set(recent.map(({ group }) => group))
+          return entry ? [entry] : []
+        },
+      )
+      const groups = new Set(preferred.map(({ group }) => group))
       const firstInGroup: typeof leaves = []
       const remaining: typeof leaves = []
 
       for (const entry of leaves) {
-        if (recentSet.has(entry.option.fullPath)) continue
+        if (
+          favoriteSet.has(entry.option.fullPath) ||
+          recentSet.has(entry.option.fullPath)
+        )
+          continue
 
         if (groups.has(entry.group)) {
           remaining.push(entry)
@@ -73,35 +92,74 @@ export default defineComponent({
         }
       }
 
-      return [...recent, ...firstInGroup, ...remaining]
-        .slice(0, 6)
-        .map((entry) => ({
-          ...entry,
-          recent: recentSet.has(entry.option.fullPath),
-        }))
+      return [...preferred, ...firstInGroup, ...remaining].map((entry) => ({
+        ...entry,
+        favorite: favoriteSet.has(entry.option.fullPath),
+        recent: recentSet.has(entry.option.fullPath),
+      }))
     })
+
+    const visible = computed(() =>
+      expanded.value ? shortcuts.value : shortcuts.value.slice(0, 6),
+    )
 
     return () => (
       <section class="r-welcome">
         <AppPageHeader
           class="r-welcome__intro"
           eyebrow={t('welcome.eyebrow')}
-          title={t('welcome.title')}
-          description={t('welcome.description')}
+          title={
+            getSigningCallback.value.name
+              ? t('welcome.greeting', { name: getSigningCallback.value.name })
+              : t('welcome.title')
+          }
+          description={
+            shortcuts.value.length ? t('welcome.navigationHint') : ''
+          }
         >
-          <div class="r-welcome__mark" aria-hidden="true">
-            <RIcon name="navigation/dashboard" size={28} />
-          </div>
+          {router.hasRoute(ACCOUNT_PROFILE_NAME) && (
+            <RouterLink class="r-welcome__profile" to={ACCOUNT_PROFILE_PATH}>
+              <RIcon name="users/user-circle" size={18} aria-hidden="true" />
+              {translate('account.profile')}
+              <RIcon
+                name="directional/right_arrow"
+                size={14}
+                aria-hidden="true"
+              />
+            </RouterLink>
+          )}
         </AppPageHeader>
         {shortcuts.value.length ? (
           <nav class="r-welcome__destinations" aria-labelledby={shortcutsTitle}>
-            <h2 id={shortcutsTitle}>{t('welcome.shortcuts')}</h2>
+            <div class="r-welcome__toolbar">
+              <h2 id={shortcutsTitle}>{t('welcome.shortcuts')}</h2>
+              {shortcuts.value.length > 6 && (
+                <NButton
+                  quaternary
+                  size="small"
+                  aria-expanded={expanded.value}
+                  onClick={() => (expanded.value = !expanded.value)}
+                >
+                  {expanded.value
+                    ? t('welcome.collapse')
+                    : t('welcome.all', { count: shortcuts.value.length })}
+                  <RIcon
+                    name="directional/expanded"
+                    size={14}
+                    aria-hidden="true"
+                  />
+                </NButton>
+              )}
+            </div>
             <ul class="r-welcome__grid" role="list">
-              {shortcuts.value.map(({ option, parent, recent }) => {
+              {visible.value.map(({ option, parent, recent, favorite }) => {
                 const icon = option.meta.icon ?? parent?.meta.icon
-                const context = recent
-                  ? t('welcome.recent')
-                  : parent && label(parent)
+                const context = favorite
+                  ? translate('navigationSearch.favorites')
+                  : recent
+                    ? t('welcome.recent')
+                    : parent && label(parent)
+                const title = label(option)
 
                 return (
                   <li key={option.fullPath}>
@@ -117,21 +175,37 @@ export default defineComponent({
                         />
                       </span>
                       <span class="r-welcome__link-copy">
-                        <strong>{label(option)}</strong>
+                        <strong>{title}</strong>
                         {context ? <span>{context}</span> : null}
                       </span>
+                    </RouterLink>
+                    <NButton
+                      quaternary
+                      class="r-welcome__pin"
+                      aria-pressed={favorite}
+                      aria-label={translate(
+                        favorite
+                          ? 'navigationSearch.removeFavorite'
+                          : 'navigationSearch.addFavorite',
+                        { title },
+                      )}
+                      onClick={() => toggleFavorite(option.fullPath)}
+                    >
                       <RIcon
-                        class="r-welcome__arrow"
-                        name="directional/right_arrow"
-                        size={14}
+                        name={favorite ? 'action/star-filled' : 'action/star'}
+                        size={18}
                         aria-hidden="true"
                       />
-                    </RouterLink>
+                    </NButton>
                   </li>
                 )
               })}
             </ul>
-            <p class="r-welcome__hint">{t('welcome.navigationHint')}</p>
+            {storageUnavailable.value && (
+              <p role="status">
+                {translate('navigationSearch.storageUnavailable')}
+              </p>
+            )}
           </nav>
         ) : (
           <div class="r-welcome__empty">

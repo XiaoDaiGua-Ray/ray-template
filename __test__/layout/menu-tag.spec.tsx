@@ -585,3 +585,59 @@ it('returns focus to tab actions after keyboard closing the final page', async (
     wrapper.get('button[aria-label="menuTag.actions"]').element,
   )
 })
+
+it('skips the empty tab strip on the welcome page and restores it for an open page', async () => {
+  await router.push('/welcome')
+  const tags = state.tags.value
+
+  state.tags.value = []
+  await nextTick()
+  expect(wrapper.find('.menu-tag').exists()).toBe(false)
+  state.tags.value = tags
+  await nextTick()
+  expect(wrapper.findAll('.menu-tag__item')).toHaveLength(tags.length)
+})
+
+it('reveals the full active tag when the viewport narrows without taking over manual scrolling', async () => {
+  await router.push('/welcome')
+  const tags = state.tags.value
+
+  state.tags.value = []
+  await nextTick()
+  let resize: (() => void) | undefined
+
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(readonly callback: ResizeObserverCallback) {}
+      observe(target: Element) {
+        if (target.matches('.menu-tag__scroll .n-scrollbar-container')) {
+          resize = () =>
+            this.callback(
+              [
+                {
+                  target,
+                  contentRect: target.getBoundingClientRect(),
+                } as ResizeObserverEntry,
+              ],
+              this,
+            )
+        }
+      }
+      disconnect() {}
+      unobserve() {}
+    },
+  )
+  state.tags.value = tags
+  state.active.value = tags[2]
+  await flushPromises()
+  const { scroller } = mockTagRects(170)
+
+  expect(resize).toBeTypeOf('function')
+  resize?.()
+  expect(scroller.scrollLeft).toBe(124)
+  scroller.scrollLeft = 50
+  scroller.dispatchEvent(new Event('scroll'))
+  await nextTick()
+  expect(scroller.scrollLeft).toBe(50)
+})

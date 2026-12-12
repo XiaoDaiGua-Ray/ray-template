@@ -1,6 +1,9 @@
 import { createUser, updateUser } from '@/api/admin'
+import { AdminApiError } from '@/api/admin/client'
+import { userInputSchema } from '@/api/admin/contracts'
 import type { AdminUser, UserInput, UserOptions } from '@/api/admin/contracts'
 import { useAccess, useI18n } from '@/hooks'
+import { useSigningGetters } from '@/store'
 import { RForm, useForm } from '@ray-template/ui/form'
 import {
   NAlert,
@@ -14,6 +17,7 @@ import {
   NSelect,
 } from 'naive-ui'
 import type { FormRules, InputInst } from 'naive-ui'
+import { is } from 'valibot'
 import type { PropType } from 'vue'
 import { useUserErrorMessage } from './error-message'
 
@@ -57,19 +61,19 @@ export default defineComponent({
       useForm<UserInput>(initial)
     const saving = ref(false)
     const error = ref('')
-    const discardRequested = ref(false)
+    const duplicate = ref<'username' | 'email'>()
+    const { getSigningCallback } = useSigningGetters()
+    const discard = shallowRef<(accept: boolean) => void>()
     const firstInput = shallowRef<InputInst>()
     const formElement = shallowRef<HTMLElement>()
     const id = useId()
-    const self = props.user?.id === props.currentUserId
+    const formId = `${id}-form`
+    const self = !!props.user && props.user.id === props.currentUserId
     const rules = computed<FormRules>(() => ({
       username: [
         { required: true, message: t('required'), trigger: 'blur' },
         {
-          validator: (_, value: string) =>
-            value.trim().length >= 2 &&
-            value.trim().length <= 32 &&
-            /^\S+$/u.test(value.trim()),
+          validator: (_, value) => is(userInputSchema.entries.username, value),
           message: t('usernameHint'),
           trigger: 'blur',
         },
@@ -82,8 +86,17 @@ export default defineComponent({
       },
       email: [
         { required: true, message: t('required'), trigger: 'blur' },
-        { type: 'email', message: t('emailInvalid'), trigger: 'blur' },
+        {
+          validator: (_, value) => is(userInputSchema.entries.email, value),
+          message: t('emailInvalid'),
+          trigger: 'blur',
+        },
       ],
+      phone: {
+        validator: (_, value) => is(userInputSchema.entries.phone, value),
+        message: t('phoneInvalid'),
+        trigger: 'blur',
+      },
       departmentId: {
         required: true,
         message: t('required'),
@@ -91,44 +104,70 @@ export default defineComponent({
       },
       role: { required: true, message: t('required'), trigger: 'change' },
     }))
-    const close = () => {
-      if (saving.value) return
+    const dirty = computed(
+      () => JSON.stringify(model.value) !== JSON.stringify(initial),
+    )
+    const confirmExit = () => {
+      if (saving.value || discard.value) return false
 
-      if (JSON.stringify(model.value) !== JSON.stringify(initial))
-        discardRequested.value = true
-      else emit('close')
+      if (!dirty.value) return true
+
+      return new Promise<boolean>((resolve) => {
+        discard.value = resolve
+      })
+    }
+    const resolveDiscard = (accept: boolean) => {
+      discard.value?.(accept)
+      discard.value = void 0
+    }
+    const close = async () => {
+      if (await confirmExit()) emit('close')
+    }
+    const canLeave = () => !getSigningCallback.value.id || confirmExit()
+
+    const preventUnload = (event: BeforeUnloadEvent) => event.preventDefault()
+
+    watch(
+      () => dirty.value || saving.value,
+      (protect, _, onCleanup) => {
+        if (!protect) return
+
+        window.addEventListener('beforeunload', preventUnload)
+        onCleanup(() =>
+          window.removeEventListener('beforeunload', preventUnload),
+        )
+      },
+      { flush: 'sync' },
+    )
+    onBeforeRouteLeave(canLeave)
+    onBeforeRouteUpdate(canLeave)
+    onScopeDispose(() => resolveDiscard(false))
+
+    const focusField = (field: string) => {
+      const control = ['username', 'name', 'email', 'phone'].includes(field)
+        ? formElement.value?.querySelector<HTMLElement>(
+            `input[name="${field}"]`,
+          )
+        : formElement.value?.querySelector<HTMLElement>(
+            '.n-base-selection [tabindex="0"], .n-base-selection input',
+          )
+
+      if (control) control.focus()
+      else firstInput.value?.focus()
     }
     const submit = async (event: Event) => {
       event.preventDefault()
 
-      if (saving.value) return
+      if (saving.value || discard.value) return
+
+      let invalidField: string | undefined
 
       saving.value = true
+      duplicate.value = void 0
       error.value = ''
 
       try {
-        try {
-          await validate()
-        } catch (reason) {
-          await nextTick()
-          const field = Array.isArray(reason)
-            ? reason
-                .flat()
-                .find((item) => item && typeof item.field === 'string')?.field
-            : ''
-          const control = ['username', 'name', 'email'].includes(field)
-            ? formElement.value?.querySelector<HTMLElement>(
-                `input[name="${field}"]`,
-              )
-            : formElement.value?.querySelector<HTMLElement>(
-                '.n-base-selection [tabindex="0"], .n-base-selection input',
-              )
-
-          if (control) control.focus()
-          else firstInput.value?.focus()
-
-          return
-        }
+        await validate()
 
         const user = props.user
           ? await updateUser(props.user.id, model.value, props.revision)
@@ -136,9 +175,26 @@ export default defineComponent({
 
         emit('saved', user)
       } catch (reason) {
-        error.value = errorText(reason)
+        if (Array.isArray(reason)) {
+          invalidField = reason
+            .flat()
+            .find((item) => item && typeof item.field === 'string')?.field
+        } else if (
+          reason instanceof AdminApiError &&
+          (reason.key === 'duplicateUsername' ||
+            reason.key === 'duplicateEmail')
+        ) {
+          duplicate.value =
+            reason.key === 'duplicateUsername' ? 'username' : 'email'
+          invalidField = duplicate.value
+        } else error.value = errorText(reason)
       } finally {
         saving.value = false
+
+        if (invalidField) {
+          await nextTick()
+          focusField(invalidField)
+        }
       }
     }
 
@@ -147,9 +203,38 @@ export default defineComponent({
         show
         preset="card"
         class="user-management__modal"
+        contentScrollable
+        footer={() => (
+          <>
+            {error.value && (
+              <NAlert
+                type="error"
+                class="user-management__feedback"
+                {...{ role: 'alert' }}
+              >
+                {error.value}
+              </NAlert>
+            )}
+            <NFlex justify="end">
+              <NButton disabled={saving.value} onClick={close}>
+                {t('cancel')}
+              </NButton>
+              <NButton
+                type="primary"
+                attrType="submit"
+                {...{ form: formId }}
+                loading={saving.value}
+              >
+                {t(props.user ? 'save' : 'createUser')}
+              </NButton>
+            </NFlex>
+          </>
+        )}
         title={t(props.user ? 'editUser' : 'createUser')}
         aria-label={t(props.user ? 'editUser' : 'createUser')}
         maskClosable={false}
+        closable={!saving.value}
+        closeOnEsc={!saving.value}
         onUpdateShow={(show) => {
           if (!show) close()
         }}
@@ -159,10 +244,12 @@ export default defineComponent({
           <RForm
             model={model.value}
             rules={rules.value}
+            disabled={saving.value}
             labelPlacement="top"
             onRegister={register}
             onSubmit={submit}
             {...{
+              id: formId,
               novalidate: true,
               onKeydown: (event: KeyboardEvent) => {
                 if (event.isComposing && event.key === 'Enter')
@@ -175,10 +262,23 @@ export default defineComponent({
                 label={t('username')}
                 labelProps={{ for: `${id}-username` }}
                 path="username"
+                validationStatus={
+                  duplicate.value === 'username' ? 'error' : void 0
+                }
+                feedback={
+                  duplicate.value === 'username'
+                    ? t('errors.duplicateUsername')
+                    : void 0
+                }
               >
                 <NInput
                   ref={firstInput}
-                  v-model:value={model.value.username}
+                  value={model.value.username}
+                  onUpdateValue={(value) => {
+                    model.value.username = value
+
+                    if (duplicate.value === 'username') duplicate.value = void 0
+                  }}
                   maxlength={32}
                   inputProps={{
                     id: `${id}-username`,
@@ -210,9 +310,22 @@ export default defineComponent({
                 label={t('email')}
                 labelProps={{ for: `${id}-email` }}
                 path="email"
+                validationStatus={
+                  duplicate.value === 'email' ? 'error' : void 0
+                }
+                feedback={
+                  duplicate.value === 'email'
+                    ? t('errors.duplicateEmail')
+                    : void 0
+                }
               >
                 <NInput
-                  v-model:value={model.value.email}
+                  value={model.value.email}
+                  onUpdateValue={(value) => {
+                    model.value.email = value
+
+                    if (duplicate.value === 'email') duplicate.value = void 0
+                  }}
                   maxlength={120}
                   inputProps={{
                     id: `${id}-email`,
@@ -260,7 +373,7 @@ export default defineComponent({
                 <NSelect
                   v-model:value={model.value.role}
                   aria-labelledby={`${id}-role`}
-                  disabled={self}
+                  disabled={self || saving.value}
                   options={props.options.roles.map((item) => ({
                     ...item,
                     label: item.labelKey
@@ -277,7 +390,9 @@ export default defineComponent({
                   v-model:value={model.value.status}
                   aria-labelledby={`${id}-status`}
                   disabled={
-                    self || (!!props.user && !hasPermission('users:status'))
+                    saving.value ||
+                    self ||
+                    (!!props.user && !hasPermission('users:status'))
                   }
                   name={`${id}-status`}
                 >
@@ -302,38 +417,24 @@ export default defineComponent({
                 />
               </NFormItem>
             </div>
-            {error.value && (
-              <NAlert type="error" class="user-management__feedback">
-                {error.value}
-              </NAlert>
-            )}
-            <div
-              class="user-management__discard"
-              style={{
-                visibility: discardRequested.value ? 'visible' : 'hidden',
-              }}
-              role={discardRequested.value ? 'status' : void 0}
-            >
-              <span>{t('unsaved')}</span>
-              <NButton
-                size="small"
-                type="warning"
-                disabled={saving.value}
-                onClick={() => emit('close')}
-              >
-                {t('discard')}
-              </NButton>
-            </div>
-            <NFlex justify="end">
-              <NButton disabled={saving.value} onClick={close}>
-                {t('cancel')}
-              </NButton>
-              <NButton type="primary" attrType="submit" loading={saving.value}>
-                {t('save')}
-              </NButton>
-            </NFlex>
           </RForm>
         </div>
+        {discard.value && (
+          <NModal
+            show
+            preset="dialog"
+            type="warning"
+            title={t('unsaved')}
+            aria-label={t('unsaved')}
+            positiveText={t('discard')}
+            positiveButtonProps={{ type: 'error' }}
+            negativeText={t('keepEditing')}
+            closable={false}
+            maskClosable={false}
+            onPositiveClick={() => resolveDiscard(true)}
+            onUpdateShow={() => resolveDiscard(false)}
+          />
+        )}
       </NModal>
     )
   },

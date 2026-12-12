@@ -324,7 +324,7 @@ export default defineComponent({
         () => props.watchDeep,
         () => props.watchOptionsThrottleWait,
       ],
-      ([enabled, deep, wait], _, onCleanup) => {
+      ([enabled, deep, wait], [previous], onCleanup) => {
         if (!enabled) return
 
         const update = throttle((chart: ECharts) => {
@@ -337,7 +337,8 @@ export default defineComponent({
 
             if (chart) update(chart)
           },
-          { deep, flush: 'post' },
+          // 初始化已同步应用配置，只有恢复监听时需要补上暂停期间的变化。
+          { deep, flush: 'post', immediate: previous === false },
         )
 
         onCleanup(() => {

@@ -17,6 +17,8 @@ import FullscreenDemo from '../../examples/FullscreenDemo.vue'
 
 `useDevice(options?)` 返回 `width`、`height` 引用及 `isTabletOrSmaller` 计算引用。默认条件为 `width <= 768`。`options.media` 自定义断点，其他窗口尺寸选项传给 VueUse `useWindowSize`。`observer(isSmaller, { width, height })` 会立即执行一次，此后窗口尺寸或断点判断变化时再次执行。它检测窗口宽度，无法识别设备型号；组件容器宽度请另用 CSS 或容器观察。
 
+Vue 作用域内的默认调用共享窗口尺寸监听。每个调用保留自己的宽高引用、断点与回调。传入自定义测量选项时独立监听。
+
 ```ts
 import { useDevice } from '@/hooks'
 import { computed } from 'vue'

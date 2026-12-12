@@ -108,6 +108,36 @@ it('updates the live chart on style and color mode changes and resumes only on r
   }
 })
 
+it('applies the latest data once when option watching resumes', async () => {
+  const wrapper = mount(RChart, {
+    props: {
+      intersectionObserver: false,
+      watchOptions: true,
+      options: { series: [{ data: [1] }] },
+    },
+  })
+
+  try {
+    await flushPromises()
+    await wrapper.setProps({ watchOptions: false })
+    await wrapper.setProps({ options: { series: [{ data: [2] }] } })
+    expect(charts[0].setOption).toHaveBeenCalledOnce()
+    await wrapper.setProps({ watchOptions: true })
+    expect(charts[0].getOption()).toMatchObject({ series: [{ data: [2] }] })
+    expect(charts[0].setOption).toHaveBeenCalledTimes(2)
+    await wrapper.setProps({ watchOptions: false })
+    await wrapper.setProps({
+      watchOptions: true,
+      options: { series: [{ data: [3] }] },
+    })
+    expect(charts[0].getOption()).toMatchObject({ series: [{ data: [3] }] })
+    expect(charts[0].setOption).toHaveBeenCalledTimes(3)
+    expect(init).toHaveBeenCalledOnce()
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 it('applies options and custom loading before callbacks, and preserves caller ARIA settings', async () => {
   const calls: string[] = []
   const wrapper = mount(RChart, {

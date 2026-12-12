@@ -379,10 +379,10 @@ it('updates neutral and status document titles when the language changes', async
   expect(document.title).toContain('This page is not available to you')
   await router.push('/welcome')
   await flushPromises()
-  expect(document.title).toContain('Ready for your next task')
+  expect(document.title).toContain('Workspace')
   settings.updateLocale('zh-CN')
   await flushPromises()
-  expect(document.title).toContain('工作区已就绪')
+  expect(document.title).toContain('工作区')
 })
 
 it.each([

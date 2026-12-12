@@ -2,6 +2,8 @@
 
 ## Themes and styles {#主题与样式}
 
+Use the palette in the sign-in header to switch the workspace style before signing in. Narrow screens prioritize the form. Mock mode offers admin, manager and read-only shortcuts. A real backend shows account sign-in only.
+
 Switch styles under **Preferences → Appearance → Interface style**. Style is independent of light, dark, and system mode. Changes apply immediately, survive refresh, and are included in preference import and export.
 
 | Style            | Appearance                                                                                     |

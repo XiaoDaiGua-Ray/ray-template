@@ -17,6 +17,8 @@ import FullscreenDemo from '../../../examples/FullscreenDemo.vue'
 
 `useDevice(options?)` returns `width` and `height` refs and a computed `isTabletOrSmaller` ref. The default test is `width <= 768`. Set a custom breakpoint with `options.media`. Other window size options pass to VueUse `useWindowSize`. `observer(isSmaller, { width, height })` runs once immediately, then when size or breakpoint state changes. This API classifies viewport width. For component container width, use CSS or observe the container.
 
+Default calls within Vue scopes share window measurement listeners. Each call keeps its own size refs, breakpoint and observer. Custom measurement options use independent listeners.
+
 ```ts
 import { useDevice } from '@/hooks'
 import { computed } from 'vue'

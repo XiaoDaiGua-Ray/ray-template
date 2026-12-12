@@ -1,4 +1,5 @@
 import { createStorage } from '@ray-template/utils/storage'
+import { deferredBrowserStorage } from '../../apps/admin/src/utils/cache-backend'
 
 it('namespaces JSON values and reads the current backend instead of caching a copy', () => {
   const backend = new Map<string, string>()
@@ -65,3 +66,33 @@ it('contains unavailable-backend errors and malformed JSON', () => {
     }).get('value'),
   ).toBeNull()
 })
+
+it.each(['localStorage', 'sessionStorage'] as const)(
+  'defers %s access until the consumer can handle denial and later recovery',
+  (area) => {
+    const key = 'table:blocked'
+    const backend = window[area]
+    const access = vi.spyOn(window, area, 'get').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+
+    try {
+      const storage = createStorage(deferredBrowserStorage(area), 'table:')
+
+      expect(access).not.toHaveBeenCalled()
+      expect(storage.get('blocked')).toBeNull()
+      storage.set('blocked', 1)
+      storage.remove('blocked')
+      expect(backend.getItem(key)).toBeNull()
+      access.mockRestore()
+      storage.set('blocked', 2)
+      expect(backend.getItem(key)).toBe('2')
+      expect(storage.get('blocked')).toBe(2)
+      storage.remove('blocked')
+      expect(backend.getItem(key)).toBeNull()
+    } finally {
+      access.mockRestore()
+      backend.removeItem(key)
+    }
+  },
+)

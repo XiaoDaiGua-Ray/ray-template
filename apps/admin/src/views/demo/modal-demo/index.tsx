@@ -72,7 +72,8 @@ export default defineComponent({
                     preset: 'card',
                     title: t('modal.card'),
                     content,
-                    style: { width: '600px' },
+                    closeFocusable: true,
+                    style: { width: 'min(600px, calc(100vw - 32px))' },
                   })
                 }
               >
@@ -84,6 +85,7 @@ export default defineComponent({
                     preset: 'dialog',
                     title: t('modal.dialog'),
                     content,
+                    closeFocusable: true,
                   })
                 }
               >
@@ -104,9 +106,10 @@ export default defineComponent({
           aria-label={t(`modal.${variant.value}`)}
           fullscreen={variant.value === 'fullscreen'}
           draggable={variant.value !== 'fullscreen'}
-          cardWidth={`min(${width.value ?? 480}px, calc(100vw - 32px))`}
+          cardWidth={width.value ?? 480}
           dialogWidth="min(380px, calc(100vw - 32px))"
           closable
+          closeFocusable
           onAfterLeave={() => {
             last.value = variant.value
           }}

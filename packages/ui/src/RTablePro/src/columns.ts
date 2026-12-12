@@ -203,6 +203,17 @@ const isColumnKey = (value: unknown): value is TableColumnKey =>
   typeof value === 'string' ||
   (typeof value === 'number' && Number.isFinite(value))
 
+function defaultColumnStorage() {
+  if (typeof window === 'undefined') return
+
+  try {
+    return createStorage(window.localStorage)
+  } catch {
+    // 浏览器拒绝读取 localStorage 时，列显隐仍可在当前实例内使用。
+    return void 0
+  }
+}
+
 /**
  *
  * @param columns 包含隐藏列的完整列定义
@@ -217,9 +228,7 @@ const isColumnKey = (value: unknown): value is TableColumnKey =>
 export const useColumnVisibility = (
   columns: Ref<DataTableColumn[]>,
   scope: Ref<string | undefined>,
-  storage = typeof localStorage === 'undefined'
-    ? void 0
-    : createStorage(localStorage),
+  storage = defaultColumnStorage(),
 ) => {
   const hidden = shallowRef(new Set<TableColumnKey>())
   const keys = computed(() => [

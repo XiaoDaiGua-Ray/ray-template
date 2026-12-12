@@ -164,4 +164,28 @@ describe('storage failures and namespace boundaries', () => {
       expect(storage.getItem('test-other:a')).toBe('3')
     }
   })
+
+  it('collects all matching keys even when a removal reorders the remaining keys', () => {
+    const keys = ['test:first', 'test:last', 'other']
+    const backend: Storage = {
+      clear: vi.fn(),
+      getItem: vi.fn(),
+      setItem: vi.fn(),
+      get length() {
+        return keys.length
+      },
+      key: (index: number) => keys[index] ?? null,
+      removeItem(key: string) {
+        keys.splice(keys.indexOf(key), 1)
+        keys.reverse()
+      },
+    }
+
+    vi.spyOn(window, 'sessionStorage', 'get').mockReturnValue(backend)
+    removeStorage('__all_sessionStorage__', 'sessionStorage', {
+      prefix: true,
+      prefixKey: 'test:',
+    })
+    expect(keys).toEqual(['other'])
+  })
 })

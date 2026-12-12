@@ -70,11 +70,15 @@ pnpm dev:full
 
 `--external` 跳过 Docker 服务启动，仍执行迁移和初始化。启动器先使用实际连接验证 Redis，再执行 PostgreSQL 迁移。从 Compose 切换时，须同时提供两条连接地址；启动器将连接和服务模式保存到 `apps/server/.env.local`，保留原有管理员凭据和签名密钥。已使用外部服务时，重新执行 `setup --external` 可以单独传入新的 `DATABASE_URL` 或 `REDIS_URL`。启动器保存新地址，未提供的地址沿用文件中的值，后续终端可以直接启动。应使用为本项目准备的数据库；迁移和初始化会创建或更新本项目的数据结构。停止外部数据服务由其部署环境负责。
 
+切换外部服务时，若迁移或初始化命令报错，启动器会尝试恢复原配置。首次生成的文件会保留，以免丢失管理员凭据。若其他进程已修改配置，启动器会保留这些修改并提示手动核对。恢复文件不会撤销目标数据库中的变更。重试前请核对迁移状态，并清除或更新当前终端中仍会覆盖文件的连接变量。
+
 ### 创建真实登录账号
 
-在用户管理新增资料后，有 `users:credentials` 权限的管理员可以为该账号点击 **设置密码**。已登录用户可在头像菜单的 **个人信息** 页面修改自己的密码，需要输入当前密码。改密或重设会撤销该账号的所有会话。密码要求 12–128 个字符。
+在用户管理新增启用的账号后，若你有 `users:credentials` 权限且可以管理该账号，系统会自动打开 **设置密码** 弹窗。关闭弹窗会保留已创建的账号，稍后可从对应行的 **更多操作 → 设置密码** 继续。新账号设置密码并启用后才能登录。若账号已停用或你无权设密，页面会显示相应提示。
 
-无法登录时，运维可通过安全环境提供 `CREDENTIAL_USERNAME` 与 `CREDENTIAL_PASSWORD`，再执行 `pnpm server:credential:set`。该命令适用于直接访问项目数据库的运维终端。重复执行 `setup` 不会创建改名前的账号，也不会重置密码。不要把密码写进命令行、终端记录或 AI 对话。
+已登录用户可在头像菜单的 **个人信息** 页面修改自己的密码，需要输入当前密码。改密或重设会撤销该账号的所有会话。密码要求 12–128 个字符。
+
+无法登录时，运维可通过安全环境提供 `CREDENTIAL_USERNAME` 与 `CREDENTIAL_PASSWORD`，再执行 `pnpm server:credential:set`。该命令使用运维终端的 `DATABASE_URL`，未设置时读取 `apps/server/.env.local` 中的同名变量。容器通过 `APP_DATABASE_URL` 连接外部数据库时，请先确认运维终端的 `DATABASE_URL` 指向同一个目标。重复执行 `setup` 不会创建改名前的账号，也不会重置密码。不要把密码写进命令行、终端记录或 AI 对话。
 
 ### 服务与运行检查
 
@@ -103,6 +107,8 @@ node scripts/fullstack.mjs up
 此命令创建私有配置、构建 Admin 和 API、启动 PostgreSQL 与 Redis、执行迁移和初始化，等服务就绪后打印本机入口。宿主机无需预先安装前端依赖。默认入口为 `http://127.0.0.1:8080/ray-template/`，可通过 `APP_PORT` 改端口。使用 `node scripts/fullstack.mjs stop` 停止服务，数据卷保留。多个隔离实例要为每份配置指定不同的 `RAY_COMPOSE_PROJECT`、宿主机端口和 `APP_PROXY_NETWORK`。
 
 Nginx 将同源 `/api/` 转发给后端。默认只在回环地址暴露宿主机端口，生产模式关闭演示（可用 `APP_DEMO_ENABLED=true` 显式开启）。外部 HTTPS 入口设置 `APP_ORIGINS` 为实际浏览器来源、`APP_SESSION_COOKIE_SECURE=true`，保留同源的 `/ray-template/` 和 `/api/`。示例 Nginx 会覆盖转发头；如再接外层反代，应在 Nginx 的 real IP 设置中只信任实际上一跳，并验证转发头无法伪造限流地址。代理网段冲突时，修改 `APP_PROXY_NETWORK`（例如 `172.30.68`）。容器连接外部数据库或 Redis 时，用正确编码的 `APP_DATABASE_URL`、`APP_REDIS_URL` 指定目标；多个项目使用同一个外部 Redis 时，为每个项目设置不同的 `REDIS_KEY_PREFIX`。已有服务的本机开发走 `setup --external`。
+
+`up` 不会将进程中的 `APP_DATABASE_URL`、`APP_REDIS_URL`、`APP_ORIGINS` 或 `APP_SESSION_COOKIE_SECURE` 自动保存到配置文件。请在每次启动时通过部署环境注入这些设置，或将它们写入仅当前用户可读写的 `apps/server/.env.local`。遗漏外部连接时，下一次 `up` 会使用内置服务并对所选数据库执行迁移和初始化。即使指定外部连接，当前 Compose 仍会启动内置 PostgreSQL 和 Redis 并占用对应宿主机端口。
 
 ### 给部署者和 AI 的验收清单
 

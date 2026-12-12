@@ -1,13 +1,15 @@
 {
   "welcome": {
-    "eyebrow": "你的工作区",
-    "title": "工作区已就绪",
-    "description": "从当前账号可用的页面开始，也可以浏览主导航。",
+    "eyebrow": "我的工作区",
+    "title": "工作区",
     "shortcuts": "快捷入口",
     "recent": "最近访问",
-    "navigationHint": "最近访问的页面会排在前面。",
+    "navigationHint": "点亮星标，把常用页面放在最前面。",
     "noPagesTitle": "暂时没有可用的入口",
-    "noPagesDescription": "当前没有可显示的导航入口。请联系管理员确认页面配置或访问权限。"
+    "noPagesDescription": "当前没有可显示的导航入口。请联系管理员确认页面配置或访问权限。",
+    "greeting": "你好，{name}",
+    "all": "全部页面（{count}）",
+    "collapse": "收起"
   },
   "forbidden": {
     "eyebrow": "访问受限",

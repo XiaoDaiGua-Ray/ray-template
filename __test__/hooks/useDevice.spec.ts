@@ -102,6 +102,59 @@ describe('useDevice', () => {
 
     expect(isTabletOrSmaller.value).toBe(true)
   })
+
+  it('shares default listeners until the last scope stops, keeping state and custom options separate', async () => {
+    const first = effectScope()
+    const second = effectScope()
+    const custom = effectScope()
+    const before = window.innerWidth
+    const remove = vi.spyOn(window, 'removeEventListener')
+    const observer = vi.fn()
+
+    try {
+      window.innerWidth = 700
+      const a = first.run(() => useDevice())!
+      const b = second.run(() => useDevice({ media: 600, observer }))!
+
+      await nextTick()
+      const listeners = () =>
+        addEventListenerSpy.mock.calls.filter(([type]) => type === 'resize')
+
+      expect(listeners()).toHaveLength(1)
+      expect(matchMediaSpy).toHaveBeenCalledOnce()
+      expect(a.isTabletOrSmaller.value).toBe(true)
+      expect(b.isTabletOrSmaller.value).toBe(false)
+      a.width.value = 400
+      expect(b.width.value).toBe(700)
+
+      const c = custom.run(() => useDevice({ includeScrollbar: false }))!
+
+      await nextTick()
+      expect(listeners()).toHaveLength(2)
+      expect(c.width.value).toBe(document.documentElement.clientWidth)
+      const handler = listeners()[0][1]
+
+      first.stop()
+      expect(remove.mock.calls.some(([, fn]) => fn === handler)).toBe(false)
+      window.innerWidth = 500
+      window.dispatchEvent(new Event('resize'))
+      await nextTick()
+      expect(a.width.value).toBe(400)
+      expect(b.width.value).toBe(500)
+      expect(observer).toHaveBeenLastCalledWith(true, {
+        width: 500,
+        height: window.innerHeight,
+      })
+      second.stop()
+      expect(remove.mock.calls.some(([, fn]) => fn === handler)).toBe(true)
+    } finally {
+      first.stop()
+      second.stop()
+      custom.stop()
+      remove.mockRestore()
+      window.innerWidth = before
+    }
+  })
 })
 
 it('observes changes at the custom breakpoint and stops after scope disposal', async () => {

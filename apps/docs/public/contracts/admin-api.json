@@ -198,6 +198,10 @@
                 "createdAt": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "credentialPending": {
+                  "type": "boolean",
+                  "description": "True when no password is configured. Only returned for other accounts whose credentials the caller can manage."
                 }
               },
               "required": [

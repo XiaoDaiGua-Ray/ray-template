@@ -5,6 +5,7 @@ import {
   onBeforeUnmount,
   onMounted,
   useTemplateRef,
+  watch,
 } from 'vue'
 import props from './props'
 import type { RFormInst } from './types'
@@ -17,9 +18,11 @@ export default defineComponent({
     const formRef = useTemplateRef<RFormInst>('formRef')
     let submitting = false
     let disposed = false
+    let stopValidation: (() => void) | undefined
 
     onBeforeUnmount(() => {
       disposed = true
+      stopValidation?.()
     })
 
     /**
@@ -32,11 +35,8 @@ export default defineComponent({
     const submitOnEnter = async (event: KeyboardEvent) => {
       if (
         !props.submitWhenEnter ||
-        props.loading ||
-        submitting ||
         event.defaultPrevented ||
         event.isComposing ||
-        event.repeat ||
         event.key !== 'Enter' ||
         event.shiftKey ||
         event.ctrlKey ||
@@ -65,19 +65,41 @@ export default defineComponent({
         return
 
       event.preventDefault()
+
+      // 重复 Enter 仍需拦截原生表单提交，避免绕过校验触发调用方的 onSubmit。
+      if (props.loading || props.disabled || submitting || event.repeat) return
+
       submitting = true
 
       try {
         let validation
+        let stale = false
+
+        // 仅在异步校验期间观察草稿，避免用上一次校验结果提交已修改的内容。
+        stopValidation = watch(
+          [
+            () => props.model,
+            () => props.submitWhenEnter,
+            () => props.disabled,
+            () => props.loading,
+          ],
+          () => {
+            stale = true
+          },
+          { deep: true, flush: 'sync', once: true },
+        )
 
         try {
           validation = await formRef.value.validate()
         } catch {
           // Naive UI 已在字段上展示校验错误，键盘事件不再制造未处理的拒绝。
           return
+        } finally {
+          stopValidation()
+          stopValidation = void 0
         }
 
-        if (!disposed) await props.onFinish?.(validation)
+        if (!disposed && !stale) await props.onFinish?.(validation)
       } finally {
         submitting = false
       }

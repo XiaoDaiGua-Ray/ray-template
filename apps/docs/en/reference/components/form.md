@@ -72,6 +72,8 @@ The component inherits public `NForm` props and `onSubmit` and forwards the defa
 | `onFinish`           | None    | Called after Enter-triggered validation succeeds. Custom submit buttons should call `validate()` and perform the submission.                                                     |
 | `onRegister(inst)`   | None    | Provides the Naive UI Form instance after mount. Accepts a callback or array.                                                                                                    |
 
+With `submitWhenEnter` enabled, the component handles Enter in single-line inputs. Repeated Enter presses cannot trigger native submission while the form is loading, disabled, validating, or submitting. If the reactive model changes, the form starts loading or becomes disabled, or you turn off `submitWhenEnter` during asynchronous validation, that validation skips `onFinish`. Submit again when the edits are ready.
+
 Enter keeps its native behavior for IME confirmation, multiline input, comboboxes, buttons, modifier keys, and controls that already called `preventDefault()`. The form displays validation failures from keyboard submission. Vue error handling receives exceptions from `onFinish`. Handle rejected `useForm.validate()` promises. Access Form instance methods through the registration hook.
 
 ## useForm

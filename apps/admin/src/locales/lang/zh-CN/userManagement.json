@@ -1,8 +1,6 @@
 {
   "title": "用户管理",
-  "descriptionMock": "按组织管理成员资料与状态。在线演示通过 Mock 接口读写，数据保存在当前浏览器。",
-  "descriptionMockCompact": "演示数据保存在当前浏览器。",
-  "descriptionServer": "按组织管理成员资料、角色与账号状态。",
+  "descriptionMockCompact": "演示数据仅保存在当前浏览器。",
   "organization": "组织架构",
   "createUser": "新增用户",
   "editUser": "编辑用户",
@@ -24,7 +22,7 @@
   "view": "详情",
   "edit": "编辑",
   "delete": "删除",
-  "save": "保存用户",
+  "save": "保存更改",
   "cancel": "取消",
   "optional": "选填",
   "required": "请填写此项",
@@ -53,7 +51,6 @@
   "viewNamed": "查看 {name} 的详情",
   "moreNamed": "{name} 的更多操作",
   "editNamed": "编辑 {name}",
-  "deleteNamed": "删除 {name}",
   "enableNamed": "启用 {name}",
   "disableNamed": "停用 {name}",
   "departments": {
@@ -87,5 +84,11 @@
     "tooManyRequests": "请求过于频繁，请稍后再试。"
   },
   "allUsers": "全部用户",
-  "apiContract": "API 接入契约"
+  "filtered": "{department} · 已筛选 {count} 项",
+  "apiContract": "API 接入契约",
+  "phoneInvalid": "仅支持数字、空格和 + ( ) -",
+  "sessionRefreshFailed": "资料已保存，请刷新页面以同步账号信息。",
+  "refreshFailed": "更改已保存，列表刷新失败。请在列表中重试。",
+  "keepEditing": "继续编辑",
+  "pending": "待设密码"
 }

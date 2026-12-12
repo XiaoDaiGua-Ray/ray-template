@@ -6,6 +6,26 @@
   gap: 20px;
   container-type: inline-size;
 
+  &--visual {
+    gap: 16px;
+  }
+
+  &__draft,
+  &__draft-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__draft > [role='status'] {
+    color: var(--r-text-secondary);
+
+    &:empty {
+      display: none;
+    }
+  }
+
   &__source-options {
     max-inline-size: 100%;
     min-inline-size: 0;
@@ -100,26 +120,48 @@
 }
 
 .route-management__tree {
-  max-block-size: 540px;
-  margin-block-start: 16px;
+  max-block-size: min(540px, 62dvh);
   overflow: auto;
 
+  .n-tree-node-content,
   .n-tree-node-content__text {
+    min-inline-size: 0;
     overflow-wrap: anywhere;
   }
 }
 
 .route-management__node-actions + .route-management__hint {
+  font-family: var(--r-font-mono);
   overflow-wrap: anywhere;
 }
 
 .route-management__fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  gap: 0 16px;
+  gap: 12px 16px;
 
-  .n-form-item {
+  .n-form-item,
+  .n-form-item-label,
+  .n-select {
     min-inline-size: 0;
+  }
+}
+
+.route-management__roles {
+  grid-column: 1 / -1;
+}
+
+@container (max-width: 849px) {
+  .route-management__tree {
+    max-block-size: min(12rem, 26dvh);
+  }
+}
+
+@container (max-width: 520px) {
+  .route-management__draft-actions {
+    display: grid;
+    inline-size: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

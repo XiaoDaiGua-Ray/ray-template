@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { NDropdown, NForm, NFormItem, NGrid, NSpin } from 'naive-ui'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref } from 'vue'
 import { RCollapseGrid } from '../../packages/ui/src/RCollapseGrid'
 import { RForm, useForm } from '../../packages/ui/src/RForm'
 import { RIcon } from '../../packages/ui/src/RIcon'
@@ -197,7 +197,14 @@ it('keeps validation failures handled and prevents repeated Enter submissions', 
     await wrapper.setProps({ model: { name: 'Ready' } })
     await wrapper.get('input').trigger('keydown', { key: 'Enter' })
     await flushPromises()
-    await wrapper.get('input').trigger('keydown', { key: 'Enter' })
+    const repeat = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    })
+
+    wrapper.get('input').element.dispatchEvent(repeat)
+    expect(repeat.defaultPrevented).toBe(true)
     await flushPromises()
     expect(onFinish).toHaveBeenCalledOnce()
     pending.resolve()
@@ -205,6 +212,36 @@ it('keeps validation failures handled and prevents repeated Enter submissions', 
     await wrapper.get('input').trigger('keydown', { key: 'Enter' })
     await flushPromises()
     expect(onFinish).toHaveBeenCalledTimes(2)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+it('discards an asynchronous Enter validation when the draft changes', async () => {
+  const validation = Promise.withResolvers<void>()
+  const onFinish = vi.fn()
+  const model = reactive({ name: 'First' })
+  const wrapper = mount(RForm, {
+    props: { submitWhenEnter: true, onFinish, model },
+    slots: {
+      default: () =>
+        h(
+          NFormItem,
+          { path: 'name', rule: { validator: () => validation.promise } },
+          () => h('input'),
+        ),
+    },
+  })
+
+  try {
+    await wrapper.get('input').trigger('keydown', { key: 'Enter' })
+    model.name = 'Second'
+    validation.resolve()
+    await flushPromises()
+    expect(onFinish).not.toHaveBeenCalled()
+    await wrapper.get('input').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(onFinish).toHaveBeenCalledOnce()
   } finally {
     wrapper.unmount()
   }

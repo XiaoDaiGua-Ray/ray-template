@@ -41,7 +41,9 @@ export default defineComponent({
       <NModal
         class={[
           R_MODAL_CLASS,
-          isFullscreenCardType ? FULLSCREEN_CARD_TYPE_CLASS : '',
+          isFullscreenCardType
+            ? FULLSCREEN_CARD_TYPE_CLASS
+            : 'r-modal--bounded',
         ]}
         style={cssVars}
         preset={preset}

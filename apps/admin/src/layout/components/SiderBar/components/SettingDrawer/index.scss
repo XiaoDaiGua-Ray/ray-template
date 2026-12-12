@@ -436,3 +436,18 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+@container (max-width: 419px) {
+  .r-settings-tabs {
+    .r-settings-tabs__icon {
+      display: none;
+    }
+    .r-settings-tabs__label {
+      font-size: 13px;
+    }
+  }
+
+  .r-settings-section {
+    padding: 12px;
+  }
+}

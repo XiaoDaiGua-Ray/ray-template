@@ -57,7 +57,7 @@ const defaultSettingConfig: Readonly<Config> = {
     accordion: false,
     menuSiderBarLogo: true,
     iconSize: 20,
-    menuWidth: 272,
+    menuWidth: 248,
     inverted: false,
     nativeScrollbar: false,
   },

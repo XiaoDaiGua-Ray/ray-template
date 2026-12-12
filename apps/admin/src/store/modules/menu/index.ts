@@ -13,6 +13,7 @@ import { useKeepAliveActions } from '@/store'
 import type { MenuState } from '@/store/modules/menu/types'
 import type { AnyFn, AppMenuOption, MenuTagOptions } from '@/types'
 import { setStorage } from '@/utils/cache'
+import { deferredBrowserStorage } from '@/utils/cache-backend'
 import { equalRouterPath } from '@/utils/equal-router-path'
 import { updateObjectValue } from '@/utils/update-object-value'
 import { pick } from 'lodash-es'
@@ -620,7 +621,7 @@ export const piniaMenuStore = defineStore(
   {
     persist: {
       key: APP_CATCH_KEY.appPiniaMenuStore,
-      storage: window.localStorage,
+      storage: deferredBrowserStorage('localStorage'),
       pick: ['collapsed'],
     },
   },

@@ -8,6 +8,7 @@ import { WELCOME_ROUTE_PATH } from '@/router/constant'
 import type { LayoutConfig, SettingState } from '@/store/modules/setting/types'
 import type { AnyFn } from '@/types'
 import { setStorage } from '@/utils/cache'
+import { deferredBrowserStorage } from '@/utils/cache-backend'
 import { colorToRgba, setStyle } from '@/utils/element'
 import { updateObjectValue } from '@/utils/update-object-value'
 import {
@@ -243,7 +244,7 @@ export const piniaSettingStore = defineStore(
     persist: {
       key: APP_CATCH_KEY.appPiniaSettingStore,
       omit: ['lockScreenSwitch'],
-      storage: window.localStorage,
+      storage: deferredBrowserStorage('localStorage'),
       serializer: {
         serialize: (state) =>
           JSON.stringify({

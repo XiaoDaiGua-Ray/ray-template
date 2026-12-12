@@ -47,7 +47,7 @@ export default defineComponent({
 | `dialogWidth` | `446`   | `preset="dialog"` 的宽度。 |
 | `fullscreen`  | `false` | 仅 `card` 预设生效。       |
 
-宽度接受数字或 CSS 尺寸。`fullscreen` 让卡片占满窗口，正文在溢出时滚动；它不调用浏览器全屏。`default`、`header`、`footer` 等插槽依 Naive UI 预设处理，组件原样转发。
+宽度接受数字或 CSS 尺寸。非全屏弹窗默认以 `calc(100vw - 32px)` 为宽度上限，在窄屏上左右各留 16px。需要其他上限时可通过内联样式设置 `max-width`。卡片开启 `fullscreen` 后占满窗口，正文溢出时可滚动。此布局不调用浏览器全屏功能。`default`、`header`、`footer` 等插槽依 Naive UI 预设处理，组件原样转发。
 
 ## 交互示例
 

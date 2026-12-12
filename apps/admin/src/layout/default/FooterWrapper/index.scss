@@ -8,3 +8,10 @@
   font-size: 12px;
   letter-spacing: 0.01em;
 }
+
+@media (max-width: 768px), (max-height: 720px) {
+  .layout-footer-wrapper {
+    height: 30px;
+    font-size: 11px;
+  }
+}

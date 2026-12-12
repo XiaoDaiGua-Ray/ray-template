@@ -162,9 +162,9 @@ export default defineComponent({
                   aria-label={t('title')}
                   class="r-settings-tabs"
                   tabClass="r-settings-tabs__tab"
-                  tabsPadding={14}
+                  tabsPadding={8}
                   themeOverrides={{
-                    tabGapMediumLine: '16px',
+                    tabGapMediumLine: '10px',
                     tabPaddingMediumLine: '10px 4px',
                     tabTextColorActiveLine: 'var(--r-primary-text)',
                     tabTextColorHoverLine: 'var(--r-primary-text)',

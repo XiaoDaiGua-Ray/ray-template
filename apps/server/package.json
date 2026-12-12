@@ -8,7 +8,7 @@
     "build": "pnpm db:generate && node scripts/build.mjs",
     "start": "node --env-file-if-exists=.env.local dist/main.mjs",
     "typecheck": "pnpm db:generate && tsc --noEmit",
-    "test": "pnpm db:generate && node scripts/build.mjs --tests && node --test dist-test/unit.test.mjs dist-test/platform.test.mjs",
+    "test": "pnpm db:generate && node scripts/build.mjs --tests && node --test dist-test/unit.test.mjs dist-test/platform.test.mjs test/fullstack.test.ts",
     "test:integration": "pnpm db:generate && node scripts/build.mjs --tests && node --test dist-test/integration.test.mjs",
     "check": "pnpm typecheck && pnpm test && pnpm build",
     "db:generate": "prisma generate",

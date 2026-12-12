@@ -1,7 +1,7 @@
 .user-management {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
   container-type: inline-size;
   block-size: calc(
     var(--layout-content-height, 100dvh) - 2 *
@@ -11,6 +11,25 @@
 
   > .r-page-header {
     flex: none;
+    gap: 12px;
+    padding-block: 0;
+    h1 {
+      font-size: 22px;
+      letter-spacing: normal;
+    }
+    .r-page-header__eyebrow {
+      display: none;
+    }
+    .r-page-header__copy {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+    }
+    .r-page-header__description {
+      margin: 0;
+      font-size: 13px;
+    }
   }
 
   > .n-spin-container {
@@ -22,11 +41,11 @@
   }
   &__layout {
     display: grid;
-    grid-template-columns: clamp(240px, 22%, 360px) minmax(0, 1fr);
+    grid-template-columns: clamp(184px, 18%, 280px) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     block-size: 100%;
     min-block-size: 0;
-    gap: 20px;
+    gap: 16px;
   }
   &__organization,
   &__list-viewport {
@@ -49,6 +68,11 @@
       font-weight: 400;
     }
   }
+  .r-table-search__item {
+    block-size: 100%;
+    align-items: end;
+    overflow-wrap: anywhere;
+  }
   &__list-viewport {
     block-size: 100%;
   }
@@ -61,8 +85,17 @@
 
     > .r-table {
       --r-table-height: auto;
-      flex: 1 0 20rem;
-      min-block-size: 20rem;
+      flex: 1 0 auto;
+      gap: 12px;
+      padding: 16px;
+
+      .r-table__heading {
+        overflow-wrap: anywhere;
+      }
+
+      &.r-table--fill > .r-table__result {
+        min-block-size: 17rem;
+      }
     }
   }
   &__selection {
@@ -75,7 +108,7 @@
   }
   &--stacked {
     block-size: auto;
-    gap: 20px;
+    gap: 12px;
 
     > .n-spin-container {
       flex: none;
@@ -107,6 +140,7 @@
   &--stacked &__list > .r-table {
     flex: none;
     min-block-size: auto;
+    padding: 12px;
   }
   &--compact > .r-page-header {
     display: grid;
@@ -116,10 +150,6 @@
 
     .r-page-header__copy {
       display: contents;
-    }
-
-    .r-page-header__eyebrow {
-      display: none;
     }
 
     .r-page-header__actions {
@@ -134,22 +164,20 @@
   }
   &__identity {
     display: grid;
-    gap: 4px;
-    line-height: 1.5;
-    padding-block: 4px;
-  }
-  &--compact &__identity {
+    gap: 2px;
+    line-height: 1.4;
     justify-items: start;
     overflow-wrap: anywhere;
   }
-  &--compact &__row-actions .n-button {
-    min-inline-size: 24px;
+  &__row-actions .n-button {
+    min-inline-size: 28px;
     min-block-size: 28px;
   }
   &__identity > strong {
     font-weight: 500;
   }
-  &__identity > span:not(.n-tag) {
+  &__identity > span,
+  &__identity .n-flex > span:not(.n-tag) {
     font-size: 12px;
     color: var(--r-text-secondary);
   }
@@ -162,6 +190,15 @@
     background: var(--r-surface);
     border: 1px solid var(--r-line);
     border-radius: var(--r-radius);
+  }
+}
+@container table-panel (min-width: 720px) {
+  .user-management
+    .r-table-search--advanced:has(
+      .r-table-search__actions [aria-expanded='false']
+    ) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
   }
 }
 .user-management__modal.n-card {
@@ -184,15 +221,6 @@
 .user-management__feedback {
   margin-bottom: 12px;
 }
-.user-management__discard {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  margin-bottom: 12px;
-  color: var(--r-text-secondary);
-}
 @container (max-width: 850px) {
   .user-management__layout {
     grid-template-columns: minmax(0, 1fr);
@@ -204,4 +232,24 @@
   .user-management__form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.user-management__pending.n-button {
+  min-block-size: 28px;
+  color: var(--r-primary-text);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  .n-button__content {
+    gap: 4px;
+  }
+}
+
+// 标签的浅色底与原始状态色对比不足，文字保留色相并向当前主题正文色靠拢。
+.user-management .n-data-table .n-tag {
+  color: color-mix(
+    in srgb,
+    var(--n-text-color, var(--r-text)) 45%,
+    var(--r-text)
+  );
 }

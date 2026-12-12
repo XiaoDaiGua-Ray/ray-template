@@ -1,6 +1,6 @@
 {
-  "title": "Ray Admin workspace",
-  "description": "Open business examples, layout tools, and developer documentation.",
+  "title": "Workspace",
+  "description": "Review members and your profile or explore the examples below.",
   "stack": "Stack versions",
   "explore": "Examples and docs",
   "projects": "Projects",
@@ -33,5 +33,19 @@
     "interviews": "Ray’s interview notes",
     "docs": "Ray Template documentation",
     "docsMirror": "Ray Template documentation (China)"
-  }
+  },
+  "overview": "Home",
+  "accountDescription": "Manage your account and workspace.",
+  "workspace": "Common tasks",
+  "users": "Users",
+  "usersDescription": "View departments, members and account status",
+  "routes": "Routes",
+  "routesDescription": "Configure menus, pages and role access",
+  "profile": "My profile",
+  "profileDescription": "Edit your profile or change your password",
+  "resources": "About the template and developer resources",
+  "members": "Members",
+  "allUsers": "View all ({count})",
+  "loadFailed": "Could not load members.",
+  "noMembers": "No members yet."
 }

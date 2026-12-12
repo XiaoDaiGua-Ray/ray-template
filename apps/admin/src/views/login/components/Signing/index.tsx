@@ -6,7 +6,7 @@ import { useSigningActions } from '@/store'
 import { announceAdminSessionChange } from '@/store/modules/signing'
 import { RForm, useForm } from '@ray-template/ui/form'
 import { RIcon } from '@ray-template/ui/icon'
-import { NButton, NFlex, NFormItem, NInput } from 'naive-ui'
+import { NButton, NFormItem, NInput } from 'naive-ui'
 
 export default defineComponent({
   name: 'RSigning',
@@ -40,13 +40,16 @@ export default defineComponent({
 
       if (loading.value) return
 
+      loading.value = true
+
       try {
         await validate()
       } catch {
+        loading.value = false
+
         return
       }
 
-      loading.value = true
       let signedIn = false
 
       try {
@@ -87,6 +90,7 @@ export default defineComponent({
       >
         <NFormItem label={t('Name')} labelProps={{ for: nameId }} path="name">
           <NInput
+            size="large"
             v-model:value={signingForm.name}
             inputProps={{
               id: nameId,
@@ -107,6 +111,7 @@ export default defineComponent({
           path="pwd"
         >
           <NInput
+            size="large"
             v-model:value={signingForm.pwd}
             inputProps={{
               id: passwordId,
@@ -143,49 +148,41 @@ export default defineComponent({
             }}
           </NInput>
         </NFormItem>
-        <NFlex vertical>
-          <NButton
-            block
-            type="primary"
-            attrType="submit"
-            loading={loading.value}
-          >
-            {t('Login')}
-          </NButton>
-          {apiMockEnabled && (
-            <>
-              <NButton
-                block
-                secondary
-                attrType="button"
-                disabled={loading.value}
-                onClick={() => {
-                  signingForm.name = 'user001'
-                  signingForm.pwd = '123456'
-                  void handleLogin()
-                }}
-              >
-                {t('UseDemo')}
-              </NButton>
-              <NFlex>
-                {(['manager', 'member'] as const).map((role) => (
-                  <NButton
-                    secondary
-                    disabled={loading.value}
-                    onClick={() => {
-                      signingForm.name =
-                        role === 'manager' ? 'user011' : 'user002'
-                      signingForm.pwd = '123456'
-                      void handleLogin()
-                    }}
-                  >
-                    {t(role === 'manager' ? 'UseManager' : 'UseMember')}
-                  </NButton>
-                ))}
-              </NFlex>
-            </>
-          )}
-        </NFlex>
+        <NButton
+          block
+          type="primary"
+          size="large"
+          attrType="submit"
+          loading={loading.value}
+        >
+          {t('Login')}
+        </NButton>
+        {apiMockEnabled && (
+          <fieldset class="login__roles">
+            <legend>{t('DemoRoles')}</legend>
+            <div>
+              {[
+                ['user001', 'UseDemo'],
+                ['user011', 'UseManager'],
+                ['user002', 'UseMember'],
+              ].map(([name, label]) => (
+                <NButton
+                  key={name}
+                  secondary
+                  attrType="button"
+                  disabled={loading.value}
+                  onClick={() => {
+                    signingForm.name = name
+                    signingForm.pwd = '123456'
+                    void handleLogin()
+                  }}
+                >
+                  {t(label)}
+                </NButton>
+              ))}
+            </div>
+          </fieldset>
+        )}
       </RForm>
     )
   },

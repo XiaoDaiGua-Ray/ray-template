@@ -28,6 +28,7 @@ import type {
   ApiResponse,
   LoginResult,
   UserInput,
+  UserList,
 } from '@ray-template/api-contracts/admin'
 import {
   chartsSchema,
@@ -857,6 +858,96 @@ test('creation, case-insensitive uniqueness, filtering and serialization protect
   )
 })
 
+test('only credential managers see pending passwords for manageable list rows, without changing editor revisions', async () => {
+  await database.role.create({
+    data: {
+      value: 'credential-operator',
+      label: 'Credential operator',
+      permissions: {
+        create: [
+          { permissionCode: 'users:read' },
+          { permissionCode: 'users:credentials' },
+        ],
+      },
+    },
+  })
+  const actor = await create('credlist-actor', { role: 'credential-operator' })
+  const target = await create('credlist-target', { role: 'no-grants' })
+  const reader = await create('credlist-reader')
+
+  await setPassword(database, actor.username, password)
+  await setPassword(database, reader.username, password)
+  const token = (await login(actor.username)).accessToken
+  const readerToken = (await login(reader.username)).accessToken
+  const list = async (token: string) => {
+    const result = await request<UserList>('admin/users?username=credlist-', {
+      token,
+    })
+
+    assert.equal(result.status, 200)
+    assert.equal(result.body.data.total, 3)
+    assert.deepEqual(
+      v.parse(userListSchema, result.body.data),
+      result.body.data,
+    )
+
+    return new Map(result.body.data.items.map((item) => [item.id, item]))
+  }
+  const before = await list(token)
+
+  assert.deepEqual(before.get(actor.id), actor)
+  assert.deepEqual(before.get(reader.id), reader)
+  assert.deepEqual(before.get(target.id), {
+    ...target,
+    credentialPending: true,
+  })
+  assert.deepEqual((await list(readerToken)).get(target.id), target)
+  const path = 'admin/users/' + target.id
+  const editor = await request(path, { token })
+
+  assert.deepEqual(editor.body.data, target)
+  assert.ok(editor.body.revision)
+  const saved = await request(path + '/credential', {
+    token,
+    method: 'PUT',
+    body: { newPassword: password },
+  })
+
+  assert.equal(saved.status, 200)
+  assert.deepEqual((await list(token)).get(target.id), {
+    ...target,
+    credentialPending: false,
+  })
+  const updated = await request(path, { token })
+
+  assert.deepEqual(updated.body.data, target)
+  assert.equal(updated.body.revision, editor.body.revision)
+})
+
+test('user search treats SQL wildcard and escape characters as literal text', async () => {
+  const user = await create('literal_account', { name: '50% \\ Team' })
+
+  await create('literalXaccount', { name: '500 Team' })
+
+  const queries: Record<string, string>[] = [
+    { username: 'LITERAL_' },
+    { email: 'literal_account@' },
+    { name: '50%' },
+    { name: '\\' },
+  ]
+
+  for (const query of queries) {
+    const listed = await request<{ items: AdminUser[]; total: number }>(
+      'admin/users?' + new URLSearchParams(query),
+      { token: adminToken },
+    )
+
+    assert.equal(listed.status, 200)
+    assert.equal(listed.body.data.total, 1)
+    assert.equal(listed.body.data.items[0].id, user.id)
+  }
+})
+
 test('batch changes are all-or-none and current account remains protected', async () => {
   const user = await create('batch-target')
   const failedStatus = await request('admin/users/status', {
@@ -894,6 +985,93 @@ test('batch changes are all-or-none and current account remains protected', asyn
   )
 
   assert.equal(deleted.body.data.affected, 1)
+})
+
+test('batch authorization checks every role before changing users, sessions or audits', async () => {
+  await database.role.create({
+    data: {
+      value: 'batch-operator',
+      label: 'Operator',
+      permissions: {
+        create: [
+          { permissionCode: 'users:status' },
+          { permissionCode: 'users:delete' },
+        ],
+      },
+    },
+  })
+  const actor = await create('batch-operator', { role: 'batch-operator' })
+  const target = await create('batch-permitted', { role: 'no-grants' })
+  const protectedUser = await create('batch-protected')
+
+  await setPassword(database, actor.username, password)
+  await setPassword(database, target.username, password)
+  const token = (await login(actor.username)).accessToken
+  const targetToken = (await login(target.username)).accessToken
+  const ids = [target.id, protectedUser.id, 'missing-user']
+  const deniedStatus = await request('admin/users/status', {
+    method: 'PATCH',
+    token,
+    body: { ids, status: 'disabled' },
+  })
+  const deniedDelete = await request('admin/users/batch-delete', {
+    method: 'POST',
+    token,
+    body: { ids },
+  })
+
+  assert.equal(deniedStatus.status, 403)
+  assert.equal(deniedDelete.status, 403)
+  assert.equal(
+    (await request('admin/auth/session', { token: targetToken })).status,
+    200,
+  )
+  const audit = { where: { actorId: actor.id, resourceId: target.id } }
+
+  assert.equal(await database.auditLog.count(audit), 0)
+  const changed = await request<{ affected: number }>('admin/users/status', {
+    method: 'PATCH',
+    token,
+    body: { ids: [target.id, target.id], status: 'disabled' },
+  })
+
+  assert.equal(changed.body.data.affected, 1)
+  assert.equal(await database.auditLog.count(audit), 1)
+  assert.equal(
+    (await request('admin/auth/session', { token: targetToken })).status,
+    401,
+  )
+})
+
+test('status and deletion accept a full 500-user batch', async () => {
+  const ids = Array.from({ length: 500 }, (_, index) => 'bulk-' + index)
+
+  await database.user.createMany({
+    data: ids.map((id) => {
+      const user = input(id)
+
+      return { ...user, id, usernameKey: id, emailKey: user.email }
+    }),
+  })
+  const changed = await request<{ affected: number }>('admin/users/status', {
+    method: 'PATCH',
+    token: adminToken,
+    body: { ids, status: 'disabled' },
+  })
+
+  assert.equal(changed.status, 200)
+  assert.equal(changed.body.data.affected, ids.length)
+  const deleted = await request<{ affected: number }>(
+    'admin/users/batch-delete',
+    {
+      method: 'POST',
+      token: adminToken,
+      body: { ids },
+    },
+  )
+
+  assert.equal(deleted.status, 200)
+  assert.equal(deleted.body.data.affected, ids.length)
 })
 
 test('logout, expiry, password reset, disabling and role changes revoke effective access', async () => {

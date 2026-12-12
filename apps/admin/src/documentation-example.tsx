@@ -18,7 +18,7 @@ import type { AppRouteRecordRaw } from '@/router/types'
 import { expandRoutes } from '@/router/utils/expand-routes'
 import { joinRoutePath } from '@/router/utils/join-route-path'
 import { useSettingActions, useSettingGetters } from '@/store'
-import { useMemoryCache } from '@/utils/cache-backend'
+import { deferredBrowserStorage, useMemoryCache } from '@/utils/cache-backend'
 import { exampleFocusKey } from '@/views/demo/hooks/example-focus'
 import type { IconPackage } from '@ray-template/icons'
 import { iconSprites } from '@ray-template/icons/manifest'
@@ -103,7 +103,10 @@ const DocumentationExample = defineComponent({
       translate: t,
       iconUrl: (name, prefix) =>
         `${iconSprites[name.split('/')[0] as IconPackage]}#${prefix}-${name}`,
-      columnStorage: createStorage(window.sessionStorage, 'ray-doc-examples'),
+      columnStorage: createStorage(
+        deferredBrowserStorage('sessionStorage'),
+        'ray-doc-examples',
+      ),
       reportError: (message) => window.$message?.error(message),
       reportSuccess: (message) => window.$message?.success(message),
     })

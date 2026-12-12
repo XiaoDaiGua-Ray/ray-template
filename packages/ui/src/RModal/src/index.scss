@@ -12,6 +12,10 @@
 .r-modal {
   width: var(--r-modal-width);
 
+  &--bounded {
+    max-width: calc(100vw - 32px);
+  }
+
   &.n-card {
     width: var(--r-modal-card-width);
   }

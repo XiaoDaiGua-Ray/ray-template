@@ -1,6 +1,6 @@
 {
-  "title": "Ray Admin 工作台",
-  "description": "从这里打开业务示例、布局工具和开发文档。",
+  "title": "工作台",
+  "description": "管理成员和个人资料，或浏览下方示例。",
   "stack": "技术栈版本",
   "explore": "模板示例与文档",
   "projects": "项目管理",
@@ -33,5 +33,19 @@
     "interviews": "Ray 的面试题总结",
     "docs": "Ray Template 文档",
     "docsMirror": "Ray Template 文档（国内）"
-  }
+  },
+  "overview": "首页",
+  "accountDescription": "管理成员和个人资料。",
+  "workspace": "常用操作",
+  "users": "用户管理",
+  "usersDescription": "查看组织、成员资料和账号状态",
+  "routes": "路由配置",
+  "routesDescription": "调整菜单层级、页面和访问角色",
+  "profile": "个人信息",
+  "profileDescription": "编辑个人资料或修改登录密码",
+  "resources": "关于模板与开发资源",
+  "members": "成员概览",
+  "allUsers": "查看全部 {count} 人",
+  "loadFailed": "无法加载成员",
+  "noMembers": "暂无成员"
 }

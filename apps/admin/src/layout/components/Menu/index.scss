@@ -84,3 +84,39 @@
     margin-inline-start: auto;
   }
 }
+
+[data-r-style='modern'] .app-menu__sider {
+  .r-menu__logo {
+    margin-block-end: 8px;
+    border-block-end: 1px solid var(--r-line);
+  }
+
+  .n-menu-item-content--selected::before {
+    box-shadow: inset 3px 0 var(--r-theme-primary-color);
+  }
+}
+
+[data-r-style='material'] .app-menu__sider {
+  border-color: transparent;
+  .app-menu__body {
+    background: color-mix(
+      in srgb,
+      var(--r-theme-primary-color) 7%,
+      transparent
+    );
+  }
+  .r-menu__logo {
+    height: 76px;
+  }
+}
+
+[data-r-style='plain'] .app-menu__sider {
+  .r-menu__logo {
+    font-family: var(--r-font-mono);
+    font-size: 16px;
+    border-block-end: 1px solid var(--r-line);
+  }
+  .n-menu-item {
+    margin-block-start: 2px;
+  }
+}

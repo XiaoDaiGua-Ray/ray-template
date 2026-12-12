@@ -9,7 +9,12 @@ import {
   updateUserStatus,
 } from '@/api/admin'
 import { apiMockEnabled } from '@/api/admin/client'
-import type { AdminUser, UserOptions, UserStatus } from '@/api/admin/contracts'
+import type {
+  AdminUser,
+  UserList,
+  UserOptions,
+  UserStatus,
+} from '@/api/admin/contracts'
 import AccountPasswordForm from '@/app-components/app/AccountPasswordForm'
 import AppPageHeader from '@/app-components/app/AppPageHeader'
 import { useAccess, useI18n } from '@/hooks'
@@ -19,10 +24,10 @@ import {
   useSigningGetters,
 } from '@/store'
 import { RIcon } from '@ray-template/ui/icon'
-import { RTablePro } from '@ray-template/ui/table-pro'
+import { RTablePro, useTablePro } from '@ray-template/ui/table-pro'
 import type {
-  TableProInst,
   TableProSearchFieldConfig,
+  TableProSearchOptions,
 } from '@ray-template/ui/table-pro'
 import { useElementSize } from '@vueuse/core'
 import {
@@ -55,7 +60,7 @@ export default defineComponent({
     const { getSigningCallback } = useSigningGetters()
     const { restoreSession } = useSigningActions()
     const { getLocaleLanguage } = useSettingGetters()
-    const table = shallowRef<TableProInst>()
+    const [register, table] = useTablePro()
     const pageElement = shallowRef<HTMLElement>()
     const { width } = useElementSize(pageElement)
     const stacked = computed(() => width.value > 0 && width.value <= 850)
@@ -72,8 +77,14 @@ export default defineComponent({
         key: 'name',
         label: t('name'),
         placeholder: t('nameHint'),
+        fieldProps: { maxlength: 60 },
       },
-      { type: 'text', key: 'username', label: t('username') },
+      {
+        type: 'text',
+        key: 'username',
+        label: t('username'),
+        fieldProps: { maxlength: 32 },
+      },
       {
         type: 'select',
         key: 'status',
@@ -83,19 +94,37 @@ export default defineComponent({
           { value: 'disabled', label: t('disabled') },
         ],
       },
+      {
+        type: 'select',
+        key: 'role',
+        label: t('role'),
+        // 角色禁用仅限制分配，查询时仍需能选到只读角色。
+        options: options.value?.roles.map(({ value, label, labelKey }) => ({
+          value,
+          label: labelKey ? translate(labelKey) : label,
+        })),
+      },
+      {
+        type: 'text',
+        key: 'email',
+        label: t('email'),
+        fieldProps: { maxlength: 120, inputProps: { inputmode: 'email' } },
+      },
     ])
-    const search = computed(() => ({
+    const search = computed<TableProSearchOptions>(() => ({
       fields: searchFields.value,
-      defaultCollapsed: stacked.value,
+      defaultCollapsed: true,
     }))
     const checked = ref<(string | number)[]>([])
     const editorOpen = ref(false)
     const editing = shallowRef<AdminUser>()
     const editingRevision = ref<string>()
     const details = shallowRef<AdminUser>()
-    const credentialTarget = shallowRef<AdminUser>()
-    const loadingUser = ref('')
+    const credential = shallowRef<{ user: AdminUser; created: boolean }>()
+    const savingCredential = ref(false)
+    const loadingUser = shallowRef<{ id: string; edit: boolean }>()
     const busy = ref(false)
+    const actionsDisabled = computed(() => busy.value || !!loadingUser.value)
     const abort = new AbortController()
 
     onScopeDispose(() => abort.abort())
@@ -148,6 +177,14 @@ export default defineComponent({
     })
     const departmentLabel = (id: string) =>
       organization.value.byId.get(id)?.label ?? (id || t('allUsers'))
+    const listTitle = computed(() => {
+      const department = departmentLabel(departmentId.value)
+      const count = table.isReady.value
+        ? Object.keys(table.getSearchValues('applied')).length
+        : 0
+
+      return count ? t('filtered', { department, count }) : department
+    })
     const roleLabel = (value: string) => {
       const role = options.value?.roles.find((item) => item.value === value)
 
@@ -181,27 +218,56 @@ export default defineComponent({
       roleEditable(user) &&
       user.id !== getSigningCallback.value.id
     const saveCredential = async (password: string) => {
-      const target = credentialTarget.value
+      const target = credential.value
 
-      if (!target) return
+      if (!target || savingCredential.value) return
 
-      await setUserCredential(target.id, password)
-      credentialTarget.value = void 0
-      window.$message.success(translate('account.credentialSaved'))
+      savingCredential.value = true
+
+      try {
+        await setUserCredential(target.user.id, password)
+
+        if (abort.signal.aborted || target !== credential.value) return
+
+        credential.value = void 0
+        window.$message.success(translate('account.credentialSaved'))
+
+        if (table.isReady.value) {
+          await table.reload()
+
+          if (table.queryState.value?.failed)
+            window.$message.warning(t('refreshFailed'))
+        }
+      } finally {
+        savingCredential.value = false
+      }
     }
-    const reload = async () => {
+    const reload = async (reset = false) => {
       checked.value = []
-      await table.value?.reload(true)
+
+      if (!table.isReady.value) return
+
+      if (reset) {
+        departmentId.value = ''
+        await table.resetSearch()
+      } else await table.reload()
+
+      if (table.queryState.value?.failed)
+        window.$message.warning(t('refreshFailed'))
     }
-    const mutate = async (action: () => Promise<unknown>) => {
-      if (busy.value) return false
+    const mutate = async (action: () => Promise<unknown>, reset = false) => {
+      if (actionsDisabled.value) return false
 
       busy.value = true
 
       try {
         await action()
-        await reload()
+
+        if (abort.signal.aborted) return true
+
         window.$message.success(t('updated'))
+
+        await reload(reset)
 
         return true
       } catch (error) {
@@ -215,6 +281,8 @@ export default defineComponent({
     const confirmDelete = (ids: string[], name?: string) =>
       window.$dialog.warning({
         title: t('confirmDelete'),
+        maskClosable: false,
+        positiveButtonProps: { type: 'error' },
         content: name
           ? t('deleteOne', { name })
           : t('deleteMany', { count: ids.length }),
@@ -222,18 +290,21 @@ export default defineComponent({
         negativeText: t('cancel'),
         onPositiveClick: () => mutate(() => deleteUsers(ids)),
       })
-    const changeStatus = (ids: string[], status: UserStatus) =>
+    const changeStatus = (ids: string[], status: UserStatus, name?: string) =>
       window.$dialog.warning({
         title: t(status === 'enabled' ? 'confirmEnable' : 'confirmDisable'),
-        content: t('changeMany', { count: ids.length }),
+        content: name
+          ? t(status === 'enabled' ? 'enableNamed' : 'disableNamed', { name })
+          : t('changeMany', { count: ids.length }),
+        maskClosable: false,
         positiveText: t(status === 'enabled' ? 'enable' : 'disable'),
         negativeText: t('cancel'),
         onPositiveClick: () => mutate(() => updateUserStatus(ids, status)),
       })
     const openUser = async (id: string, edit = false) => {
-      if (loadingUser.value) return
+      if (actionsDisabled.value) return
 
-      loadingUser.value = id
+      loadingUser.value = { id, edit }
 
       try {
         const user = await getUser(id, abort.signal, (revision) => {
@@ -247,9 +318,9 @@ export default defineComponent({
           editorOpen.value = true
         } else details.value = user
       } catch (error) {
-        window.$message.error(errorText(error))
+        if (!abort.signal.aborted) window.$message.error(errorText(error))
       } finally {
-        loadingUser.value = ''
+        loadingUser.value = void 0
       }
     }
     const renderStatus = (row: AdminUser) => (
@@ -263,13 +334,12 @@ export default defineComponent({
     )
     const renderActions = (row: AdminUser) => {
       const enabled = row.status === 'enabled'
+      const canEdit = editable(row)
       const actions = [
         {
           key: 'edit',
-          visible: editable(row),
+          visible: compact.value && canEdit,
           label: t('edit'),
-          name: t('editNamed', { name: row.name }),
-          disabled: !!loadingUser.value || busy.value,
           run: () => void openUser(row.id, true),
         },
         {
@@ -279,33 +349,34 @@ export default defineComponent({
             row.id !== getSigningCallback.value.id &&
             roleEditable(row),
           label: t(enabled ? 'disable' : 'enable'),
-          name: t(enabled ? 'disableNamed' : 'enableNamed', { name: row.name }),
-          disabled: busy.value,
-          run: () => changeStatus([row.id], enabled ? 'disabled' : 'enabled'),
+          run: () =>
+            changeStatus([row.id], enabled ? 'disabled' : 'enabled', row.name),
         },
         {
           key: 'credential',
           visible: canSetCredential(row),
           label: translate('account.setPassword'),
-          name: translate('account.setPasswordFor', { name: row.name }),
           run: () => {
-            credentialTarget.value = row
+            credential.value = { user: row, created: false }
           },
         },
         {
           key: 'delete',
           visible: removable(row),
           label: t('delete'),
-          name: t('deleteNamed', { name: row.name }),
-          disabled: busy.value,
           run: () => confirmDelete([row.id], row.name),
         },
       ].filter((action) => action.visible)
+      const loading = loadingUser.value
+      const current = loading?.id === row.id
+      // 当前按钮的 loading 会阻止重复操作。保留它的焦点，弹窗关闭时才能回到原行。
+      const viewing = current && !loading.edit
+      const editingRow = current && loading.edit
 
       return (
         <NFlex
           class="user-management__row-actions"
-          size={compact.value ? 5 : 'small'}
+          size={compact.value ? 6 : 12}
           wrap={false}
           align="center"
         >
@@ -313,134 +384,179 @@ export default defineComponent({
             text
             size="small"
             aria-label={t('viewNamed', { name: row.name })}
-            loading={loadingUser.value === row.id}
+            loading={viewing}
+            disabled={actionsDisabled.value && !viewing}
             onClick={() => void openUser(row.id)}
           >
             {t('view')}
           </NButton>
-          {compact.value
-            ? actions.length > 0 && (
-                <NDropdown
-                  trigger="click"
-                  options={actions.map(({ key, label, disabled }) => ({
-                    key,
-                    label,
-                    disabled,
-                  }))}
-                  onSelect={(key) =>
-                    actions.find((action) => action.key === key)?.run()
-                  }
-                >
-                  <NButton
-                    text
-                    size="small"
-                    aria-label={t('moreNamed', { name: row.name })}
-                    aria-haspopup="menu"
-                  >
-                    <RIcon name="action/more" size={16} aria-hidden="true" />
-                  </NButton>
-                </NDropdown>
-              )
-            : actions.map((action) => (
-                <NButton
-                  key={action.key}
-                  text
-                  type={
-                    action.key === 'delete'
-                      ? 'error'
-                      : action.key === 'edit'
-                        ? 'primary'
-                        : 'default'
-                  }
-                  size="small"
-                  aria-label={action.name}
-                  disabled={action.disabled}
-                  onClick={action.run}
-                >
-                  {action.label}
-                </NButton>
-              ))}
+          {!compact.value && canEdit && (
+            <NButton
+              text
+              size="small"
+              type="primary"
+              aria-label={t('editNamed', { name: row.name })}
+              loading={editingRow}
+              disabled={actionsDisabled.value && !editingRow}
+              onClick={() => void openUser(row.id, true)}
+            >
+              {t('edit')}
+            </NButton>
+          )}
+          {actions.length > 0 && (
+            <NDropdown
+              trigger="click"
+              options={actions.map(({ key, label }) => ({ key, label }))}
+              disabled={actionsDisabled.value}
+              onSelect={(key) => {
+                if (!actionsDisabled.value)
+                  actions.find((action) => action.key === key)?.run()
+              }}
+            >
+              <NButton
+                text
+                size="small"
+                aria-label={t('moreNamed', { name: row.name })}
+                aria-haspopup="menu"
+                loading={compact.value && current && loading.edit}
+                disabled={actionsDisabled.value}
+              >
+                <RIcon name="action/more" size={18} aria-hidden="true" />
+              </NButton>
+            </NDropdown>
+          )}
         </NFlex>
       )
     }
-    const columns = computed<DataTableColumns<AdminUser>>(() => {
-      const actionColumn: DataTableColumn<AdminUser> = {
-        title: t('actions'),
-        key: 'actions',
-        fixed: stacked.value ? void 0 : 'right',
-        width: compact.value
-          ? 100
-          : hasPermission('users:credentials')
-            ? 300
-            : 240,
-        allowExport: false,
-        render: renderActions,
-      }
-      const result: DataTableColumns<AdminUser> = [
-        {
-          type: 'selection',
-          width: 44,
-          disabled: (row) =>
-            row.id === getSigningCallback.value.id || !roleEditable(row),
-        },
-        {
-          title: t('name'),
-          key: 'name',
-          width: compact.value ? 116 : void 0,
-          minWidth: compact.value ? 116 : 155,
-          render: (row) => (
-            <div class="user-management__identity">
-              <strong>{row.name}</strong>
-              <span>{row.username}</span>
-              {compact.value && renderStatus(row)}
-            </div>
-          ),
-        },
-        ...(compact.value ? [actionColumn] : []),
-        {
-          title: t('email'),
-          key: 'email',
-          minWidth: 210,
-          ellipsis: { tooltip: true },
-        },
-        {
-          title: t('department'),
-          key: 'departmentId',
-          width: 130,
-          render: (row) => departmentLabel(row.departmentId),
-        },
-        {
-          title: t('role'),
-          key: 'role',
-          width: 110,
-          render: (row) => roleLabel(row.role),
-        },
-        {
-          title: t('status'),
-          key: 'status',
-          width: 90,
-          render: renderStatus,
-        },
-        ...(compact.value ? [] : [actionColumn]),
-      ]
+    const columns = computed<DataTableColumns<UserList['items'][number]>>(
+      () => {
+        const actionColumn: DataTableColumn<AdminUser> = {
+          title: t('actions'),
+          key: 'actions',
+          fixed: stacked.value ? void 0 : 'right',
+          width: !compact.value && hasPermission('users:update') ? 146 : 104,
+          allowExport: false,
+          render: renderActions,
+        }
+        const result: DataTableColumns<UserList['items'][number]> = [
+          {
+            type: 'selection',
+            width: 44,
+            disabled: (row) =>
+              row.id === getSigningCallback.value.id || !roleEditable(row),
+          },
+          {
+            title: t('name'),
+            key: 'name',
+            minWidth: 128,
+            render: (row) => (
+              <div class="user-management__identity">
+                <strong>{row.name}</strong>
+                <span>{row.username}</span>
+                {row.credentialPending && canSetCredential(row) && (
+                  <NButton
+                    text
+                    class="user-management__pending"
+                    aria-label={translate('account.setPasswordFor', {
+                      name: row.name,
+                    })}
+                    disabled={actionsDisabled.value}
+                    onClick={() => {
+                      credential.value = { user: row, created: false }
+                    }}
+                  >
+                    <RIcon name="action/lock" size={14} aria-hidden="true" />
+                    {t('pending')}
+                  </NButton>
+                )}
+                {compact.value && (
+                  <NFlex size={6} align="center">
+                    {renderStatus(row)}
+                    <span>{roleLabel(row.role)}</span>
+                  </NFlex>
+                )}
+              </div>
+            ),
+          },
+          ...(compact.value ? [actionColumn] : []),
+          {
+            title: t('department'),
+            key: 'departmentId',
+            width: 110,
+            ellipsis: { tooltip: true },
+            render: (row) => departmentLabel(row.departmentId),
+          },
+          {
+            title: t('role'),
+            key: 'role',
+            width: 106,
+            ellipsis: { tooltip: true },
+            render: (row) => roleLabel(row.role),
+          },
+          {
+            title: t('status'),
+            key: 'status',
+            width: 86,
+            render: renderStatus,
+          },
+          {
+            title: t('email'),
+            key: 'email',
+            width: 180,
+            ellipsis: { tooltip: true },
+          },
+          ...(compact.value ? [] : [actionColumn]),
+        ]
 
-      return hasPermission(['users:delete', 'users:status'], 'any')
-        ? result
-        : result.filter((column) => column.type !== 'selection')
+        return hasPermission(['users:delete', 'users:status'], 'any')
+          ? result
+          : result.filter((column) => column.type !== 'selection')
+      },
+    )
+    // 窄屏首屏只展示选择、身份和操作。其他列保留在横向滚动区，仍可导出和配置。
+    const scrollX = computed(() => {
+      if (!compact.value) return 800
+
+      const extra = columns.value.reduce(
+        (size, column) =>
+          'key' in column && column.key !== 'actions' && column.key !== 'name'
+            ? size + Number(column.width)
+            : size,
+        0,
+      )
+
+      return `calc(max(280px, 100cqi) + ${extra}px)`
     })
     const closeEditor = () => {
       editorOpen.value = false
       editing.value = void 0
+      editingRevision.value = void 0
     }
     const saved = async (user: AdminUser) => {
       const created = !editing.value
 
       closeEditor()
-      window.$message.success(
-        created ? translate('account.userCreated') : t('saved'),
-      )
 
-      if (user.id === getSigningCallback.value.id) await restoreSession()
+      if (!created) window.$message.success(t('saved'))
+      else if (user.status === 'disabled')
+        window.$message.success(translate('account.createdDisabled'))
+      else if (canSetCredential(user)) {
+        // 先释放编辑器的焦点锁，避免两个弹窗同时接管键盘。
+        await nextTick()
+
+        if (abort.signal.aborted) return
+
+        credential.value = { user, created: true }
+      } else window.$message.success(translate('account.createdNoCredential'))
+
+      if (user.id === getSigningCallback.value.id) {
+        try {
+          await restoreSession()
+        } catch {
+          if (!abort.signal.aborted)
+            window.$message.warning(t('sessionRefreshFailed'))
+        }
+      }
 
       await reload()
     }
@@ -450,12 +566,8 @@ export default defineComponent({
         content: t('resetConfirm'),
         positiveText: t('reset'),
         negativeText: t('cancel'),
-        onPositiveClick: () =>
-          mutate(async () => {
-            await resetDemoUsers()
-            departmentId.value = ''
-            await table.value?.resetSearch()
-          }),
+        maskClosable: false,
+        onPositiveClick: () => mutate(resetDemoUsers, true),
       })
 
     const canReset = computed(
@@ -474,19 +586,14 @@ export default defineComponent({
         ]}
       >
         <AppPageHeader
-          eyebrow="WORKSPACE / USERS"
+          eyebrow={translate('menu.SystemManagement')}
           title={t('title')}
-          description={t(
-            apiMockEnabled
-              ? compact.value
-                ? 'descriptionMockCompact'
-                : 'descriptionMock'
-              : 'descriptionServer',
-          )}
+          description={apiMockEnabled ? t('descriptionMockCompact') : ''}
         >
           {hasPermission('users:create') && (
             <NButton
               type="primary"
+              disabled={!options.value || actionsDisabled.value}
               onClick={() => {
                 editing.value = void 0
                 editorOpen.value = true
@@ -495,50 +602,39 @@ export default defineComponent({
               <RIcon name="action/add" /> {t('createUser')}
             </NButton>
           )}
-          {compact.value ? (
-            <NDropdown
-              trigger="click"
-              options={[
-                ...(canReset.value
-                  ? [{ key: 'reset', label: t('reset'), disabled: busy.value }]
-                  : []),
-                { key: 'contract', label: t('apiContract') },
-              ]}
-              onSelect={(key) => {
-                if (key === 'contract')
-                  window.open(contractUrl, '_blank', 'noopener,noreferrer')
-                else if (key === 'reset' && canReset.value && !busy.value)
-                  reset()
-              }}
+          <NDropdown
+            trigger="click"
+            options={[
+              ...(canReset.value
+                ? [
+                    {
+                      key: 'reset',
+                      label: t('reset'),
+                      disabled: !options.value || actionsDisabled.value,
+                    },
+                  ]
+                : []),
+              { key: 'contract', label: t('apiContract') },
+            ]}
+            onSelect={(key) => {
+              if (key === 'contract')
+                window.open(contractUrl, '_blank', 'noopener,noreferrer')
+              else if (
+                key === 'reset' &&
+                canReset.value &&
+                !actionsDisabled.value
+              )
+                reset()
+            }}
+          >
+            <NButton
+              secondary
+              aria-label={translate('appComponents.moreActions')}
+              aria-haspopup="menu"
             >
-              <NButton
-                secondary
-                aria-label={translate('appComponents.moreActions')}
-                aria-haspopup="menu"
-              >
-                <RIcon name="action/more" aria-hidden="true" />
-              </NButton>
-            </NDropdown>
-          ) : (
-            <>
-              {canReset.value && (
-                <NButton secondary disabled={busy.value} onClick={reset}>
-                  {t('reset')}
-                </NButton>
-              )}
-              <NButton
-                tag="a"
-                {...{
-                  href: contractUrl,
-                  target: '_blank',
-                  rel: 'noreferrer',
-                }}
-                secondary
-              >
-                {t('apiContract')}
-              </NButton>
-            </>
-          )}
+              <RIcon name="action/more" aria-hidden="true" />
+            </NButton>
+          </NDropdown>
         </AppPageHeader>
         <NSpin show={optionLoading.value}>
           {optionError.value ? (
@@ -588,7 +684,7 @@ export default defineComponent({
                         <>
                           <NButton
                             size="small"
-                            disabled={busy.value}
+                            disabled={actionsDisabled.value}
                             onClick={() =>
                               changeStatus(checked.value.map(String), 'enabled')
                             }
@@ -597,7 +693,7 @@ export default defineComponent({
                           </NButton>
                           <NButton
                             size="small"
-                            disabled={busy.value}
+                            disabled={actionsDisabled.value}
                             onClick={() =>
                               changeStatus(
                                 checked.value.map(String),
@@ -614,7 +710,7 @@ export default defineComponent({
                           size="small"
                           type="error"
                           secondary
-                          disabled={busy.value}
+                          disabled={actionsDisabled.value}
                           onClick={() =>
                             confirmDelete(checked.value.map(String))
                           }
@@ -626,14 +722,15 @@ export default defineComponent({
                   )}
                   <RTablePro
                     autoHeight={!stacked.value}
-                    ref={table}
-                    title={departmentLabel(departmentId.value)}
+                    onRegister={register}
+                    title={listTitle.value}
                     request={getUsers}
                     params={queryParams.value}
                     columns={columns.value}
                     v-model:checkedRowKeys={checked.value}
                     columnStateKey="system:users"
-                    scrollX={1060}
+                    size="small"
+                    scrollX={scrollX.value}
                     pageSize={10}
                     pagination={pagination}
                     search={search.value}
@@ -674,20 +771,33 @@ export default defineComponent({
           />
         )}
         <NModal
-          show={!!credentialTarget.value}
+          show={!!credential.value}
           onUpdateShow={(show) => {
-            if (!show) credentialTarget.value = void 0
+            if (!show && !savingCredential.value) credential.value = void 0
           }}
           preset="card"
           class="user-management__modal user-management__modal--details"
           title={translate('account.setPasswordFor', {
-            name: credentialTarget.value?.name ?? '',
+            name: credential.value?.user.name ?? '',
           })}
-          aria-label={translate('account.setPassword')}
+          aria-label={translate('account.setPasswordFor', {
+            name: credential.value?.user.name ?? '',
+          })}
           maskClosable={false}
+          closable={!savingCredential.value}
+          closeOnEsc={!savingCredential.value}
         >
-          {credentialTarget.value && (
+          {credential.value && (
             <NFlex vertical>
+              {credential.value.created && (
+                <NAlert type="success" {...{ role: 'status' }}>
+                  {translate('account.userCreated')}
+                </NAlert>
+              )}
+              <p>
+                {t('username')} ·{' '}
+                <strong>{credential.value.user.username}</strong>
+              </p>
               <p>
                 {translate(
                   apiMockEnabled
@@ -696,7 +806,8 @@ export default defineComponent({
                 )}
               </p>
               <AccountPasswordForm
-                username={credentialTarget.value.username}
+                key={credential.value.user.id}
+                username={credential.value.user.username}
                 save={saveCredential}
               />
             </NFlex>
@@ -709,6 +820,7 @@ export default defineComponent({
           }}
           preset="card"
           class="user-management__modal user-management__modal--details"
+          closeFocusable
           title={t('details')}
           aria-label={t('details')}
         >

@@ -47,7 +47,7 @@ export default defineComponent({
 | `dialogWidth` | `446`   | Width with `preset="dialog"`. |
 | `fullscreen`  | `false` | Card preset only.             |
 
-Widths accept numbers or CSS dimensions. `fullscreen` stretches the card across the viewport and scrolls overflowing body content. It is a layout mode outside the browser Fullscreen API. Slots such as `default`, `header`, and `footer` are forwarded with their Naive UI preset behavior.
+Widths accept numbers or CSS dimensions. Regular modals default to a maximum width of `calc(100vw - 32px)`, leaving 16px on each side of a narrow viewport. Set an inline `max-width` to override the limit. `fullscreen` stretches the card across the viewport and scrolls overflowing body content. It is a layout mode outside the browser Fullscreen API. Slots such as `default`, `header`, and `footer` are forwarded with their Naive UI preset behavior.
 
 ## Interactive example {#交互示例}
 

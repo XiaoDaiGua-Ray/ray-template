@@ -51,3 +51,20 @@ export const getStorageInstance = (
   type === 'localStorage'
     ? (exampleStorage?.localStorage ?? window.localStorage)
     : (exampleStorage?.sessionStorage ?? window.sessionStorage)
+
+/**
+ *
+ * @param type UI 偏好使用的浏览器存储区域
+ *
+ * @description
+ * 浏览器可能在读取存储属性时就拒绝访问。将读取推迟到 Pinia 和列设置各自的异常处理范围内。
+ *
+ * @returns 保留浏览器存储原有键、格式和错误行为的读写接口。
+ */
+export const deferredBrowserStorage = (
+  type: 'localStorage' | 'sessionStorage',
+): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> => ({
+  getItem: (key) => window[type].getItem(key),
+  setItem: (key, value) => window[type].setItem(key, value),
+  removeItem: (key) => window[type].removeItem(key),
+})

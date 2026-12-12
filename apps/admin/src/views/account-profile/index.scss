@@ -1,14 +1,13 @@
 .r-account-profile {
   container: account-profile / inline-size;
   display: grid;
-  gap: 24px;
+  gap: 18px;
   max-inline-size: 1160px;
   margin-inline: auto;
-  padding-block: 10px 28px;
+  padding-block: 0 20px;
 
-  .r-page-header {
-    padding-block-end: 16px;
-    border-block-end: 1px solid var(--r-line);
+  .r-page-header__eyebrow {
+    display: none;
   }
 
   &__summary,
@@ -94,7 +93,7 @@
   &__workspace {
     display: grid;
     align-items: start;
-    gap: 24px;
+    gap: 18px;
   }
 
   &__navigation {

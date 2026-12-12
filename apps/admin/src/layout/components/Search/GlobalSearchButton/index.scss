@@ -6,16 +6,36 @@
   font-family: inherit;
   text-align: center;
   cursor: pointer;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--r-control-radius);
+  color: var(--r-text-muted);
+  background: var(--r-surface);
   text-decoration: none;
   display: inline-flex;
   flex-wrap: nowrap;
   flex-shrink: 0;
   align-items: center;
-  border: var(--n-border);
+  border: 1px solid var(--r-line);
   transition: border-color 0.3s var(--n-bezier);
 }
 
 .global-search__btn-wrapper:hover .global-search-btn__label {
-  border: var(--n-border-hover);
+  border-color: var(--r-control-border);
+}
+
+.global-search__btn-wrapper.n-button {
+  margin-inline-end: 12px;
+  padding-inline: 12px 8px;
+  color: var(--r-text-secondary);
+  background: var(--r-surface-muted);
+
+  .global-search-btn__label {
+    margin-inline-start: clamp(4px, 3vw, 52px);
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 1050px) {
+  .global-search__btn-wrapper.n-button .global-search-btn__label {
+    display: none;
+  }
 }

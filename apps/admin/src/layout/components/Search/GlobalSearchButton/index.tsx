@@ -18,14 +18,10 @@ export default defineComponent({
       const operatingSystem = detectOperatingSystem()
 
       if (operatingSystem === 'MacOS') {
-        return '⌘ + K'
+        return '⌘ K'
       }
 
-      if (operatingSystem === 'Windows') {
-        return 'CTRL + K'
-      }
-
-      return 'CTRL + K'
+      return 'Ctrl K'
     }
 
     const click = (e: MouseEvent) => {
@@ -47,10 +43,9 @@ export default defineComponent({
     return (
       <NButton
         bordered={false}
-        onClick={click.bind(this)}
-        round
+        onClick={click}
+        class="global-search__btn-wrapper"
         tertiary
-        style="margin-right: 16px"
       >
         {{
           icon: () => <RIcon name="action/search" />,

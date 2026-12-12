@@ -135,11 +135,16 @@ const removeStorage: RemoveStorageFC = (key, storageType, options) => {
         return
       }
 
-      for (let index = storage.length - 1; index >= 0; index--) {
+      // 删除键可能改变 Storage 的枚举顺序，先收集匹配项，避免跳过同一命名空间的键。
+      const keys: string[] = []
+
+      for (let index = 0; index < storage.length; index++) {
         const storedKey = storage.key(index)
 
-        if (storedKey?.startsWith(prefix)) storage.removeItem(storedKey)
+        if (storedKey?.startsWith(prefix)) keys.push(storedKey)
       }
+
+      for (const storedKey of keys) storage.removeItem(storedKey)
     } catch (error) {
       console.error(
         `[removeStorage]: Failed to remove stored data for key '${key}'`,

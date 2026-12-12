@@ -1,6 +1,6 @@
 import './index.scss'
 import { useI18n, useMaximize, useSiderBar, useSpinning } from '@/hooks'
-import { FORBIDDEN_ROUTE_PATH } from '@/router/constant'
+import { FORBIDDEN_ROUTE_PATH, WELCOME_ROUTE_PATH } from '@/router/constant'
 import {
   useMenuActions,
   useMenuGetters,
@@ -372,7 +372,18 @@ export default defineComponent({
         element.scrollWidth - element.clientWidth - element.scrollLeft > 1
     }
 
-    useResizeObserver([scroller, tagsRef], syncScroll)
+    useResizeObserver([scroller, tagsRef], (entries) => {
+      // 旋转手机、收展侧栏或显示滚动按钮都可能收窄可视区。用户手动滚动时不抢回位置。
+      if (entries.some(({ target }) => target === scroller.value)) {
+        const active = tagsRef.value?.querySelector<HTMLElement>(
+          '.menu-tag__item--active',
+        )
+
+        if (active) revealTag(active)
+      }
+
+      syncScroll()
+    })
 
     const scrollX = (direction: 'left' | 'right') => {
       const element = scroller.value
@@ -476,6 +487,7 @@ export default defineComponent({
       scrollRef,
       tagsRef,
       showingForbidden,
+      showingWelcome: computed(() => route.path === WELCOME_ROUTE_PATH),
       closeStatus,
       actionDropdownSelect,
       actionState,
@@ -497,6 +509,8 @@ export default defineComponent({
       actionDropdownSelect,
       reload,
     } = this
+
+    if (!getMenuTagOptions.length && this.showingWelcome) return null
 
     return (
       <div class="menu-tag">

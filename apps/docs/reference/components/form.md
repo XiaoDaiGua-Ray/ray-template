@@ -72,7 +72,9 @@ export default defineComponent({
 | `onFinish`           | 无      | Enter 校验完成回调。自定义提交按钮要自行调用 `validate()` 并执行提交。                             |
 | `onRegister(inst)`   | 无      | 挂载后传出 Naive UI Form 实例。接受单函数或回调数组。                                              |
 
-输入法确认、多行换行、组合框、按钮、修饰键和已被控件 `preventDefault()` 的 Enter 保留原生行为。键盘提交的校验失败由表单展示；`onFinish` 的异常交给 Vue 的错误处理。调用 `useForm.validate()` 仍需处理其 Promise 拒绝。组件没有把 Form 方法直接暴露为模板 ref。
+启用 `submitWhenEnter` 后，单行输入框的 Enter 由组件处理。加载、禁用、校验或提交期间，重复 Enter 不会触发原生提交。异步校验完成前若响应式模型发生变化、表单进入加载或禁用状态，或关闭了 `submitWhenEnter`，本次校验不会调用 `onFinish`。完成编辑后可重新提交。
+
+输入法确认、多行换行、组合框、按钮、修饰键和已被控件 `preventDefault()` 的 Enter 保留原生行为。键盘提交的校验失败由表单展示。`onFinish` 的异常交给 Vue 的错误处理。调用 `useForm.validate()` 仍需处理其 Promise 拒绝。组件没有把 Form 方法直接暴露为模板 ref。
 
 ## useForm
 

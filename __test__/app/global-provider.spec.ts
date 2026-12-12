@@ -26,6 +26,7 @@ it('reuses the global message instance across themes and removes its host on unm
     store.updateSettingState('appTheme', 'dark')
     await nextTick()
     expect(window.$message).toBe(message)
+    expect(document.documentElement.dataset.rStyle).toBe('material')
     expect(
       document.documentElement.style.getPropertyValue('--r-token-primary'),
     ).toBe('#d6bbff')

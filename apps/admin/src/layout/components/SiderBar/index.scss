@@ -139,3 +139,18 @@
     transition: none;
   }
 }
+
+@media (max-width: 768px) {
+  .layout-header {
+    block-size: 54px;
+    .layout-header__menu-toggle {
+      flex-shrink: 0;
+    }
+  }
+}
+
+@media (max-width: 360px) {
+  .layout-header .layout-header__actions {
+    column-gap: 0 !important;
+  }
+}

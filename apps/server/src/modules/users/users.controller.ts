@@ -30,8 +30,8 @@ export class UsersController {
 
   @Get()
   @RequirePermission('users:read')
-  list(@Query() query: Request['query']) {
-    return this.users.list(queryInput(query))
+  list(@Query() query: Request['query'], @Req() request: AuthenticatedRequest) {
+    return this.users.list(queryInput(query), authFrom(request))
   }
 
   @Get(':id')

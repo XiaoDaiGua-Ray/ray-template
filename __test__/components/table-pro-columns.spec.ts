@@ -78,6 +78,27 @@ it('stores only hidden leaf keys, restores them on mount, and isolates separate 
   }
 })
 
+it('keeps column visibility usable when the browser blocks the storage getter', () => {
+  const scope = effectScope()
+  const access = vi
+    .spyOn(window, 'localStorage', 'get')
+    .mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+
+  try {
+    const state = scope.run(() => useColumnVisibility(columns, ref('blocked')))!
+
+    state.setColumnVisible('email', false)
+    expect(state.hiddenKeys.value.has('email')).toBe(true)
+    state.resetColumns()
+    expect(state.visibleColumns.value).toBe(columns.value)
+  } finally {
+    scope.stop()
+    access.mockRestore()
+  }
+})
+
 it('ignores stale keys, shows new columns, and keeps one data column visible', async () => {
   localStorage.setItem(
     cacheKey('directory'),

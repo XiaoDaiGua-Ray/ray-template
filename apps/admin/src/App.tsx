@@ -11,6 +11,7 @@ import {
 } from '@/app-config'
 import { useI18n } from '@/hooks/template/useI18n'
 import { useSettingGetters } from '@/store'
+import { deferredBrowserStorage } from '@/utils/cache-backend'
 import type { IconPackage } from '@ray-template/icons'
 import { iconSprites } from '@ray-template/icons/manifest'
 import { provideUiServices } from '@ray-template/ui/services'
@@ -32,7 +33,10 @@ export default defineComponent({
       dark: () => getAppTheme.value,
       chartTheme: () => APP_THEME.echartTheme ?? `ray-${getThemeStyle.value}`,
       translate: t,
-      columnStorage: createStorage(window.localStorage, APP_CATCH_KEY_PREFIX),
+      columnStorage: createStorage(
+        deferredBrowserStorage('localStorage'),
+        APP_CATCH_KEY_PREFIX,
+      ),
       reportError: (message) => window.$message?.error(message),
       reportSuccess: (message) => window.$message?.success(message),
       iconUrl: (name, prefix) =>

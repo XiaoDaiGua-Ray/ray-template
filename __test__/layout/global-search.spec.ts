@@ -166,3 +166,32 @@ it('does not navigate while composing and supports keyboard result focus and Ent
     vi.unstubAllGlobals()
   }
 })
+
+it('leaves the search shortcut to an open modal and re-enables it when the modal closes', async () => {
+  const { app } = await setupMiniApp()
+  const wrapper = mount(GlobalSearch, { global: { plugins: [router] } })
+  const modal = document.createElement('div')
+
+  modal.setAttribute('aria-modal', 'true')
+  document.body.append(modal)
+  const search = () =>
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'k',
+        metaKey: true,
+        cancelable: true,
+      }),
+    )
+
+  try {
+    search()
+    expect(wrapper.emitted('update:show')).toBeUndefined()
+    modal.remove()
+    search()
+    expect(wrapper.emitted('update:show')).toEqual([[true]])
+  } finally {
+    modal.remove()
+    wrapper.unmount()
+    app.unmount()
+  }
+})

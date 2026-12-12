@@ -320,6 +320,46 @@ it('serializes remote search once per submit and reuses the applied snapshot whe
   }
 })
 
+it('isolates nested transformed query parameters from search listeners', async () => {
+  const [register, actions] = useTablePro()
+  const request = vi.fn(async (_params: TableProParams) => ({
+    data: [],
+    total: 20,
+  }))
+  const wrapper = mount(RTablePro, {
+    props: {
+      columns,
+      request,
+      onRegister: register,
+      search: {
+        fields: [
+          {
+            key: 'name',
+            label: 'Name',
+            type: 'text',
+            transform: (name) => ({ criteria: { name } }),
+          },
+        ],
+      },
+      onSearch: ({ params }) => {
+        const criteria = params.criteria as { name: string }
+
+        criteria.name = 'outside'
+      },
+    },
+  })
+
+  try {
+    actions.setSearchValues({ name: 'Ada' })
+    await actions.submitSearch()
+    expect(request.mock.lastCall?.[0].criteria).toEqual({ name: 'Ada' })
+    await actions.setPage(2)
+    expect(request.mock.lastCall?.[0].criteria).toEqual({ name: 'Ada' })
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 it('expands a collapsed field when validation rejects and preserves the last query', async () => {
   const [register, actions] = useTablePro()
   const request = vi.fn(async (_params: TableProParams) => ({

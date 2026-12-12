@@ -1,5 +1,6 @@
 import { APP_CATCH_KEY } from '@/app-config'
 import type { AppMenuOption } from '@/types'
+import { deferredBrowserStorage } from '@/utils/cache-backend'
 import { piniaSettingStore } from '../setting'
 import type { KeepAliveStoreState } from './types'
 
@@ -64,7 +65,7 @@ export const piniaKeepAliveStore = defineStore(
   {
     persist: {
       key: APP_CATCH_KEY.appPiniaKeepAliveStore,
-      storage: window.sessionStorage,
+      storage: deferredBrowserStorage('sessionStorage'),
       pick: ['keepAliveInclude'],
     },
   },

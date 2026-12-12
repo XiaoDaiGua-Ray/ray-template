@@ -376,7 +376,8 @@ export default defineComponent({
       if (reason) {
         emit('search', {
           values: copySearchValues(snapshot.values),
-          params: copySearchValues(snapshot.params),
+          // transform 可返回嵌套参数，事件处理器不应修改即将请求的快照。
+          params: cloneDeep(snapshot.params),
           reason,
         })
       }

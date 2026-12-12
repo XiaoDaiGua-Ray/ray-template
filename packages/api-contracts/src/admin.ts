@@ -162,7 +162,19 @@ export async function editRevision(value: unknown): Promise<string> {
 }
 
 export const userListSchema = v.object({
-  items: v.array(userSchema),
+  items: v.array(
+    v.object({
+      ...userSchema.entries,
+      credentialPending: v.optional(
+        v.pipe(
+          v.boolean(),
+          v.description(
+            'True when no password is configured. Only returned for other accounts whose credentials the caller can manage.',
+          ),
+        ),
+      ),
+    }),
+  ),
   total: v.pipe(v.number(), v.integer(), v.minValue(0)),
 })
 export type UserList = v.InferOutput<typeof userListSchema>

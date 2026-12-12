@@ -51,13 +51,24 @@ function run(command, args, env = process.env) {
   })
 }
 
-function configuration() {
+function readSettings(expected = null) {
   if (!existsSync(envFile))
     throw new Error(
       'Run pnpm fullstack:setup first (or pnpm fullstack:setup --external with DATABASE_URL and REDIS_URL).',
     )
 
-  return { ...parseEnv(readFileSync(envFile, 'utf8')), ...process.env }
+  const source = readFileSync(envFile, 'utf8')
+
+  if (expected !== null && source !== expected)
+    throw new Error(
+      'Configuration changed during setup. Retry using the saved settings.',
+    )
+
+  return source
+}
+
+function configuration(expected) {
+  return { ...parseEnv(readSettings(expected)), ...process.env }
 }
 
 function envEntry(key, value) {
@@ -73,7 +84,7 @@ function envEntry(key, value) {
   )
 }
 
-function updateSettings(source, saved, changes) {
+function updatedSettings(source, saved, changes) {
   const missing = new Set(Object.keys(changes))
   const lines = source.split('\n').map((line) => {
     const key = /^\s*(?:export\s+)?(\w+)\s*=/u.exec(line)?.[1]
@@ -94,6 +105,10 @@ function updateSettings(source, saved, changes) {
       'Update the connection settings in apps/server/.env.local explicitly.',
     )
 
+  return content
+}
+
+function replaceSettings(source, content) {
   const temporary = new URL(
     `.env.setup-${randomBytes(8).toString('hex')}.local`,
     envFile,
@@ -102,11 +117,7 @@ function updateSettings(source, saved, changes) {
   writeFileSync(temporary, content, { flag: 'wx', mode: 0o600 })
 
   try {
-    if (readFileSync(envFile, 'utf8') !== source)
-      throw new Error(
-        'Configuration changed during setup. Retry using the saved settings.',
-      )
-
+    readSettings(source)
     renameSync(temporary, envFile)
   } finally {
     rmSync(temporary, { force: true })
@@ -327,6 +338,7 @@ try {
     const source = existsSync(envFile) ? readFileSync(envFile, 'utf8') : null
     const saved = parseEnv(source ?? '')
     const changes = {}
+    let updated
 
     const connectionKeys = ['DATABASE_URL', 'REDIS_URL']
 
@@ -417,14 +429,15 @@ try {
           process.env.JWT_SECRET ?? randomBytes(32).toString('base64url')
 
       if (Object.keys(changes).length) {
-        updateSettings(source, saved, changes)
+        updated = updatedSettings(source, saved, changes)
+        replaceSettings(source, updated)
         console.log(
           `Updated apps/server/.env.local (${Object.keys(changes).join(', ')}).`,
         )
       }
     }
 
-    const env = configuration()
+    const env = configuration(updated ?? source)
 
     if (!external && env.RAY_FULLSTACK_SERVICES === 'external')
       throw new Error(
@@ -462,8 +475,27 @@ try {
         await checkRedis(env)
       }
 
-      await run(pnpm, ['server:db:migrate'], env)
-      await run(pnpm, ['server:db:seed'], env)
+      try {
+        await run(pnpm, ['server:db:migrate'], env)
+        await run(pnpm, ['server:db:seed'], env)
+      } catch (error) {
+        // 首次生成的管理员凭据必须保留。切换外部服务时仅恢复本次写入且未被修改的配置。
+        if (external && updated) {
+          try {
+            replaceSettings(updated, source)
+            console.error(
+              'Restored the previous apps/server/.env.local. Check the target database before retrying. Database changes were not rolled back.',
+            )
+          } catch {
+            console.error(
+              'Could not safely restore apps/server/.env.local. Check the saved settings and target database before retrying.',
+            )
+          }
+        }
+
+        throw error
+      }
+
       console.log(
         'Fullstack setup complete. Run pnpm dev:full; use the administrator account from apps/server/.env.local.',
       )

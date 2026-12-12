@@ -94,7 +94,7 @@ Fields combine with AND. Local matching reads `row[key]` by default. Use `getVal
 - `initialValues` takes precedence over field `initialValue`. Defaults participate in the first query. Reset restores defaults and queries again. With `rules`, the search button and `submitSearch()` validate first and keep the last result on failure. Reset clears validation feedback. Empty values, whitespace-only strings, and empty arrays are omitted. `0` and `false` are retained.
 - `transform(value, values)` returns part of the request parameters. For example, a date range can return `{ createdFrom, createdTo }` in place of the original field. Local matching still uses the field value. List requests merge external `params`, transformed search parameters, and the table's `page` and `pageSize` in that order. Submission returns to page 1. Pagination and retry reuse applied filters.
 - Errors in `visible`, `transform`, `getValue`, or `matches` trigger `onSearchError` and keep the last valid filters. Local reads support paths such as `customer.name` and prefer `getValue`. When field rules change dynamically, compatible filters are recalculated with the new rules.
-- After applying filters, `onSearch` receives `{ values, params, reason }` with `reason` equal to `submit` or `reset`. In manual remote mode, use the event to fetch rows and manage the page and total. Listener exceptions go through Vue event error handling. Applied filters stay in place. The caller owns request error feedback and retry.
+- After applying filters, `onSearch` receives `{ values, params, reason }` with `reason` equal to `submit` or `reset`. The event receives a separate copy of the transformed search parameters, including nested objects. In manual remote mode, use the event to fetch rows and manage the page and total. Listener exceptions go through Vue event error handling. Applied filters stay in place. The caller owns request error feedback and retry.
 - Both the instance and `useTablePro()` expose `getSearchValues('draft' | 'applied')`, `setSearchValues(patch)`, `submitSearch()`, and `resetSearch()`. Reads default to the draft. Submit and reset return `Promise<boolean>` indicating whether filters were applied. Use `submitMode: 'change'` for debounced submission while editing. `debounce` defaults to 300 ms.
 
 ### Remote options, dependencies, and layout {#远程选项、联动和布局}
@@ -153,6 +153,8 @@ The `queryState` snapshot and fields are read-only. It is `null` before mount, a
 [Run the three hook examples](./table-pro-examples#实例与-hooks)
 
 ## Column settings and persistence {#列设置与缓存}
+
+If the browser blocks storage access, visibility changes last only for the current table instance, even with `columnStateKey` configured. Remounting the table or refreshing the page restores the default visibility.
 
 Try the [live column settings example](./table-pro-examples#列设置与缓存). Use stable, unique column keys. Column settings control visibility, root column order by drag or move buttons, pinning, and resizability. Group children follow the root column. Set `columnStateKey` to keep hidden columns after refresh. Include the account or tenant identifier in it when needed. The cache stores visibility only. With `v-model:columns`, the caller receives complete definitions including hidden columns. **Reset column layout** preserves visibility. In controlled mode, supply `onResetColumnLayout` to restore your column definitions.
 

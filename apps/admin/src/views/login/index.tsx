@@ -7,6 +7,8 @@ import ThemeSwitch from '@/layout/components/SiderBar/components/SettingDrawer/c
 import { useSettingActions, useSettingGetters } from '@/store'
 import { navigateHorizontalChoice } from '@ray-template/composables/element'
 import { RIcon } from '@ray-template/ui/icon'
+import { themeStyles } from '@ray-template/ui/theme-presets'
+import type { ThemeStyle } from '@ray-template/ui/theme-presets'
 import { NButton, NDropdown, NFlex, NTab, NTabs } from 'naive-ui'
 import QRCodeSigning from './components/QRCodeSigning'
 import Register from './components/Register'
@@ -22,7 +24,7 @@ const signInMethods = [
 export default defineComponent({
   name: 'RLogin',
   setup() {
-    const { updateLocale } = useSettingActions()
+    const { updateLocale, updateSettingState } = useSettingActions()
     const { getThemeStyle } = useSettingGetters()
     const { t } = useI18n('views.login.index')
     const tabsValue = ref('signing')
@@ -34,6 +36,8 @@ export default defineComponent({
 
     return {
       updateLocale,
+      changeStyle: (value: ThemeStyle) =>
+        updateSettingState('themeStyle', value),
       getThemeStyle,
       tabsValue,
       tabsId,
@@ -51,7 +55,33 @@ export default defineComponent({
             <RIcon name="logo/ray" size={36} />
             <span>Ray Admin</span>
           </div>
-          <NFlex align="center">
+          <NFlex class="login__tools" align="center" size={8} wrap={false}>
+            <NDropdown
+              options={themeStyles.map((key) => ({
+                label: $t(`preferences.themeStyle.${key}`),
+                key,
+              }))}
+              value={this.getThemeStyle}
+              onSelect={this.changeStyle}
+              trigger="click"
+            >
+              <NButton
+                quaternary
+                class="login__style"
+                aria-label={$t('preferences.appearance.themeStyle')}
+                aria-haspopup="menu"
+                {...{ title: $t('preferences.appearance.themeStyle') }}
+              >
+                <RIcon
+                  name="navigation/appearance"
+                  size={18}
+                  aria-hidden="true"
+                />
+                <span class="login__style-label">
+                  {$t(`preferences.themeStyle.${this.getThemeStyle}`)}
+                </span>
+              </NButton>
+            </NDropdown>
             <ThemeSwitch />
             <NDropdown
               options={LOCAL_OPTIONS}
@@ -68,7 +98,6 @@ export default defineComponent({
         <div class="login__grid">
           <section class="login__panel" aria-labelledby="login-panel-heading">
             <div class="login__panel-heading">
-              <p class="login__eyebrow">{copy('Access')}</p>
               <h1 id="login-panel-heading">{copy('Welcome')}</h1>
               <p>
                 {copy(
@@ -127,7 +156,6 @@ export default defineComponent({
 
           <section class="login__story" aria-labelledby="login-intro">
             <div class="login__story-copy">
-              <p class="login__eyebrow">RAY TEMPLATE / WORKSPACE</p>
               <h2 id="login-intro">{copy('RayTemplate')}</h2>
               <p>{copy('TemplateDescription')}</p>
               <ul class="login__stack" aria-label={copy('Stack')}>
@@ -136,8 +164,31 @@ export default defineComponent({
                 <li>Naive UI</li>
               </ul>
             </div>
-            <div class="login__mark" aria-hidden="true">
-              <RIcon name="logo/ray" size={128} />
+            <div class="login__art" aria-hidden="true">
+              <svg viewBox="0 0 560 320" fill="none">
+                <g stroke="currentColor" stroke-width="1.3">
+                  <path
+                    opacity=".44"
+                    d="m-40 55 161 84h350l106-56M-40 246l145-76h343l146 76M20 95l267 139 233-121M60 276l200-104h185l136 71"
+                  />
+                  <path
+                    opacity=".3"
+                    stroke-dasharray="4 5"
+                    d="M32 205 280 76l248 129L280 334zM125 58v151m310-151v151"
+                  />
+                  <g fill="currentColor">
+                    <circle cx="56" cy="105" r="3" />
+                    <circle cx="498" cy="125" r="3" />
+                    <circle cx="88" cy="214" r="3" />
+                    <circle cx="486" cy="260" r="3" />
+                  </g>
+                </g>
+              </svg>
+              <span class="login__layer" />
+              <span class="login__layer" />
+              <span class="login__layer">
+                <RIcon name="logo/ray" size="100%" />
+              </span>
             </div>
           </section>
         </div>

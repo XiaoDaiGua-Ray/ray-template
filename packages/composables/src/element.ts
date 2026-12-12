@@ -2,7 +2,7 @@ import type {
   ElementSelector,
   QueryElementsOptions,
 } from '@ray-template/utils/types'
-import { ref, watch } from 'vue'
+import { isRef, ref, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import type { BasicTarget } from './types'
 import { unrefElement } from './vue/unref-element'
@@ -13,6 +13,18 @@ const classTokens = (names: string | string[]) =>
   (typeof names === 'string' ? [names] : names)
     .flatMap((name) => name.split(/[\t\n\f\r ]+/))
     .filter(Boolean)
+
+function applyToTarget<T extends Element>(
+  target: BasicTarget<T>,
+  apply: (element: T | null | undefined) => void,
+) {
+  // 指令更新和事件处理常直接传入 DOM 节点，无需为每次写入创建监听器。
+  if (isRef(target) || typeof target === 'function') {
+    watch(() => unrefElement(target), apply, { immediate: true })
+  } else {
+    apply(unrefElement(target))
+  }
+}
 
 /**
  *
@@ -28,11 +40,7 @@ export const setClass = (
 ) => {
   const tokens = classTokens(classNames)
 
-  watch(
-    () => unrefElement(target),
-    (element) => element?.classList.add(...tokens),
-    { immediate: true },
-  )
+  applyToTarget(target, (element) => element?.classList.add(...tokens))
 }
 
 /**
@@ -47,17 +55,13 @@ export const removeClass = (
   target: BasicTarget<Element>,
   classNames: string | string[],
 ) => {
-  watch(
-    () => unrefElement(target),
-    (element) => {
-      if (classNames === 'removeAllClass') {
-        element?.removeAttribute('class')
-      } else {
-        element?.classList.remove(...classTokens(classNames))
-      }
-    },
-    { immediate: true },
-  )
+  applyToTarget(target, (element) => {
+    if (classNames === 'removeAllClass') {
+      element?.removeAttribute('class')
+    } else {
+      element?.classList.remove(...classTokens(classNames))
+    }
+  })
 }
 
 /**
@@ -74,13 +78,9 @@ export const hasClass = (
   const result = ref(false)
   const tokens = classTokens(classNames)
 
-  watch(
-    () => unrefElement(target),
-    (element) => {
-      result.value = tokens.some((token) => element?.classList.contains(token))
-    },
-    { immediate: true },
-  )
+  applyToTarget(target, (element) => {
+    result.value = tokens.some((token) => element?.classList.contains(token))
+  })
 
   return result
 }
@@ -119,43 +119,39 @@ export const setStyle = <Style extends CSSProperties>(
   target: BasicTarget<HTMLElement | SVGElement>,
   styles: Partial<Style> | string | string[],
 ) => {
-  watch(
-    () => unrefElement(target),
-    (element) => {
-      if (!element) return
+  applyToTarget(target, (element) => {
+    if (!element) return
 
-      if (typeof styles === 'string' || Array.isArray(styles)) {
-        const parsed = element.ownerDocument.createElement('span').style
+    if (typeof styles === 'string' || Array.isArray(styles)) {
+      const parsed = element.ownerDocument.createElement('span').style
 
-        // 让浏览器解析带冒号、分号或引号的属性值。
-        parsed.cssText = typeof styles === 'string' ? styles : styles.join(';')
+      // 让浏览器解析带冒号、分号或引号的属性值。
+      parsed.cssText = typeof styles === 'string' ? styles : styles.join(';')
 
-        for (let index = 0; index < parsed.length; index++) {
-          const key = parsed.item(index)
+      for (let index = 0; index < parsed.length; index++) {
+        const key = parsed.item(index)
 
-          element.style.setProperty(
-            key,
-            parsed.getPropertyValue(key),
-            parsed.getPropertyPriority(key),
-          )
-        }
-      } else {
-        for (const [key, value] of Object.entries(styles)) {
-          if (value == null) continue
-
-          const text = String(value)
-          const important = /\s*!important\s*$/i
-
-          element.style.setProperty(
-            cssProperty(key),
-            text.replace(important, ''),
-            important.test(text) ? 'important' : '',
-          )
-        }
+        element.style.setProperty(
+          key,
+          parsed.getPropertyValue(key),
+          parsed.getPropertyPriority(key),
+        )
       }
-    },
-    { immediate: true },
-  )
+    } else {
+      for (const [key, value] of Object.entries(styles)) {
+        if (value == null) continue
+
+        const text = String(value)
+        const important = /\s*!important\s*$/i
+
+        element.style.setProperty(
+          cssProperty(key),
+          text.replace(important, ''),
+          important.test(text) ? 'important' : '',
+        )
+      }
+    }
+  })
 }
 
 /**
@@ -170,13 +166,9 @@ export const removeStyle = (
   target: BasicTarget<HTMLElement | SVGElement>,
   styles: string[],
 ) => {
-  watch(
-    () => unrefElement(target),
-    (element) => {
-      styles.forEach((name) => element?.style.removeProperty(cssProperty(name)))
-    },
-    { immediate: true },
-  )
+  applyToTarget(target, (element) => {
+    styles.forEach((name) => element?.style.removeProperty(cssProperty(name)))
+  })
 }
 
 /**

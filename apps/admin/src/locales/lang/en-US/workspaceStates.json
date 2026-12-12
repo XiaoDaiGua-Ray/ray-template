@@ -1,13 +1,15 @@
 {
   "welcome": {
-    "eyebrow": "Your workspace",
-    "title": "Ready for your next task",
-    "description": "Open a page available to your account, or browse the main menu.",
+    "eyebrow": "My workspace",
+    "title": "Workspace",
     "shortcuts": "Page shortcuts",
     "recent": "Recently visited",
-    "navigationHint": "Recently visited pages appear first.",
+    "navigationHint": "Star your most-used pages to keep them at the top.",
     "noPagesTitle": "No starting points are available yet",
-    "noPagesDescription": "There are no navigation entries to show. Ask an administrator to check the page configuration or your access."
+    "noPagesDescription": "There are no navigation entries to show. Ask an administrator to check the page configuration or your access.",
+    "greeting": "Hello, {name}",
+    "all": "All pages ({count})",
+    "collapse": "Show less"
   },
   "forbidden": {
     "eyebrow": "Access restricted",

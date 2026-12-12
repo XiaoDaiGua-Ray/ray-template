@@ -38,7 +38,7 @@
   "credentialNotice": "设置密码后，此账号在所有设备上都需要重新登录。",
   "credentialSaved": "密码已设置。",
   "demoPasswordNotice": "这是本地演示，请使用未在其他站点使用过的密码。",
-  "userCreated": "用户已创建，设置密码后即可登录。",
+  "userCreated": "用户已创建。登录前需要设置密码，也可以稍后在用户行的「更多操作」中设置。",
   "forbidden": "你没有权限修改该账号的凭据。",
   "selfProtected": "请在个人信息页修改自己的密码。",
   "notFound": "该账号已不存在。",
@@ -47,5 +47,7 @@
   "signOut": "退出登录",
   "signOutPrompt": "确定结束当前设备上的会话吗？",
   "signOutFailed": "无法结束会话，请在服务恢复后重试。",
-  "cancel": "取消"
+  "cancel": "取消",
+  "createdDisabled": "用户已创建。账号启用并设置密码后才能登录。",
+  "createdNoCredential": "用户已创建。请联系有权限的管理员为此账号设置登录密码。"
 }

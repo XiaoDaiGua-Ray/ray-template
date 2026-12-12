@@ -5,8 +5,8 @@
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding-block: 8px 20px;
+  gap: clamp(16px, 2cqi, 24px);
+  padding-block: 0 16px;
 }
 
 .r-showcase-meta {
@@ -17,13 +17,13 @@
   background: var(--r-surface);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .r-showcase-content {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: clamp(14px, 2cqi, 24px);
   min-width: 0;
 }
 

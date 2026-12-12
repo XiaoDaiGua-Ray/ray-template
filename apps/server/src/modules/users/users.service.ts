@@ -7,8 +7,16 @@ import {
   userInputSchema,
   userListQuerySchema,
 } from '@ray-template/api-contracts/admin'
-import type { AdminUser, UserInput } from '@ray-template/api-contracts/admin'
-import type { Prisma, User } from '../../generated/prisma/client'
+import type {
+  AdminUser,
+  UserInput,
+  UserList,
+} from '@ray-template/api-contracts/admin'
+import type {
+  Prisma,
+  RolePermission,
+  User,
+} from '../../generated/prisma/client'
 import { ApiError, parseInput } from '../../http'
 import { DatabaseService } from '../../infrastructure/database'
 import type { Database } from '../../infrastructure/database'
@@ -16,6 +24,19 @@ import { AuthService } from '../auth/auth.service'
 import type { AuthContext } from '../auth/auth.service'
 import { replaceCredential } from '../auth/credentials'
 import { hashPassword } from '../auth/password'
+
+function canManageRole(
+  session: AuthContext,
+  role: { value: string; permissions: RolePermission[] },
+) {
+  return (
+    session.user.role === 'admin' ||
+    (role.value !== 'admin' &&
+      role.permissions.every(({ permissionCode }) =>
+        session.permissions.includes(permissionCode),
+      ))
+  )
+}
 
 export function userView(user: User): AdminUser {
   return {
@@ -53,22 +74,16 @@ export class UsersService {
         ...department,
         ...(labelKey ? { labelKey } : {}),
       })),
-      roles: roles.map(({ value, label, labelKey, permissions }) => ({
-        value,
-        label,
-        ...(labelKey ? { labelKey } : {}),
-        disabled:
-          session.user.role !== 'admin' &&
-          (value === 'admin' ||
-            permissions.some(
-              ({ permissionCode }) =>
-                !session.permissions.includes(permissionCode),
-            )),
+      roles: roles.map((role) => ({
+        value: role.value,
+        label: role.label,
+        ...(role.labelKey ? { labelKey: role.labelKey } : {}),
+        disabled: !canManageRole(session, role),
       })),
     }
   }
 
-  async list(input: unknown) {
+  async list(input: unknown, session: AuthContext): Promise<UserList> {
     const params = parseInput(userListQuerySchema, input)
     const { page = 1, pageSize = 10 } = params
 
@@ -81,8 +96,12 @@ export class UsersService {
     const where: Prisma.UserWhereInput = {}
 
     for (const field of ['name', 'username', 'email'] as const) {
+      // PostgreSQL 的 ILIKE 会解释通配符和转义符，列表搜索应与 Mock 的字面匹配一致。
       if (params[field])
-        where[field] = { contains: params[field], mode: 'insensitive' }
+        where[field] = {
+          contains: params[field].replace(/[\\%_]/gu, '\\$&'),
+          mode: 'insensitive',
+        }
     }
 
     if (params.role) where.role = params.role
@@ -112,20 +131,48 @@ export class UsersService {
       where.departmentId = { in: [...included] }
     }
 
-    const [users, total] = await this.database.prisma.$transaction(
-      [
-        this.database.prisma.user.findMany({
-          where,
-          skip: (page - 1) * pageSize,
-          take: pageSize,
-          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-        }),
-        this.database.prisma.user.count({ where }),
-      ],
-      { isolationLevel: 'RepeatableRead' },
+    const query = {
+      where,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+    } satisfies Prisma.UserFindManyArgs
+    const { prisma } = this.database
+    const readPage = <T extends User>(rows: Prisma.PrismaPromise<T[]>) =>
+      prisma.$transaction([rows, prisma.user.count({ where })], {
+        isolationLevel: 'RepeatableRead',
+      })
+
+    if (!session.permissions.includes('users:credentials')) {
+      const [users, total] = await readPage(prisma.user.findMany(query))
+
+      return { items: users.map(userView), total }
+    }
+
+    const [users, total] = await readPage(
+      prisma.user.findMany({
+        ...query,
+        include: {
+          // 列表只判断凭据是否存在，不读取密码摘要。
+          credential: { select: { userId: true } },
+          roleRecord: { include: { permissions: true } },
+        },
+      }),
     )
 
-    return { items: users.map(userView), total }
+    const items = users.map((user) => {
+      const item = userView(user)
+
+      if (
+        user.id === session.user.id ||
+        !canManageRole(session, user.roleRecord)
+      )
+        return item
+
+      return { ...item, credentialPending: user.credential === null }
+    })
+
+    return { items, total }
   }
 
   async get(id: string) {
@@ -152,14 +199,32 @@ export class UsersService {
 
     if (!target) throw new ApiError(400, 'invalid')
 
-    if (
-      session.user.role !== 'admin' &&
-      (role === 'admin' ||
-        target.permissions.some(
-          ({ permissionCode }) => !session.permissions.includes(permissionCode),
-        ))
-    )
-      throw new ApiError(403, 'forbidden')
+    if (!canManageRole(session, target)) throw new ApiError(403, 'forbidden')
+  }
+
+  private async assertBatchTargets(
+    transaction: Prisma.TransactionClient,
+    session: AuthContext,
+    ids: string[],
+    action: 'delete' | AdminUser['status'],
+  ) {
+    const users = await transaction.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, roleRecord: { include: { permissions: true } } },
+    })
+    const roles = new Map(users.map(({ id, roleRecord }) => [id, roleRecord]))
+
+    // 批量预取后仍按请求顺序校验，保留首个错误的语义。
+    for (const id of ids) {
+      const role = roles.get(id)
+
+      if (!role) throw new ApiError(404, 'notFound')
+
+      if (!canManageRole(session, role)) throw new ApiError(403, 'forbidden')
+
+      if (id === session.user.id && action !== 'enabled')
+        throw new ApiError(409, 'selfProtected')
+    }
   }
 
   private async validateUnique(
@@ -276,13 +341,7 @@ export class UsersService {
         transaction,
       )
 
-      for (const id of ids) {
-        const user = await this.findUser(transaction, id)
-
-        await this.assertManageRole(transaction, session, user.role)
-
-        if (id === session.user.id) throw new ApiError(409, 'selfProtected')
-      }
+      await this.assertBatchTargets(transaction, session, ids, 'delete')
 
       const result = await transaction.user.deleteMany({
         where: { id: { in: ids } },
@@ -349,14 +408,7 @@ export class UsersService {
         transaction,
       )
 
-      for (const id of ids) {
-        const user = await this.findUser(transaction, id)
-
-        await this.assertManageRole(transaction, session, user.role)
-
-        if (id === session.user.id && parsed.status === 'disabled')
-          throw new ApiError(409, 'selfProtected')
-      }
+      await this.assertBatchTargets(transaction, session, ids, parsed.status)
 
       const result = await transaction.user.updateMany({
         where: { id: { in: ids } },

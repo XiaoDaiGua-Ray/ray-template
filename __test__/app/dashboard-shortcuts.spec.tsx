@@ -5,12 +5,17 @@ import type { AppMenuOption } from '../../apps/admin/src/types'
 import Dashboard from '../../apps/admin/src/views/dashboard'
 
 const menus = ref<AppMenuOption[]>([])
+const allowed = ref(false)
+const { list } = vi.hoisted(() => ({ list: vi.fn() }))
+
+vi.mock('@/api/admin', () => ({ getUsers: list }))
 
 vi.mock('@/store', () => ({
   useMenuGetters: () => ({ getMenuOptions: menus }),
 }))
 vi.mock('@/hooks', () => ({
   useI18n: () => ({ t: (key: string) => key }),
+  useAccess: () => ({ hasPermission: () => allowed.value }),
 }))
 
 const menu = (
@@ -33,6 +38,8 @@ const setupDashboard = async () => {
     history: createMemoryHistory(),
     routes: [
       '/dashboard',
+      '/system/users',
+      '/route-management/visual',
       '/curd/projects',
       '/tables/remote',
       '/doc/doc-inside',
@@ -123,5 +130,81 @@ it('reacts to the current permitted tree without inventing a default or treating
     expect(links()).toHaveLength(0)
   } finally {
     wrapper.unmount()
+  }
+})
+
+it('keeps real account actions when demos are off and drops revoked menus', async () => {
+  menus.value = [
+    menu('/dashboard'),
+    menu('/system', [menu('/system/users')]),
+    menu('/route-management', [menu('/route-management/visual')]),
+  ]
+  const { router, wrapper, links } = await setupDashboard()
+
+  try {
+    router.addRoute({
+      name: 'AccountProfile',
+      path: '/account/profile',
+      component: { render: () => null },
+    })
+    menus.value = [...menus.value]
+    await nextTick()
+    expect(links().map((link) => link.attributes('href'))).toEqual([
+      '/system/users',
+      '/route-management/visual',
+      '/account/profile',
+    ])
+    menus.value = [
+      { ...menu('/system', [menu('/system/users')]), meta: { hidden: true } },
+    ]
+    await nextTick()
+    expect(links().map((link) => link.attributes('href'))).toEqual([
+      '/account/profile',
+    ])
+    expect(wrapper.get('details').element.open).toBe(false)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+it('loads a bounded member preview only with a visible entry and read access, supports retry and drops revoked data', async () => {
+  menus.value = [menu('/system/users')]
+  const { wrapper } = await setupDashboard()
+
+  try {
+    expect(list).not.toHaveBeenCalled()
+    list.mockRejectedValueOnce(new Error('offline'))
+    allowed.value = true
+    await flushPromises()
+    expect(wrapper.get('.r-dashboard-members').text()).toContain('loadFailed')
+    list.mockResolvedValueOnce({
+      total: 1,
+      data: [
+        {
+          id: '1',
+          name: 'Pat',
+          role: 'member',
+          status: 'enabled',
+          credentialPending: true,
+        },
+      ],
+    })
+    await wrapper.get('.r-dashboard-members button').trigger('click')
+    await flushPromises()
+    expect(list).toHaveBeenLastCalledWith(
+      { page: 1, pageSize: 5 },
+      expect.any(AbortSignal),
+    )
+    expect(wrapper.get('.r-dashboard-members').text()).toContain('Pat')
+    expect(wrapper.text()).toContain('userManagement.pending')
+    const signal = list.mock.lastCall?.[1]
+
+    menus.value = []
+    await nextTick()
+    expect(signal.aborted).toBe(true)
+    expect(wrapper.text()).not.toContain('Pat')
+  } finally {
+    wrapper.unmount()
+    allowed.value = false
   }
 })

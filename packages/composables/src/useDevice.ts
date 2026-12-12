@@ -1,6 +1,6 @@
-import { useWindowSize } from '@vueuse/core'
+import { createSharedComposable, useWindowSize } from '@vueuse/core'
 import type { UseWindowSizeOptions } from '@vueuse/core'
-import { computed, watch } from 'vue'
+import { computed, getCurrentScope, shallowRef, watch } from 'vue'
 
 type Callback = (
   isSmaller: boolean,
@@ -14,6 +14,34 @@ export interface UseDeviceOptions extends UseWindowSizeOptions {
   observer?: Callback
 }
 
+const useSharedWindowSize = createSharedComposable(() => useWindowSize())
+
+function useDeviceSize(options?: UseDeviceOptions) {
+  // 自定义测量方式不能共用默认监听；无作用域时也无法登记共享订阅的释放操作。
+  if (
+    !getCurrentScope() ||
+    (options &&
+      Object.keys(options).some((key) => key !== 'media' && key !== 'observer'))
+  )
+    return useWindowSize(options)
+
+  const source = useSharedWindowSize()
+  // 保留各实例可独立写入的尺寸引用，卸载后不再跟随其他订阅者更新。
+  const width = shallowRef(source.width.value)
+  const height = shallowRef(source.height.value)
+
+  watch(
+    [source.width, source.height],
+    ([w, h]) => {
+      width.value = w
+      height.value = h
+    },
+    { flush: 'sync' },
+  )
+
+  return { width, height }
+}
+
 /**
  *
  * @param options 窗口尺寸选项、断点与观察回调
@@ -24,7 +52,7 @@ export interface UseDeviceOptions extends UseWindowSizeOptions {
  * @returns 响应式窗口宽高和只读的断点判断。
  */
 export function useDevice(options?: UseDeviceOptions) {
-  const { width, height } = useWindowSize(options)
+  const { width, height } = useDeviceSize(options)
   const isTabletOrSmaller = computed(
     () => width.value <= (options?.media ?? 768),
   )

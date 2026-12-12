@@ -1,8 +1,6 @@
 {
   "title": "User management",
-  "descriptionMock": "Manage members by organization. The online demo uses Mock APIs, with data saved in this browser.",
-  "descriptionMockCompact": "Demo data is saved in this browser.",
-  "descriptionServer": "Manage member profiles, roles and account status by organization.",
+  "descriptionMockCompact": "Demo data is stored in this browser only.",
   "organization": "Organization",
   "createUser": "Add user",
   "editUser": "Edit user",
@@ -24,7 +22,7 @@
   "view": "Details",
   "edit": "Edit",
   "delete": "Delete",
-  "save": "Save user",
+  "save": "Save changes",
   "cancel": "Cancel",
   "optional": "Optional",
   "required": "Complete this field",
@@ -53,7 +51,6 @@
   "viewNamed": "View details for {name}",
   "moreNamed": "More actions for {name}",
   "editNamed": "Edit {name}",
-  "deleteNamed": "Delete {name}",
   "enableNamed": "Enable {name}",
   "disableNamed": "Disable {name}",
   "departments": {
@@ -87,5 +84,11 @@
     "tooManyRequests": "Too many requests. Wait before trying again."
   },
   "allUsers": "All users",
-  "apiContract": "API contract"
+  "filtered": "{department} · Filters ({count})",
+  "apiContract": "API contract",
+  "phoneInvalid": "Use digits, spaces, +, (, ) or -.",
+  "sessionRefreshFailed": "Profile saved. Reload the page to refresh your account information.",
+  "refreshFailed": "Changes saved. Refresh failed. Retry in the list.",
+  "keepEditing": "Keep editing",
+  "pending": "Set password"
 }

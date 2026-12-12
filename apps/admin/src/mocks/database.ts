@@ -15,6 +15,7 @@ import type {
   AdminUser,
   SessionInfo,
   UserInput,
+  UserList,
   UserListParams,
 } from '@/api/admin/contracts'
 import { parseRouteConfig } from '@/router/config/contract'
@@ -80,6 +81,10 @@ const aliases = new Map(
     member: 'user002',
   }),
 )
+
+const hasDemoPassword = (id: string) => id.startsWith('demo-user-')
+const canManageRole = (session: SessionInfo, role: string) =>
+  session.user.role === 'admin' || role !== 'admin'
 
 function openSnapshot(storage?: Storage) {
   let users = createInitialUsers()
@@ -197,7 +202,7 @@ function openSnapshot(storage?: Storage) {
 
     return credential
       ? (await demoDigest(password, credential.salt)) === credential.digest
-      : user.id.startsWith('demo-user-') && password === '123456'
+      : hasDemoPassword(user.id) && password === '123456'
   }
   const replacePassword = async (
     userId: string,
@@ -251,7 +256,7 @@ function openSnapshot(storage?: Storage) {
     session: SessionInfo,
     user: Pick<AdminUser, 'role'>,
   ) => {
-    if (session.user.role !== 'admin' && user.role === 'admin')
+    if (!canManageRole(session, user.role))
       throw new MockApiError(403, 'forbidden')
   }
   const includesDepartment = (parent: string, id: string): boolean => {
@@ -388,12 +393,13 @@ function openSnapshot(storage?: Storage) {
         ...initialUserOptions,
         roles: initialUserOptions.roles.map((role) => ({
           ...role,
-          disabled: session.user.role !== 'admin' && role.value === 'admin',
+          disabled: !canManageRole(session, role.value),
         })),
       }
     },
     listUsers(params: UserListParams, token: string | null) {
-      authorize(token, 'users:read')
+      const session = authorize(token, 'users:read')
+
       params = parseInput(userListQuerySchema, params)
       const { page = 1, pageSize = 10 } = params
 
@@ -421,12 +427,21 @@ function openSnapshot(storage?: Storage) {
           (!params.role || user.role === params.role),
       )
 
-      return {
-        items: structuredClone(
-          matches.slice((page - 1) * pageSize, page * pageSize),
-        ),
-        total: matches.length,
+      const items: UserList['items'] = structuredClone(
+        matches.slice((page - 1) * pageSize, page * pageSize),
+      )
+
+      if (session.permissions.includes('users:credentials')) {
+        const configured = new Set(credentials.map(({ userId }) => userId))
+
+        for (const item of items) {
+          if (item.id !== session.user.id && canManageRole(session, item.role))
+            item.credentialPending =
+              !hasDemoPassword(item.id) && !configured.has(item.id)
+        }
       }
+
+      return { items, total: matches.length }
     },
     getUser(id: string, token: string | null) {
       authorize(token, 'users:read')

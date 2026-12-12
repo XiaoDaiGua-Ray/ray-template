@@ -134,6 +134,10 @@ The frontend uses permissions for menus, navigation, and action placement. The b
 
 ## User management {#用户管理}
 
+Enabling an account and setting its password are separate operations. Authorized operators can set the password after creation or later through the row menu. Rows in `GET /admin/users` may include a boolean `credentialPending`. The bundled server returns it only for other accounts whose role the operator can manage, and only with `users:credentials`. A true value offers a password setup shortcut. Missing values do not imply a password state. Details, forms and edit revisions exclude this field.
+
+The dashboard requests the first five users and total only if `/system/users` is visible and the session has `users:read`. Name, username and email searches treat percent signs, underscores and backslashes literally. Expand the filters for roles and statuses. Editing, changing status and deleting preserve applied filters and the current page, adjusting to the last page if necessary.
+
 | Method and path                    | Input                                                         | Required permission |
 | ---------------------------------- | ------------------------------------------------------------- | ------------------- |
 | `GET /admin/users/options`         | None                                                          | `users:read`        |
@@ -164,6 +168,8 @@ User responses add a stable `id` and ISO 8601 `createdAt`. Usernames and emails 
 The API validates the entire batch before committing it. Users cannot delete or disable their own accounts or change their own roles through the editor. Editing status also requires `users:status`. Managing target accounts and their credentials requires the appropriate permissions, and managers cannot manage administrator accounts. The mock database persists users, routes, and sessions in the current browser. User Management shows the reset action only in mock mode.
 
 ## Route management {#路由管理}
+
+With `users:read`, the visual route editor loads role suggestions from the user options API. Operators can still enter identifiers manually. Existing numeric and string identifiers retain their types. Suggestions are for menu visibility only.
 
 After sign-in, `GET /admin/route-config` returns `data: { version: 1, routes: [...] }` for the current session. The server considers parent and child roles, view permissions, and the demo switch. It removes groups without accessible children and redirects without an authorized target. Without `routes:read` or any accessible page, it returns `routes: []`. The shell and profile remain available. A session with `routes:write` can read the full configuration with `GET /admin/route-config?view=editor` and save it with `PUT /admin/route-config`.
 

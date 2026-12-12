@@ -100,6 +100,36 @@ it('rejects duplicate or malformed writes and preserves the existing record', as
   await expect(getUsers({ page: 0 })).rejects.toMatchObject({ code: 400 })
 })
 
+it('exposes pending passwords only on manageable list rows and recognizes built-in demo passwords', async () => {
+  const self = await getAdminSession()
+  const created = await createUser(input)
+  const list = async () => (await getUsers({ pageSize: 100 })).data
+  const before = await list()
+
+  expect(before.find(({ id }) => id === self.user.id)).not.toHaveProperty(
+    'credentialPending',
+  )
+  expect(before.find(({ id }) => id === 'demo-user-2')?.credentialPending).toBe(
+    false,
+  )
+  expect(before.find(({ id }) => id === created.id)).toEqual({
+    ...created,
+    credentialPending: true,
+  })
+  expect(created).not.toHaveProperty('credentialPending')
+  expect(await getUser(created.id)).toEqual(created)
+  await setUserCredential(created.id, 'mock-initial-password')
+  expect((await list()).find(({ id }) => id === created.id)).toEqual({
+    ...created,
+    credentialPending: false,
+  })
+  expect(await getUser(created.id)).toEqual(created)
+  await signIn('manager')
+  expect((await list()).every((row) => !('credentialPending' in row))).toBe(
+    true,
+  )
+})
+
 it('enforces read-only permissions at the Mock API boundary', async () => {
   await signIn('member')
   expect((await getAdminSession()).permissions).toContain('users:read')

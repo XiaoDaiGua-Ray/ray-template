@@ -1,5 +1,7 @@
 import './index.scss'
+import { getUserOptions } from '@/api/admin'
 import { AdminApiError } from '@/api/admin/client'
+import type { UserOptions } from '@/api/admin/contracts'
 import AppPageHeader from '@/app-components/app/AppPageHeader'
 import { useAccess, useI18n } from '@/hooks'
 import { getStaticAppRoutes } from '@/router/app-route-modules'
@@ -56,7 +58,7 @@ export default defineComponent({
     const remoteReady = ref(false)
     const loaded = ref(false)
     const text = (key: string) => t<string>(key)
-    const { t: translate } = useI18n()
+    const { t: translate, te } = useI18n()
     const records = ref<RouteConfigRecord[]>([])
     const baseline = ref('[]')
     const confirmDiscard = useRouteDraftGuard(
@@ -107,6 +109,51 @@ export default defineComponent({
       return { entries, options }
     })
     const current = computed(() => tree.value.entries.get(selected.value ?? 0))
+    const availableRoles = shallowRef<UserOptions['roles']>()
+    const loadingRoles = ref(false)
+    let roleRequest: AbortController | undefined
+
+    const loadRoles = async () => {
+      roleRequest?.abort()
+      availableRoles.value = void 0
+      loadingRoles.value = hasPermission('users:read')
+
+      if (!loadingRoles.value) return
+
+      const request = new AbortController()
+
+      roleRequest = request
+
+      try {
+        const { roles } = await getUserOptions(request.signal)
+
+        if (!request.signal.aborted) availableRoles.value = roles
+      } catch {
+        // 角色仅用于输入提示，读取失败时仍可编辑原有标识或手动添加。
+      } finally {
+        if (!request.signal.aborted) loadingRoles.value = false
+      }
+    }
+
+    onScopeDispose(() => roleRequest?.abort())
+    const roleOptions = computed(() => {
+      const labels = new Map<string | number, string>()
+
+      if (!availableRoles.value) labels.set('admin', 'admin')
+
+      for (const { value, label, labelKey } of availableRoles.value ?? []) {
+        const name = labelKey && te?.(labelKey) ? translate(labelKey) : label
+
+        // 分配账号时的 disabled 不影响路由可见性，角色值按原类型保存。
+        labels.set(value, name && name !== value ? `${name} · ${value}` : value)
+      }
+
+      for (const value of current.value?.record.meta.role ?? []) {
+        if (!labels.has(value)) labels.set(value, String(value))
+      }
+
+      return Array.from(labels, ([value, label]) => ({ value, label }))
+    })
     const clearResult = () => {
       error.value = ''
       valid.value = false
@@ -124,6 +171,7 @@ export default defineComponent({
       if (loading.value || saving.value) return
 
       loading.value = true
+      void loadRoles()
 
       try {
         remoteReady.value = false
@@ -249,7 +297,11 @@ export default defineComponent({
       value: string,
       update: (value: string) => void,
     ) => (
-      <NFormItem label={text(field)} labelProps={{ for: `${id}-${field}` }}>
+      <NFormItem
+        label={text(field)}
+        labelProps={{ for: `${id}-${field}` }}
+        showFeedback={false}
+      >
         <NInput
           value={value}
           inputProps={{ id: `${id}-${field}` }}
@@ -263,7 +315,7 @@ export default defineComponent({
         options={kinds.map((key) => ({ key, label: text(`kind.${key}`) }))}
         onSelect={(key: Kind) => add(key, parent)}
       >
-        <NButton secondary type="primary">
+        <NButton size="small" secondary type="primary" aria-haspopup="menu">
           {text(label)}
         </NButton>
       </NDropdown>
@@ -294,6 +346,7 @@ export default defineComponent({
           {kind === 'page' && (
             <NFormItem
               label={text('pageView')}
+              showFeedback={false}
               labelProps={{ id: `${id}-view` }}
             >
               <NSelect
@@ -326,16 +379,20 @@ export default defineComponent({
             meta.icon ?? '',
             (value) => (meta.icon = value || void 0),
           )}
-          <NFormItem label={text('roles')} labelProps={{ id: `${id}-roles` }}>
+          <NFormItem
+            class="route-management__roles"
+            label={text('roles')}
+            labelProps={{ id: `${id}-roles` }}
+            showFeedback={!loadingRoles.value && !availableRoles.value}
+            feedback={text('manualRoles')}
+          >
             <NSelect
               multiple
               filterable
               tag
               value={roles}
-              options={[...new Set(['admin', ...roles])].map((value) => ({
-                label: String(value),
-                value,
-              }))}
+              options={roleOptions.value}
+              loading={loadingRoles.value}
               aria-labelledby={`${id}-roles`}
               placeholder={text('rolesHint')}
               onUpdateValue={(value: (string | number)[]) =>
@@ -343,7 +400,7 @@ export default defineComponent({
               }
             />
           </NFormItem>
-          <NFormItem label={text('hidden')}>
+          <NFormItem label={text('hidden')} showFeedback={false}>
             <NSwitch
               value={!!meta.hidden}
               aria-label={text('hidden')}
@@ -351,7 +408,7 @@ export default defineComponent({
             />
           </NFormItem>
           {kind === 'page' && (
-            <NFormItem label={text('keepAlive')}>
+            <NFormItem label={text('keepAlive')} showFeedback={false}>
               <NSwitch
                 value={!!meta.keepAlive}
                 aria-label={text('keepAlive')}
@@ -369,11 +426,13 @@ export default defineComponent({
     }
 
     return () => (
-      <section class="route-management">
+      <section class="route-management route-management--visual">
         <AppPageHeader
           eyebrow={text('eyebrow')}
           title={text('visualTitle')}
-          description={text('visualDescription')}
+          description={text(
+            remoteRoutesReadOnly ? 'readOnlyHint' : 'visualHint',
+          )}
         >
           <NTag
             type="info"
@@ -388,11 +447,12 @@ export default defineComponent({
             {routeSourceStatus.error}
           </NAlert>
         )}
-        <NCard title={text('visualDraft')}>
-          <p class="route-management__hint">
-            {text(remoteRoutesReadOnly ? 'readOnlyHint' : 'visualHint')}
-          </p>
-          <NFlex align="center">
+        <div class="route-management__draft">
+          <div
+            class="route-management__draft-actions"
+            role="group"
+            aria-label={text('visualDraft')}
+          >
             <NButton
               type="primary"
               onClick={apply}
@@ -406,10 +466,15 @@ export default defineComponent({
             >
               {text('apply')}
             </NButton>
-            <NButton secondary onClick={validate}>
+            <NButton
+              secondary
+              onClick={validate}
+              disabled={!loaded.value || loading.value || saving.value}
+            >
               {text('validateDraft')}
             </NButton>
             <NButton
+              disabled={!loaded.value || loading.value || saving.value}
               onClick={() => {
                 const config = validate()
 
@@ -426,28 +491,29 @@ export default defineComponent({
             >
               {text('resetDraft')}
             </NButton>
-            <span role="status">{valid.value ? text('draftValid') : ''}</span>
-          </NFlex>
-          {error.value && (
-            <NAlert
-              type="error"
-              title={text('invalid')}
-              class="route-management__tools"
-            >
-              <pre class="route-management__error">{error.value}</pre>
-            </NAlert>
-          )}
-        </NCard>
+          </div>
+          <span role="status">{valid.value ? text('draftValid') : ''}</span>
+        </div>
+        {error.value && (
+          <NAlert type="error" title={text('invalid')} {...{ role: 'alert' }}>
+            <pre class="route-management__error">{error.value}</pre>
+          </NAlert>
+        )}
         <div
           class="route-management__workspace route-management__workspace--visual"
           inert={loading.value || saving.value}
           aria-busy={loading.value || saving.value}
         >
-          <NCard title={text('preview')}>
-            {addMenu('addRoot')}
+          <NCard
+            size="small"
+            title={text('preview')}
+            headerExtra={() => addMenu('addRoot')}
+          >
             <NTree
               class="route-management__tree"
               blockLine
+              blockNode
+              indent={14}
               data={tree.value.options}
               selectedKeys={selected.value === void 0 ? [] : [selected.value]}
               v-model:expandedKeys={expanded.value}
@@ -456,10 +522,14 @@ export default defineComponent({
               }
             />
           </NCard>
-          <NCard title={text('editNode')}>
+          <NCard size="small" title={text('editNode')}>
             {current.value ? (
               <>
-                <NFlex align="center" class="route-management__node-actions">
+                <NFlex
+                  size={8}
+                  align="center"
+                  class="route-management__node-actions"
+                >
                   <NTag bordered={false}>
                     {text(`kind.${getKind(current.value.record)}`)}
                   </NTag>

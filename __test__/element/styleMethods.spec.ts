@@ -1,5 +1,18 @@
-import { removeStyle, setStyle } from '../../apps/admin/src/utils/element'
+import { watch } from 'vue'
+import {
+  hasClass,
+  removeClass,
+  removeStyle,
+  setClass,
+  setStyle,
+} from '../../apps/admin/src/utils/element'
 import createRefElement from '../utils/createRefElement'
+
+vi.mock('vue', async (importOriginal) => {
+  const vue = await importOriginal<typeof import('vue')>()
+
+  return { ...vue, watch: vi.fn(vue.watch) }
+})
 
 describe('setStyle', () => {
   const div = document.createElement('div')
@@ -88,4 +101,34 @@ it('keeps existing styles, parses complete CSS values, and removes camelCase nam
   expect(element.style.zIndex).toBe('')
   expect(element.style.getPropertyValue('--Token')).toBe('')
   expect(element.style.backgroundImage).toBe('')
+})
+
+it('skips watchers for fixed nodes but tracks replacement from a getter until disposal', async () => {
+  const watchSpy = vi.mocked(watch).mockClear()
+  const scope = effectScope()
+  const div = document.createElement('div')
+  const target = shallowRef<HTMLElement | null>(div)
+
+  try {
+    scope.run(() => {
+      setClass(div, 'selected')
+      expect(hasClass(div, 'selected').value).toBe(true)
+      removeClass(div, 'selected')
+      setStyle(div, { height: '100px' })
+      removeStyle(div, ['height'])
+      expect(watchSpy).not.toHaveBeenCalled()
+      setStyle(() => target.value, { width: '25px' })
+    })
+    expect(watchSpy).toHaveBeenCalledOnce()
+    expect(div.style.width).toBe('25px')
+    target.value = document.createElement('section')
+    await nextTick()
+    expect(target.value.style.width).toBe('25px')
+    scope.stop()
+    target.value = document.createElement('aside')
+    await nextTick()
+    expect(target.value.style.width).toBe('')
+  } finally {
+    scope.stop()
+  }
 })

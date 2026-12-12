@@ -48,6 +48,8 @@ The default sign-in route is `/`. When a user opens a business page without a se
 
 `/welcome` represents a workspace with no active business route and displays accessible entry points. It is a shell status page, like `/403`, `/404`, and `/500`. These pages stay outside business menus, tabs, history, and page caching. The shell reserves these four paths, their descendants and aliases, and their route names. Local and remote JSON must leave them available to the shell. A custom source may omit `/dashboard` or give it role restrictions.
 
+The workspace initially shows up to six shortcuts. Favorites come first, followed by recent pages and representatives from each menu group. Expand the list to see all available entries. Saved paths only affect ordering. Hidden, external, parameterized and inaccessible pages stay excluded. The welcome page shows the tab bar only when tabs are open.
+
 All business tabs can be closed, including the former home page and the last open tab. Closing the active tab selects an adjacent tab. Closing the last tab or all tabs opens the empty workspace and releases the corresponding KeepAlive instances. Each concrete pathname has one tab. Query or fragment changes update the full address stored with that tab. A role change removes revoked tabs and cached instances without opening another business page automatically.
 
 - `/403` appears for a signed-in user without access to the requested page. Closing the current page from the tab bar returns to the previous accessible page or an open accessible tab, with the workspace as the fallback.
