@@ -28,6 +28,7 @@ import { RTablePro, useTablePro } from '@ray-template/ui/table-pro'
 import type {
   TableProSearchFieldConfig,
   TableProSearchOptions,
+  TableProSearchValues,
 } from '@ray-template/ui/table-pro'
 import { useElementSize } from '@vueuse/core'
 import {
@@ -47,6 +48,7 @@ import {
 } from 'naive-ui'
 import type { DataTableColumn, DataTableColumns, TreeOption } from 'naive-ui'
 import { useUserErrorMessage } from './error-message'
+import SavedFilters from './SavedFilters'
 import UserEditor from './UserEditor'
 
 const contractUrl = `${import.meta.env.BASE_URL}contracts/admin-api.json`
@@ -70,6 +72,15 @@ export default defineComponent({
     const optionLoading = ref(false)
     const departmentId = ref('')
     const queryParams = computed(() => ({ departmentId: departmentId.value }))
+    const requestUsers: typeof getUsers = async (params, signal) => {
+      // 同时切换组织和表单时，等外部 params 同步，让表格先取消旧组织的请求。
+      if (params.departmentId !== departmentId.value) {
+        await nextTick()
+        signal?.throwIfAborted()
+      }
+
+      return getUsers(params, signal)
+    }
     const pagination = { pageSizes: [10, 20, 50] }
     const searchFields = computed<TableProSearchFieldConfig[]>(() => [
       {
@@ -177,11 +188,16 @@ export default defineComponent({
     })
     const departmentLabel = (id: string) =>
       organization.value.byId.get(id)?.label ?? (id || t('allUsers'))
+    const applied = computed(() =>
+      table.isReady.value ? table.getSearchValues('applied') : {},
+    )
+    const currentFilters = computed(() => ({
+      ...applied.value,
+      ...(departmentId.value && { departmentId: departmentId.value }),
+    }))
     const listTitle = computed(() => {
       const department = departmentLabel(departmentId.value)
-      const count = table.isReady.value
-        ? Object.keys(table.getSearchValues('applied')).length
-        : 0
+      const count = Object.keys(applied.value).length
 
       return count ? t('filtered', { department, count }) : department
     })
@@ -189,6 +205,34 @@ export default defineComponent({
       const role = options.value?.roles.find((item) => item.value === value)
 
       return role?.labelKey ? translate(role.labelKey) : (role?.label ?? value)
+    }
+    const describeFilters = (filters: TableProSearchValues) =>
+      ['departmentId', ...searchFields.value.map(({ key }) => key)]
+        .filter((key) => filters[key])
+        .map((key) => {
+          const value = filters[key]
+
+          if (key === 'departmentId') return departmentLabel(String(value))
+
+          if (key === 'role') return roleLabel(String(value))
+
+          if (key === 'status') return t(String(value))
+
+          return t('filterValue', { field: t(key), value })
+        })
+        .join(' · ')
+    const applyFilters = (filters: TableProSearchValues) => {
+      if (!table.isReady.value) return
+
+      departmentId.value = String(filters.departmentId ?? '')
+      checked.value = []
+      // setSearchValues 是部分更新；缺省字段也要清空，避免带入旧草稿。
+      table.setSearchValues(
+        Object.fromEntries(
+          searchFields.value.map(({ key }) => [key, filters[key] ?? null]),
+        ),
+      )
+      void table.submitSearch()
     }
     const renderOrganizationTree = () => (
       <NTree
@@ -724,7 +768,7 @@ export default defineComponent({
                     autoHeight={!stacked.value}
                     onRegister={register}
                     title={listTitle.value}
-                    request={getUsers}
+                    request={requestUsers}
                     params={queryParams.value}
                     columns={columns.value}
                     v-model:checkedRowKeys={checked.value}
@@ -753,7 +797,34 @@ export default defineComponent({
                             ? t(String(value))
                             : String(value ?? '')
                     }
-                  />
+                  >
+                    {{
+                      toolbar: () => (
+                        <SavedFilters
+                          options={options.value!}
+                          current={currentFilters.value}
+                          describe={describeFilters}
+                          disabled={
+                            !table.isReady.value || actionsDisabled.value
+                          }
+                          onApply={applyFilters}
+                        />
+                      ),
+                      notice: () =>
+                        Object.keys(currentFilters.value).length > 0 && (
+                          <div class="user-management__filter-summary">
+                            <span>{describeFilters(currentFilters.value)}</span>
+                            <NButton
+                              text
+                              disabled={actionsDisabled.value}
+                              onClick={() => applyFilters({})}
+                            >
+                              {t('clearFilters')}
+                            </NButton>
+                          </div>
+                        ),
+                    }}
+                  </RTablePro>
                 </NScrollbar>
               </div>
             )

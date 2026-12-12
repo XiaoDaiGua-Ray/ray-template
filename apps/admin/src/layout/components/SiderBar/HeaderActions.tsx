@@ -55,11 +55,14 @@ export default defineComponent({
         isTabletOrSmaller,
       }),
     )
+    const openSettings = computed(
+      () => props.onOpenSettings ?? host?.openSettings,
+    )
     const iconEventMap: IconEventMapOptions = {
       search: () => {
         globalSearchShown.value = true
       },
-      setting: () => (props.onOpenSettings ?? host?.openSettings)?.(),
+      setting: () => openSettings.value?.(),
       github: () => {
         window.open('https://github.com/XiaoDaiGua-Ray/ray-template')
       },
@@ -85,6 +88,7 @@ export default defineComponent({
       rightTooltipIconOptions,
       toolIconClick,
       updateLocale,
+      openSettings,
       globalSearchShown,
       isTabletOrSmaller,
       accountMenuShown,
@@ -96,7 +100,10 @@ export default defineComponent({
 
     return (
       <>
-        <GlobalSearch v-model:show={this.globalSearchShown} />
+        <GlobalSearch
+          v-model:show={this.globalSearchShown}
+          onOpenSettings={this.openSettings}
+        />
         <NFlex
           class="layout-header__actions"
           justify="end"

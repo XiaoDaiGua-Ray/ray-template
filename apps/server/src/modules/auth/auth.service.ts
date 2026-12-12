@@ -1,10 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
   changePasswordSchema,
+  editRevision,
   loginInputSchema,
   profileInputSchema,
 } from '@ray-template/api-contracts/admin'
-import type { SessionInfo } from '@ray-template/api-contracts/admin'
+import type {
+  AccountSessions,
+  SessionInfo,
+} from '@ray-template/api-contracts/admin'
 import { SERVER_CONFIG } from '../../config'
 import { ApiError, parseInput } from '../../http'
 import { DatabaseService } from '../../infrastructure/database'
@@ -132,6 +136,72 @@ export class AuthService {
           ({ permissionCode }) => permissionCode,
         ),
       }
+    })
+  }
+
+  async accountSessions(
+    session: AuthContext,
+    database: Database = this.database.prisma,
+    now = new Date(),
+  ) {
+    const rows = await database.session.findMany({
+      where: { userId: session.user.id, expiresAt: { gt: now } },
+      select: { tokenHash: true, createdAt: true, expiresAt: true },
+      orderBy: [{ createdAt: 'desc' }, { tokenHash: 'asc' }],
+    })
+    const current = rows.find((row) => row.tokenHash === session.tokenHash)
+
+    if (!current) throw new ApiError(401, 'unauthorized')
+
+    const times = ({ createdAt, expiresAt }: (typeof rows)[number]) => ({
+      createdAt: createdAt.toISOString(),
+      expiresAt: expiresAt.toISOString(),
+    })
+    const data: AccountSessions = {
+      current: times(current),
+      others: rows.filter((row) => row !== current).map(times),
+    }
+    // 同一毫秒可以创建多个会话，版本必须区分当前会话与待退出的集合。
+    const revision = await editRevision([
+      session.tokenHash,
+      rows.map((row) => row.tokenHash),
+    ])
+
+    return { data, revision }
+  }
+
+  async revokeOtherSessions(
+    token: string | null,
+    ifMatch: string | undefined,
+    requestId: string | null,
+  ) {
+    if (ifMatch === void 0) throw new ApiError(428, 'revisionRequired')
+
+    return this.database.write(async (transaction) => {
+      const session = await this.authenticate(token, void 0, transaction)
+      const now = new Date()
+      const { revision } = await this.accountSessions(session, transaction, now)
+
+      if (ifMatch !== `"${revision}"`) throw new ApiError(412, 'editConflict')
+
+      const { count } = await transaction.session.deleteMany({
+        where: {
+          userId: session.user.id,
+          tokenHash: { not: session.tokenHash },
+          expiresAt: { gt: now },
+        },
+      })
+
+      if (count)
+        await transaction.auditLog.create({
+          data: {
+            actorId: session.user.id,
+            action: 'auth.sessions.revokeOthers',
+            requestId,
+          },
+        })
+
+      return { affected: count }
     })
   }
 

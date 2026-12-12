@@ -83,14 +83,16 @@ Redis 为 API、登录和改密提供跨进程限流，并缓存可重建的演�
 
 ## 登录、会话与权限
 
-| 方法和路径                   | 输入                               | 成功的 data                                                                      |
-| ---------------------------- | ---------------------------------- | -------------------------------------------------------------------------------- |
-| `POST /admin/auth/login`     | `{ username, password }`           | `{ accessToken, expiresAt, user, permissions }`，Cookie 模式不返回 `accessToken` |
-| `GET /admin/auth/session`    | 会话                               | `{ user, permissions, expiresAt? }`                                              |
-| `POST /admin/auth/logout`    | 会话                               | `null`                                                                           |
-| `GET /admin/auth/profile`    | 会话                               | 当前账号资料与部门                                                               |
-| `PATCH /admin/auth/profile`  | `{ name, phone }`                  | 更新后的当前账号资料                                                             |
-| `PATCH /admin/auth/password` | `{ currentPassword, newPassword }` | `null`，需要重新登录                                                             |
+| 方法和路径                           | 输入                               | 成功的 data                                                                      |
+| ------------------------------------ | ---------------------------------- | -------------------------------------------------------------------------------- |
+| `POST /admin/auth/login`             | `{ username, password }`           | `{ accessToken, expiresAt, user, permissions }`，Cookie 模式不返回 `accessToken` |
+| `GET /admin/auth/session`            | 会话                               | `{ user, permissions, expiresAt? }`                                              |
+| `GET /admin/auth/sessions`           | 会话                               | `{ current, others }`，响应包络另含 `revision`                                   |
+| `DELETE /admin/auth/sessions/others` | `If-Match: "<revision>"`           | `{ affected }`，实际退出的其他会话数                                             |
+| `POST /admin/auth/logout`            | 会话                               | `null`                                                                           |
+| `GET /admin/auth/profile`            | 会话                               | 当前账号资料与部门                                                               |
+| `PATCH /admin/auth/profile`          | `{ name, phone }`                  | 更新后的当前账号资料                                                             |
+| `PATCH /admin/auth/password`         | `{ currentPassword, newPassword }` | `null`，需要重新登录                                                             |
 
 ```json
 {
@@ -106,6 +108,10 @@ Redis 为 API、登录和改密提供跨进程限流，并缓存可重建的演�
 ```
 
 自有后端默认用 `Authorization: Bearer <accessToken>`。每次启动重新请求会话资料与权限，401 清除失效会话；其他错误保留为失败状态。当前模板的路由角色契约是单个 `user.role`，路由 `meta.role` 为允许访问的角色数组。权限码独立于角色名称，可由自有服务端自由组织。个人资料只允许用户自行编辑姓名和电话，用户名、邮箱、角色和部门由用户管理维护。
+
+打开「个人信息 → 登录会话」时，应用才请求当前账号的有效会话。`current` 是当前会话，`others` 按登录时间从新到旧排列。每项仅含 ISO 时间 `createdAt` 与 `expiresAt`，页面按本地时区显示。Mock 只覆盖同一浏览器、同一来源下的演示数据。
+
+退出其他会话必须携带本次列表的版本。服务端在同一事务中复核当前身份和会话集合，保留当前会话及其他账号的会话。缺少请求头返回 428 `revisionRequired`。若期间有新登录、登出或过期导致列表变化，返回 412 `editConflict`，页面会刷新列表并要求重新确认。已退出的会话下次请求时返回 401。
 
 ```tsx
 import { useAccess } from '@/hooks'
@@ -124,6 +130,8 @@ hasPermission(['users:update', 'users:delete'], 'any')
 启用账号与设置密码是两个独立操作。新增启用账号后，有权限的操作者可立即设置密码，也可稍后通过用户行的更多菜单处理。`GET /admin/users` 的列表行允许返回可选布尔值 `credentialPending`。配套服务只向有 `users:credentials` 且能管理目标角色的操作者返回其他账号的此字段。值为 `true` 时列表提供「待设密码」入口，省略时不推断密码状态。详情、表单和编辑版本不包含这个字段。
 
 工作台只在当前菜单包含用户管理入口 `/system/users` 且拥有 `users:read` 时请求列表前五条和总数。列表中的姓名、账号和邮箱按字面内容筛选，`%`、`_` 和反斜杠不作为通配或转义符。角色和状态可以在展开筛选后选择。保存编辑、修改状态和删除后保留筛选与当前页，尾页变空时按实际页数回退。
+
+在用户管理中应用查询后，打开表格工具栏的**常用筛选**，为当前组织和已应用的条件命名并保存。名称与筛选值可能包含姓名、账号或邮箱。只有主动保存时，浏览器才会按账号与 API 来源存储这些内容。退出后仍会保留，可在同一窗口删除。应用常用筛选会替换未提交的输入、清空行选择并从第 1 页重新查询。组织或角色已不可用时，系统会阻止应用该筛选。
 
 | 方法和路径                         | 输入                                                  | 需要的权限          |
 | ---------------------------------- | ----------------------------------------------------- | ------------------- |

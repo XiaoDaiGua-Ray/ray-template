@@ -28,6 +28,8 @@ Usernames and email addresses have normalized unique database keys. Editor reads
 
 Authentication verifies the JWT signature, issuer, audience and expiry, then checks the token digest and live account grants in PostgreSQL. Passwords use salted scrypt. Logout revokes the current session; password changes, credential reset, account disabling and role changes revoke all affected sessions. The upgrade requires existing opaque-token clients to sign in again. Audits omit passwords, tokens and request bodies.
 
+Any authenticated user can read their own active session timestamps at `GET /admin/auth/sessions`. To sign out all other listed sessions, call `DELETE /admin/auth/sessions/others` with the quoted list revision in `If-Match`. The server returns 428 when the header is missing or 412 when the confirmed session set changed. A successful revocation keeps the caller signed in and records `auth.sessions.revokeOthers` in the same transaction. No session token or token hash appears in the response.
+
 Users can edit their own name and phone and change their password by proving the current password. An authorized administrator can set another user's password from User Management. Operators can recover a credential from a trusted terminal using private environment variables:
 
 ```sh

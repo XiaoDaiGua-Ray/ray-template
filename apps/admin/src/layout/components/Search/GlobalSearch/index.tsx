@@ -1,36 +1,47 @@
 import './index.scss'
 import { useI18n } from '@/hooks'
 import { positionSelectedMenuItem } from '@/layout/utils/position-selected-menu-item'
-import {
-  useMenuActions,
-  useMenuGetters,
-  useNavigationHistoryActions,
-  useNavigationHistoryGetters,
-} from '@/store'
-import type { AppMenuOption } from '@/types'
+import { useMenuActions, useNavigationHistoryActions } from '@/store'
 import { RIcon } from '@ray-template/ui/icon'
 import { useEventListener } from '@vueuse/core'
 import { NButton, NCard, NInput, NModal, NScrollbar } from 'naive-ui'
-import type { InputInst } from 'naive-ui'
+import type { InputInst, ScrollbarInst } from 'naive-ui'
+import type { PropType } from 'vue'
+import { useSearchResults } from './useSearchResults'
+import type { SearchResult } from './useSearchResults'
+
+const describe = (option: SearchResult) =>
+  'trail' in option && option.trail
+    ? `${option.trail} / ${option.label}`
+    : option.label
 
 export default defineComponent({
   name: 'GlobalSearch',
-  props: { show: { type: Boolean, default: false } },
+  props: {
+    show: { type: Boolean, default: false },
+    onOpenSettings: { type: Function as PropType<() => void>, default: void 0 },
+  },
   emits: ['update:show'],
   setup(props, { emit }) {
     const { t } = useI18n('navigationSearch')
-    const { t: translate } = useI18n()
     const { changeMenuModelValue } = useMenuActions()
-    const { getMenuOptions } = useMenuGetters()
-    const { recentPaths, favoritePaths, storageUnavailable } =
-      useNavigationHistoryGetters()
+    const {
+      searchValue,
+      actionsOnly,
+      toggleActions,
+      groups,
+      options,
+      recentPaths,
+      favoritePaths,
+      storageUnavailable,
+    } = useSearchResults(props)
     const { recordVisit, toggleFavorite, clearRecent } =
       useNavigationHistoryActions()
     const input = shallowRef<InputInst>()
+    const scrollbar = shallowRef<ScrollbarInst>()
     const inputId = useId()
     const enterHintId = useId()
     const inputFocused = ref(false)
-    const searchValue = ref('')
     const activeIndex = ref(0)
     const rowButtons = new Map<string, HTMLButtonElement>()
     const resetSearch = () => {
@@ -45,82 +56,23 @@ export default defineComponent({
         if (!value) resetSearch()
       },
     })
-    const visibleLeaves = computed(() => {
-      const leaves: { option: AppMenuOption; searchText: string }[] = []
-      const visit = (items: AppMenuOption[], trail = '') => {
-        for (const item of items) {
-          if (item.show === false) continue
-
-          const badge = item.meta.extra
-          const badgeText =
-            badge?.show === false
-              ? ''
-              : badge?.i18nLabel
-                ? translate(badge.i18nLabel)
-                : (badge?.label ?? '')
-          const labels =
-            `${trail} ${item.breadcrumbLabel ?? ''} ${badgeText}`.trim()
-
-          if (item.children?.length) visit(item.children, labels)
-          else
-            leaves.push({
-              option: item,
-              searchText: labels.toLocaleLowerCase(),
-            })
-        }
-      }
-
-      visit(getMenuOptions.value)
-
-      return leaves
-    })
-    const menuByPath = computed(
-      () =>
-        new Map(
-          visibleLeaves.value.map(({ option }) => [option.fullPath, option]),
-        ),
-    )
-    const savedOptions = (paths: readonly string[]) =>
-      paths.flatMap((path) => {
-        const option = menuByPath.value.get(path)
-
-        return option ? [option] : []
-      })
-    const groups = computed(() => {
-      const term = searchValue.value.trim().toLocaleLowerCase()
-
-      if (term)
-        return [
-          {
-            key: 'results',
-            options: visibleLeaves.value
-              .filter(({ searchText }) => searchText.includes(term))
-              .map(({ option }) => option),
-          },
-        ]
-
-      return [
-        { key: 'favorites', options: savedOptions(favoritePaths.value) },
-        {
-          key: 'recent',
-          options: savedOptions(
-            recentPaths.value.filter(
-              (path) => !favoritePaths.value.includes(path),
-            ),
-          ),
-        },
-      ].filter(({ options }) => options.length)
-    })
-    const options = computed(() =>
-      groups.value.flatMap((group) => group.options),
-    )
 
     const enterTarget = computed(() =>
       inputFocused.value ? options.value[activeIndex.value] : void 0,
     )
+    const enterHint = computed(() => {
+      const target = enterTarget.value
+
+      return target
+        ? t('run' in target ? 'enterAction' : 'enterTarget', {
+            title: describe(target),
+          })
+        : ''
+    })
 
     watch(options, () => {
       activeIndex.value = 0
+      scrollbar.value?.scrollTo({ top: 0 })
     })
     watch(
       () => props.show,
@@ -136,15 +88,26 @@ export default defineComponent({
       { flush: 'post' },
     )
 
-    const openPage = async (option: AppMenuOption) => {
-      // 从当前菜单重新解析，缓存里的旧路径不能绕过权限或路由来源变化。
-      const current = menuByPath.value.get(option.fullPath)
+    // 权限、路由来源或可用操作可能已变化，执行或收藏前重新匹配当前结果。
+    const resolveResult = (key: string) =>
+      props.show ? options.value.find((item) => item.key === key) : void 0
+    const activate = async (key: string) => {
+      const current = resolveResult(key)
 
       if (!current) return
 
-      await changeMenuModelValue(current.fullPath, current)
+      if ('run' in current) {
+        modelShow.value = false
+        // 等搜索弹窗释放焦点后再交给抽屉或最大化内容区。
+        await nextTick()
+        current.run()
 
-      if (current.meta.windowOpen) recordVisit(current.fullPath)
+        return
+      }
+
+      await changeMenuModelValue(current.key, current.page)
+
+      if (current.page.meta.windowOpen) recordVisit(current.key)
       else {
         modelShow.value = false
         positionSelectedMenuItem()
@@ -155,7 +118,9 @@ export default defineComponent({
 
       if (fromInput && event.key === 'Enter') {
         event.preventDefault()
-        void openPage(options.value[activeIndex.value]!)
+        const target = options.value[activeIndex.value]
+
+        if (target) void activate(target.key)
 
         return
       }
@@ -171,17 +136,89 @@ export default defineComponent({
           : count - 1
         : (activeIndex.value + (event.key === 'ArrowDown' ? 1 : -1) + count) %
           count
-      const button = rowButtons.get(options.value[activeIndex.value]!.fullPath)
+      const button = rowButtons.get(options.value[activeIndex.value]!.key)
 
       button?.focus({ preventScroll: true })
       button?.scrollIntoView?.({ block: 'nearest' })
     }
     const toggle = (path: string) => {
+      if (!resolveResult(path)) return
+
       toggleFavorite(path)
 
       if (!searchValue.value.trim()) void nextTick(() => input.value?.focus())
     }
 
+    const renderResult = (option: SearchResult) => {
+      const { key, label, icon } = option
+      const isPage = 'page' in option
+      const favorite = isPage && favoritePaths.value.includes(key)
+
+      return (
+        <li
+          key={key}
+          class="global-search__item"
+          data-enter-target={enterTarget.value === option ? '' : void 0}
+        >
+          <button
+            type="button"
+            class={[
+              'global-search__result',
+              isPage ? 'global-search__destination' : 'global-search__command',
+            ]}
+            ref={(element) => {
+              if (element instanceof HTMLButtonElement)
+                rowButtons.set(key, element)
+              else rowButtons.delete(key)
+            }}
+            onFocus={() => {
+              activeIndex.value = options.value.indexOf(option)
+            }}
+            onKeydown={(event) => moveResult(event)}
+            onClick={() => void activate(key)}
+          >
+            <span class="global-search__page-icon" aria-hidden="true">
+              <RIcon name={icon} size={18} />
+            </span>
+            <span class="global-search__copy">
+              <span class="global-search__page-label">{label}</span>
+              {isPage && option.trail && <small>{option.trail}</small>}
+            </span>
+            {isPage && option.page.meta.windowOpen && (
+              <RIcon
+                class="global-search__external"
+                name="action/external-link"
+                size={14}
+              />
+            )}
+          </button>
+          {isPage && (
+            <NButton
+              quaternary
+              circle
+              size="small"
+              class="global-search__favorite"
+              type={favorite ? 'primary' : 'default'}
+              aria-pressed={favorite}
+              aria-label={t(favorite ? 'removeFavorite' : 'addFavorite', {
+                title: describe(option),
+              })}
+              onClick={() => toggle(key)}
+            >
+              <RIcon
+                name={favorite ? 'action/star-filled' : 'action/star'}
+                size={18}
+              />
+            </NButton>
+          )}
+        </li>
+      )
+    }
+
+    useEventListener(document, 'keydown', (event: KeyboardEvent) => {
+      // Esc 由弹窗处理，避免同时退出内容最大化。
+      if (props.show && event.key === 'Escape') event.preventDefault()
+    })
     useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || modelShow.value) return
 
@@ -217,18 +254,36 @@ export default defineComponent({
               </label>
             ),
             'header-extra': () => (
-              <NButton
-                quaternary
-                circle
-                size="small"
-                class="global-search__close"
-                aria-label={t('close')}
-                onClick={() => {
-                  modelShow.value = false
-                }}
-              >
-                <RIcon name="action/close" size={16} />
-              </NButton>
+              <div class="global-search__tools">
+                <NButton
+                  size="small"
+                  class="global-search__filter"
+                  type={actionsOnly.value ? 'primary' : 'default'}
+                  secondary={actionsOnly.value}
+                  aria-pressed={actionsOnly.value}
+                  onClick={() => {
+                    toggleActions()
+                    void nextTick(() => input.value?.focus())
+                  }}
+                >
+                  <span class="global-search__prefix" aria-hidden="true">
+                    &gt;
+                  </span>
+                  {t('actionsOnly')}
+                </NButton>
+                <NButton
+                  quaternary
+                  circle
+                  size="small"
+                  class="global-search__close"
+                  aria-label={t('close')}
+                  onClick={() => {
+                    modelShow.value = false
+                  }}
+                >
+                  <RIcon name="action/close" size={16} />
+                </NButton>
+              </div>
             ),
             default: () => (
               <>
@@ -268,11 +323,7 @@ export default defineComponent({
                   class="global-search__enter-hint"
                   role="status"
                 >
-                  {enterTarget.value
-                    ? t('enterTarget', {
-                        title: enterTarget.value.breadcrumbLabel,
-                      })
-                    : ''}
+                  {enterHint.value}
                 </span>
                 {storageUnavailable.value && (
                   <p class="global-search__hint" role="status">
@@ -280,6 +331,7 @@ export default defineComponent({
                   </p>
                 )}
                 <NScrollbar
+                  ref={scrollbar}
                   class="global-search__results"
                   contentClass="global-search__results-content"
                 >
@@ -290,81 +342,7 @@ export default defineComponent({
                           {t(group.key)}
                         </h2>
                         <ul class="global-search__list" role="list">
-                          {group.options.map((option) => {
-                            const favorite = favoritePaths.value.includes(
-                              option.fullPath,
-                            )
-
-                            return (
-                              <li
-                                key={option.fullPath}
-                                class="global-search__item"
-                                data-enter-target={
-                                  enterTarget.value === option ? '' : void 0
-                                }
-                              >
-                                <button
-                                  type="button"
-                                  class="global-search__destination"
-                                  ref={(element) => {
-                                    if (element instanceof HTMLButtonElement)
-                                      rowButtons.set(option.fullPath, element)
-                                    else rowButtons.delete(option.fullPath)
-                                  }}
-                                  onFocus={() => {
-                                    activeIndex.value =
-                                      options.value.indexOf(option)
-                                  }}
-                                  onKeydown={(event) => moveResult(event)}
-                                  onClick={() => void openPage(option)}
-                                >
-                                  <span class="global-search__page-icon">
-                                    <RIcon
-                                      name={
-                                        typeof option.meta.icon === 'string' &&
-                                        option.meta.icon
-                                          ? option.meta.icon
-                                          : 'navigation/menu'
-                                      }
-                                      size={18}
-                                    />
-                                  </span>
-                                  <span class="global-search__page-label">
-                                    {option.breadcrumbLabel}
-                                  </span>
-                                  {option.meta.windowOpen && (
-                                    <RIcon
-                                      class="global-search__external"
-                                      name="action/external-link"
-                                      size={14}
-                                    />
-                                  )}
-                                </button>
-                                <NButton
-                                  quaternary
-                                  circle
-                                  size="small"
-                                  class="global-search__favorite"
-                                  type={favorite ? 'primary' : 'default'}
-                                  aria-pressed={favorite}
-                                  aria-label={t(
-                                    favorite ? 'removeFavorite' : 'addFavorite',
-                                    { title: option.breadcrumbLabel },
-                                  )}
-                                  onClick={() => toggle(option.fullPath)}
-                                >
-                                  <RIcon
-                                    name={
-                                      favorite
-                                        ? 'action/star-filled'
-                                        : 'action/star'
-                                    }
-                                    size={18}
-                                  />
-                                </NButton>
-                              </li>
-                            )
-                          })}
+                          {group.options.map(renderResult)}
                         </ul>
                       </section>
                     ))
@@ -372,7 +350,7 @@ export default defineComponent({
                     <p class="global-search__empty" role="status">
                       <RIcon name="action/search" size={24} />
                       <span>
-                        {t(searchValue.value.trim() ? 'noResults' : 'empty')}
+                        {t(actionsOnly.value ? 'noActions' : 'noResults')}
                       </span>
                     </p>
                   )}
@@ -390,7 +368,7 @@ export default defineComponent({
                 <span class="global-search__shortcut">
                   <kbd>Esc</kbd> {t('close')}
                 </span>
-                {recentPaths.value.length > 0 && (
+                {!actionsOnly.value && recentPaths.value.length > 0 && (
                   <NButton
                     class="global-search__clear"
                     quaternary

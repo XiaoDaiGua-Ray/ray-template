@@ -96,14 +96,16 @@ Successful reads of user details and full route configuration (`view=editor`) in
 
 ## Sign-in, sessions, and permissions {#登录、会话与权限}
 
-| Method and path              | Input                              | Successful data                                                                   |
-| ---------------------------- | ---------------------------------- | --------------------------------------------------------------------------------- |
-| `POST /admin/auth/login`     | `{ username, password }`           | `{ accessToken, expiresAt, user, permissions }`. Cookie mode omits `accessToken`. |
-| `GET /admin/auth/session`    | Session                            | `{ user, permissions, expiresAt? }`                                               |
-| `POST /admin/auth/logout`    | Session                            | `null`                                                                            |
-| `GET /admin/auth/profile`    | Session                            | Current account profile and department                                            |
-| `PATCH /admin/auth/profile`  | `{ name, phone }`                  | Updated current account profile                                                   |
-| `PATCH /admin/auth/password` | `{ currentPassword, newPassword }` | `null`. Sign in again.                                                            |
+| Method and path                      | Input                              | Successful data                                                                   |
+| ------------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------- |
+| `POST /admin/auth/login`             | `{ username, password }`           | `{ accessToken, expiresAt, user, permissions }`. Cookie mode omits `accessToken`. |
+| `GET /admin/auth/session`            | Session                            | `{ user, permissions, expiresAt? }`                                               |
+| `GET /admin/auth/sessions`           | Session                            | `{ current, others }` with `revision` in the envelope                             |
+| `DELETE /admin/auth/sessions/others` | `If-Match: "<revision>"`           | `{ affected }`, the number of other sessions signed out                           |
+| `POST /admin/auth/logout`            | Session                            | `null`                                                                            |
+| `GET /admin/auth/profile`            | Session                            | Current account profile and department                                            |
+| `PATCH /admin/auth/profile`          | `{ name, phone }`                  | Updated current account profile                                                   |
+| `PATCH /admin/auth/password`         | `{ currentPassword, newPassword }` | `null`. Sign in again.                                                            |
 
 ```json
 {
@@ -119,6 +121,10 @@ Successful reads of user details and full route configuration (`view=editor`) in
 ```
 
 Custom backends use `Authorization: Bearer <accessToken>` by default. The app fetches the session and permissions again on startup. A 401 clears the invalid session, and other errors remain failure states. The route contract uses one `user.role`, while `meta.role` is an array of allowed roles. Permission codes are independent of role names, so the backend can assign them as needed. Users can edit their own name and phone. Manage username, email, role, and department in User Management.
+
+Opening **My profile → Active sessions** loads the signed-in account's active sessions. The response separates `current` from `others`, ordered newest first. Each entry contains only the ISO timestamps `createdAt` and `expiresAt`. The page displays local times. Mock sessions are limited to demo data in the same browser and origin.
+
+Signing out other sessions requires the revision from this list. The server verifies the caller and the session set in one transaction, preserving the current session and all other accounts. A missing header returns 428 `revisionRequired`. If another sign-in, sign-out or expiry changed the list, the server returns 412 `editConflict`. The page refreshes the list and requires confirmation again. Revoked sessions receive a 401 on the next authenticated request.
 
 ```tsx
 import { useAccess } from '@/hooks'
@@ -137,6 +143,8 @@ The frontend uses permissions for menus, navigation, and action placement. The b
 Enabling an account and setting its password are separate operations. Authorized operators can set the password after creation or later through the row menu. Rows in `GET /admin/users` may include a boolean `credentialPending`. The bundled server returns it only for other accounts whose role the operator can manage, and only with `users:credentials`. A true value offers a password setup shortcut. Missing values do not imply a password state. Details, forms and edit revisions exclude this field.
 
 The dashboard requests the first five users and total only if `/system/users` is visible and the session has `users:read`. Name, username and email searches treat percent signs, underscores and backslashes literally. Expand the filters for roles and statuses. Editing, changing status and deleting preserve applied filters and the current page, adjusting to the last page if necessary.
+
+After running a query in User Management, open **Saved filters** in the table toolbar to name and save the current department and applied filters. Names and criteria may contain personal data such as usernames and email addresses. The browser stores them only when you save them, scoped to the account and API source. They remain after sign-out. Delete them in the same dialog. Applying a saved filter replaces draft inputs, clears the row selection and runs a new query from page one. You cannot apply a filter if its department or role is no longer available.
 
 | Method and path                    | Input                                                         | Required permission |
 | ---------------------------------- | ------------------------------------------------------------- | ------------------- |

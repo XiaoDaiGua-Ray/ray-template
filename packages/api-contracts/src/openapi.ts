@@ -2,6 +2,7 @@ import { toJsonSchema } from '@valibot/to-json-schema'
 import * as v from 'valibot'
 import {
   accountProfileSchema,
+  accountSessionsSchema,
   browserLoginResultSchema,
   changedSchema,
   changePasswordSchema,
@@ -49,6 +50,7 @@ export function getAdminOpenApi() {
       LoginResult: loginResultSchema,
       BrowserLoginResult: browserLoginResultSchema,
       Session: sessionSchema,
+      AccountSessions: accountSessionsSchema,
       AccountProfile: accountProfileSchema,
       ProfileInput: profileInputSchema,
       ChangePassword: changePasswordSchema,
@@ -99,6 +101,7 @@ export function getAdminOpenApi() {
     input?: string,
     publicEndpoint = false,
     editing?: 'read' | 'write',
+    requiredRevision = false,
   ) => ({
     operationId: id,
     summary: id,
@@ -119,7 +122,7 @@ export function getAdminOpenApi() {
             {
               name: 'If-Match',
               in: 'header',
-              required: false,
+              required: requiredRevision,
               schema: { type: 'string' },
               description:
                 'Quoted revision from the editor read. A changed resource returns 412 editConflict.',
@@ -132,7 +135,12 @@ export function getAdminOpenApi() {
         description: 'Success',
         content: json({
           type: 'object',
-          required: ['code', 'msg', 'data'],
+          required: [
+            'code',
+            'msg',
+            'data',
+            ...(editing === 'read' && requiredRevision ? ['revision'] : []),
+          ],
           properties: {
             code: { const: 200 },
             msg: { type: 'string' },
@@ -162,6 +170,7 @@ export function getAdminOpenApi() {
           409,
           ...(editing === 'write' ? [412] : []),
           413,
+          ...(editing === 'write' && requiredRevision ? [428] : []),
           429,
           503,
         ].map((status) => [
@@ -304,6 +313,36 @@ export function getAdminOpenApi() {
         },
       },
       '/admin/auth/session': { get: operation('getSession', 'Session') },
+      '/admin/auth/sessions': {
+        get: {
+          ...operation(
+            'getAccountSessions',
+            'AccountSessions',
+            void 0,
+            void 0,
+            false,
+            'read',
+            true,
+          ),
+          description:
+            'Current session and other active sessions for this account, newest first. Keep the envelope revision to sign out other sessions.',
+        },
+      },
+      '/admin/auth/sessions/others': {
+        delete: {
+          ...operation(
+            'revokeOtherSessions',
+            'Changed',
+            void 0,
+            void 0,
+            false,
+            'write',
+            true,
+          ),
+          description:
+            'Sign out the other sessions listed by GET /admin/auth/sessions. Requires its quoted revision (428 if missing). Refresh and confirm again on 412.',
+        },
+      },
       '/admin/auth/logout': { post: operation('logout', null) },
       '/admin/auth/profile': {
         get: operation('getProfile', 'AccountProfile'),

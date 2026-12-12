@@ -1,123 +1,50 @@
-import AppAvatar from '@/app-components/app/AppAvatar'
-import useAppLockScreen from '@/app-components/app/AppLockScreen/appLockVar'
-import {
-  useCondition,
-  useLockRules,
-} from '@/app-components/app/AppLockScreen/shared'
+import AccountAvatar from '@/app-components/app/AppAvatar/AccountAvatar'
 import { APP_CATCH_KEY } from '@/app-config'
 import { useI18n } from '@/hooks'
-import { useSettingActions } from '@/store'
-import { encrypt, setStorage } from '@/utils'
-import { RForm, useForm } from '@ray-template/ui/form'
-import { NButton, NFormItem, NInput } from 'naive-ui'
-import type { InputInst } from 'naive-ui'
-import { useTemplateRef } from 'vue'
+import { useSettingActions, useSigningGetters } from '@/store'
+import { getStorage, setStorage } from '@/utils/cache'
+import { encrypt } from '@/utils/legacy-crypto/encrypt'
+import useAppLockScreen from '../../appLockVar'
+import LockForm from '../../LockForm'
 
-const LockScreen = defineComponent({
+export default defineComponent({
   name: 'LockScreen',
   setup() {
     const { t } = useI18n('appComponents.lockScreen')
-    const rules = useLockRules()
-    const [register, { validate }] = useForm()
-    const inputInstRef = useTemplateRef<InputInst | null>('inputInstRef')
-
-    const { setLockAppScreen } = useAppLockScreen()
+    const { getSigningCallback } = useSigningGetters()
     const { updateSettingState } = useSettingActions()
+    const { setLockAppScreen } = useAppLockScreen()
+    const close = () => updateSettingState('lockScreenSwitch', false)
+    const lock = (password: string) => {
+      const key = APP_CATCH_KEY.appLockScreenPasswordKey
+      const encrypted = encrypt(password)
 
-    const state = reactive({
-      lockCondition: useCondition(),
-    })
+      // 写入失败时保留设置弹窗，避免进入无法用本次密码解开的锁屏。
+      setStorage(key, encrypted, 'localStorage')
 
-    let validating = false
-    /**
-     *
-     * @description
-     * 校验成功后先保存密码，再启用锁屏；重复触发与字段校验失败不会写入状态。
-     */
-    const lockScreen = async () => {
-      if (validating) return
+      if (getStorage(key, 'localStorage') !== encrypted) return 'storageFailed'
 
-      validating = true
-
-      try {
-        try {
-          await validate()
-        } catch {
-          return
-        }
-
-        setStorage(
-          APP_CATCH_KEY.appLockScreenPasswordKey,
-          encrypt(state.lockCondition.lockPassword),
-          'localStorage',
-        )
-        setLockAppScreen(true)
-        updateSettingState('lockScreenSwitch', false)
-        state.lockCondition = useCondition()
-      } finally {
-        validating = false
-      }
+      setLockAppScreen(true)
+      close()
     }
 
-    onMounted(() => {
-      nextTick(() => {
-        inputInstRef.value?.focus()
-      })
-    })
-
-    return {
-      ...toRefs(state),
-      lockScreen,
-      register,
-      inputInstRef,
-      rules,
-      t,
-    }
-  },
-  render() {
-    const { register } = this
-
-    return (
-      <div class="app-lock-screen__content">
-        <div class="app-lock-screen__input">
-          <AppAvatar
-            avatarSize={52}
-            style="pointer-events: none;margin: 24px 0;"
-            vertical
+    return () => (
+      <section class="screen-lock__setup">
+        <header>
+          <AccountAvatar
+            round
+            size={48}
+            name={getSigningCallback.value.name}
+            src={getSigningCallback.value.avatar}
           />
-          <RForm
-            ref="formInstRef"
-            model={this.lockCondition}
-            rules={this.rules}
-            labelPlacement="left"
-            onRegister={register}
-          >
-            <NFormItem path="lockPassword">
-              <NInput
-                ref="inputInstRef"
-                v-model:value={this.lockCondition.lockPassword}
-                type="password"
-                placeholder={this.t('lockPlaceholder')}
-                clearable
-                showPasswordOn="click"
-                minlength={6}
-                maxlength={12}
-                onKeydown={(e: KeyboardEvent) => {
-                  if (e.key === 'Enter' && !e.isComposing && !e.repeat) {
-                    return this.lockScreen()
-                  }
-                }}
-                autofocus
-              />
-            </NFormItem>
-            <NButton type="primary" onClick={this.lockScreen}>
-              {this.t('lock')}
-            </NButton>
-          </RForm>
-        </div>
-      </div>
+          <div>
+            <h2>{t('title')}</h2>
+            <p>{getSigningCallback.value.name}</p>
+          </div>
+        </header>
+        <p>{t('setupHint')}</p>
+        <LockForm confirm={lock} onCancel={close} />
+      </section>
     )
   },
 })
-
-export default LockScreen

@@ -1,93 +1,88 @@
-.app-lock-screen__content {
-  &.app-lock-screen__content--full {
-    width: 100%;
-    height: var(--html-height);
-    @include flexCenter;
+.screen-lock {
+  &__time {
+    display: grid;
+    gap: 4px;
+    font-size: 14px;
+    color: var(--r-text-secondary);
+    span {
+      font-size: clamp(48px, 8svh, 68px);
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+      letter-spacing: -0.055em;
+      line-height: 1.12;
+      color: var(--access-ink);
+    }
   }
 
-  & .app-lock-screen__input {
-    & button[class*='n-button'] {
-      width: 100%;
+  &__identity {
+    margin-block: 38px 28px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 12px;
+    .r-account-avatar {
+      grid-row: span 2;
     }
-
-    & form[class*='n-form'] {
-      margin: 24px 0px;
+    h1 {
+      font-size: 17px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    p {
+      font-size: 13px;
+      color: var(--r-text-secondary);
     }
   }
 
-  & .app-lock-screen__unlock {
-    .app-lock-screen__unlock__content {
-      position: relative;
-      @include flexCenter;
-      flex-direction: column;
-
-      & .app-lock-screen__unlock__content-wrapper {
-        position: fixed;
-        inset: 0px;
-
-        & .app-lock-screen__unlock__content-bg__wrapper {
-          width: 100%;
-          height: 100%;
-          background-color: var(--r-canvas);
-        }
-
-        & .app-lock-screen__unlock__content-bg {
-          position: absolute;
-          width: 100%;
-          height: 100%;
-          @include flexCenter;
-          font-size: 16.67rem;
-          gap: 80px;
-          z-index: 0;
-
-          &.app-lock-screen__unlock__content-bg--smaller {
-            & .left,
-            & .right {
-              font-size: 90px;
-              padding: 24px;
-              border-radius: 4px;
-            }
-          }
-
-          & .left,
-          & .right {
-            @include flexCenter;
-            border-radius: 30px;
-            background-color: var(--r-surface);
-            font-weight: 700;
-            padding: 80px;
-            filter: blur(4px);
-          }
-        }
+  &__dialog.n-card {
+    border-radius: var(--r-radius);
+    max-block-size: calc(100dvh - 32px);
+    overflow: auto;
+  }
+  &__setup {
+    padding-block: 6px;
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      overflow-wrap: anywhere;
+    }
+    h2 {
+      font-size: 18px;
+      line-height: 1.4;
+      font-weight: 600;
+      color: var(--access-ink);
+    }
+    p {
+      color: var(--r-text-secondary);
+    }
+    > p {
+      line-height: 1.55;
+      margin-block: 18px 24px;
+    }
+  }
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    .n-button {
+      min-block-size: var(--access-control-height);
+      min-inline-size: 84px;
+    }
+  }
+  @media (max-height: 600px) {
+    &__time {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      span {
+        font-size: 30px;
       }
-
-      & .app-lock-screen__unlock__content-avatar {
-        margin-top: 5px;
-        color: var(--r-text-secondary);
-        font-weight: bolder;
-        z-index: 1;
-      }
-
-      & .app-lock-screen__unlock__content-input {
-        width: 260px;
-        z-index: 1;
-      }
-
-      & .app-lock-screen__unlock__content-date {
-        position: fixed;
-        width: 100%;
-        font-size: 3rem;
-        text-align: center;
-        font-weight: 500;
-        bottom: 24px;
-        z-index: 1;
-
-        & .current-year,
-        & .current-date span {
-          font-size: 1.875rem;
-          line-height: 2.25rem;
-        }
-      }
+    }
+    &__identity {
+      margin-block: clamp(10px, 3svh, 18px);
     }
   }
 }

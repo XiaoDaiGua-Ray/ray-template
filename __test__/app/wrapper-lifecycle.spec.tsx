@@ -75,21 +75,22 @@ it('updates the lock-screen date at midnight and cancels its minute timer', asyn
   const wrapper = mount(UnlockScreen, {
     global: {
       stubs: {
-        AppAvatar: true,
-        RForm: { template: '<div><slot /></div>' },
-        NFormItem: { template: '<div><slot /></div>' },
-        NInput: true,
+        AppAccessHeader: true,
+        AccountAvatar: true,
+        LockForm: true,
         NButton: true,
-        NFlex: { template: '<div><slot /></div>' },
+        RIcon: true,
       },
     },
   })
 
   try {
-    expect(wrapper.text()).toContain('2026-11-06')
+    expect(wrapper.get('time').attributes('datetime')).toBe('2026-11-06T23:59')
+    expect(wrapper.text()).toContain('Friday, November 6, 2026')
     await vi.advanceTimersByTimeAsync(1_000)
     await nextTick()
-    expect(wrapper.text()).toContain('2026-11-07')
+    expect(wrapper.get('time').attributes('datetime')).toBe('2026-11-07T00:00')
+    expect(wrapper.text()).toContain('Saturday, November 7, 2026')
     wrapper.unmount()
     expect(vi.getTimerCount()).toBe(0)
   } finally {

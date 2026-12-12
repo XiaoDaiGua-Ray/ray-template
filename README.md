@@ -60,7 +60,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [http://127.0.0.1:9527/ray-template/](http://127.0.0.1:9527/ray-template/) and click **Continue with demo account**. Switch to manager or read-only accounts to explore permission differences. The frontend demo needs no database or business backend.
+Open [http://127.0.0.1:9527/ray-template/](http://127.0.0.1:9527/ray-template/) and choose **Admin**, **Manager** or **Read only** to explore permission differences. The frontend demo needs no database or business backend.
 
 - **Try the interface.** Open Settings to change styles and layouts, then explore Users and TablePro.
 - **Build your first page.** Follow the [business page guide](apps/docs/en/guide/first-page.md), reuse components, and register the route with English and Chinese menu labels.
@@ -102,9 +102,9 @@ Here, `llms.txt` is a repository task index that you can explicitly ask an agent
 
 | Area                              | Included                                                                                                                                                                              |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Users and accounts**            | Login, logout, session restoration, and screen lock; organization tree, member search, create/edit/detail flows, account status, roles, profiles, and password forms.                 |
+| **Users and accounts**            | Sign-in, session recovery, sign-out on other devices, screen lock, departments, saved user filters, user records, account status, roles, profiles and passwords.                      |
 | **Routes and permissions**        | Visual and JSON route editors, menu generation, role-based navigation, action permissions, direct-route guards, and KeepAlive.                                                        |
-| **Navigation and workspace**      | Page tabs, context menus, breadcrumbs, `⌘/Ctrl + K` search, account-scoped recent pages and favorites, content maximization, transitions, and 403/404/500 pages.                      |
+| **Navigation and workspace**      | Page tabs, context menus, breadcrumbs, `⌘/Ctrl + K` page and action search, account-scoped recent pages and favorites, content maximization, transitions, and 403/404/500 pages.      |
 | **Tables and search**             | Local data, remote requests, controlled pagination, advanced search, dependent remote options, automatic height, virtual scrolling, saved column visibility, reordering, and pinning. |
 | **Forms and dialogs**             | `RForm`, `useForm`, and `RModal`, with validation, reset, loading states, and interactive examples.                                                                                   |
 | **Visualization and interaction** | ECharts lifecycle and themes, LogicFlow, draggable cards, context menus, screenshots, CSV export, printing, and fullscreen.                                                           |

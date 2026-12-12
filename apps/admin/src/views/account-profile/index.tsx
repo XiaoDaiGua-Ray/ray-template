@@ -23,6 +23,7 @@ import {
   NTag,
 } from 'naive-ui'
 import * as v from 'valibot'
+import AccountSessions from './AccountSessions'
 
 const accountSections = [
   {
@@ -36,6 +37,12 @@ const accountSections = [
     icon: 'action/lock',
     title: 'securitySection',
     hint: 'securityNavHint',
+  },
+  {
+    key: 'sessions',
+    icon: 'system/desktop',
+    title: 'sessions',
+    hint: 'sessionsNavHint',
   },
 ] as const
 
@@ -412,6 +419,16 @@ export default defineComponent({
                       />
                     </>
                   )}
+                </section>
+                <section
+                  id={panelId('sessions')}
+                  class="r-account-profile__panel"
+                  role="tabpanel"
+                  aria-labelledby={tabId('sessions')}
+                  hidden={activeSection.value !== 'sessions'}
+                  tabindex={0}
+                >
+                  {activeSection.value === 'sessions' && <AccountSessions />}
                 </section>
               </div>
             </>

@@ -1,59 +1,41 @@
 import '../../index.scss'
-import AppAvatar from '@/app-components/app/AppAvatar'
-import useAppLockScreen from '@/app-components/app/AppLockScreen/appLockVar'
-import {
-  useCondition,
-  useLockRules,
-} from '@/app-components/app/AppLockScreen/shared'
+import AppAccessHeader from '@/app-components/app/AppAccessHeader'
+import AccountAvatar from '@/app-components/app/AppAvatar/AccountAvatar'
 import { APP_CATCH_KEY } from '@/app-config'
-import { useDevice, useI18n } from '@/hooks'
+import { useI18n } from '@/hooks'
 import {
-  useSettingActions,
   useSettingGetters,
   useSigningActions,
+  useSigningGetters,
 } from '@/store'
-import { decrypt, getStorage, removeStorage } from '@/utils'
-import { RForm, useForm } from '@ray-template/ui/form'
-import { useEventListener } from '@vueuse/core'
+import { getStorage, removeStorage } from '@/utils/cache'
+import { decrypt } from '@/utils/legacy-crypto/decrypt'
+import { useEventListener, useTitle } from '@vueuse/core'
 import dayjs from 'dayjs'
-import { NButton, NFlex, NFormItem, NInput } from 'naive-ui'
+import { NButton } from 'naive-ui'
+import useAppLockScreen from '../../appLockVar'
+import LockForm from '../../LockForm'
 
 export default defineComponent({
   name: 'UnlockScreen',
   setup() {
     const { t } = useI18n('appComponents.lockScreen')
-    const rules = useLockRules()
-    const [register, { validate }] = useForm()
-
+    const { t: accountText } = useI18n('account')
     const { logout } = useSigningActions()
-    const { updateSettingState } = useSettingActions()
+    const { getSigningCallback } = useSigningGetters()
     const { setLockAppScreen } = useAppLockScreen()
-    const { isTabletOrSmaller } = useDevice()
     const { getLocaleLanguage } = useSettingGetters()
     const now = shallowRef(dayjs())
-    const clock = computed(() => {
-      const date = now.value.locale(
-        getLocaleLanguage.value === 'zh-CN' ? 'zh-cn' : 'en',
-      )
-
-      return {
-        HH_MM: date.format('HH:mm'),
-        AM_PM: date.format('A'),
-        YY_MM_DD: date.format('YYYY-MM-DD'),
-        DDD: date.format('ddd'),
-      }
-    })
-
-    const state = reactive({
-      lockCondition: useCondition(),
-    })
+    const date = computed(() =>
+      new Intl.DateTimeFormat(getLocaleLanguage.value, {
+        dateStyle: 'full',
+      }).format(now.value.toDate()),
+    )
     let clockTimer: ReturnType<typeof setTimeout> | undefined
 
-    /**
-     *
-     * @description
-     * 按分钟边界更新全部时间字段；页面隐藏时暂停，恢复可见时立即校准，避免跨日日期滞后。
-     */
+    useTitle(() => t('locked'))
+
+    // 在分钟边界更新，切回标签页时立即校准跨日的日期和时间。
     const updateClock = () => {
       clearTimeout(clockTimer)
 
@@ -67,166 +49,73 @@ export default defineComponent({
     useEventListener(document, 'visibilitychange', updateClock)
     onBeforeUnmount(() => clearTimeout(clockTimer))
 
-    /**
-     *
-     * @description
-     * 清理锁屏密码并执行统一退出流程，不创建脱离组件生命周期的延迟计时器。
-     */
-    const toSigningFn = async () => {
-      removeStorage(APP_CATCH_KEY.appLockScreenPasswordKey, 'localStorage')
-      updateSettingState('lockScreenSwitch', false)
-      await logout()
-    }
+    const signOut = async () => {
+      try {
+        await logout()
 
-    /**
-     *
-     * @description
-     * 显示重新登录确认框，由确认回调执行退出。
-     */
+        return true
+      } catch {
+        window.$message.error(accountText('signOutFailed'))
+
+        return false
+      }
+    }
     const backToSigning = () => {
-      window.$dialog.warning({
-        title: t('warning'),
+      window.$dialog.create({
+        title: t('backToSignIn'),
         content: t('returnPrompt'),
-        positiveText: t('confirm'),
+        showIcon: false,
+        positiveText: t('signIn'),
         negativeText: t('cancel'),
-        onPositiveClick: toSigningFn,
+        positiveButtonProps: { type: 'primary' },
+        onPositiveClick: signOut,
       })
     }
+    const unlock = (password: string) => {
+      const key = APP_CATCH_KEY.appLockScreenPasswordKey
+      const saved = getStorage<string>(key, 'localStorage')
+      const expected: unknown = saved && decrypt(saved)
 
-    let validating = false
-    /**
-     *
-     * @description
-     * 校验输入并比较当前缓存密码，成功后解除锁屏；失败保持锁定并显示对应提示。
-     */
-    const unlockScreen = async () => {
-      if (validating) return
+      if (typeof expected !== 'string' || !expected) return 'passwordChanged'
 
-      const catchPassword = getStorage<string>(
-        APP_CATCH_KEY.appLockScreenPasswordKey,
-        'localStorage',
-      )
+      if (expected !== password) return 'wrongPassword'
 
-      if (!catchPassword) {
-        window.$dialog.warning({
-          title: t('warning'),
-          content: () => t('passwordChanged'),
-          closable: false,
-          maskClosable: false,
-          closeOnEsc: false,
-          positiveText: t('signIn'),
-          onPositiveClick: toSigningFn,
-        })
-
-        return
-      }
-
-      const dCatchPassword = decrypt(catchPassword)
-
-      validating = true
-
-      try {
-        try {
-          await validate()
-        } catch {
-          return
-        }
-
-        if (dCatchPassword === state.lockCondition.lockPassword) {
-          setLockAppScreen(false)
-          updateSettingState('lockScreenSwitch', false)
-          removeStorage(APP_CATCH_KEY.appLockScreenPasswordKey, 'localStorage')
-
-          state.lockCondition = useCondition()
-        } else {
-          window.$message.warning(t('wrongPassword'))
-        }
-      } finally {
-        validating = false
-      }
+      setLockAppScreen(false)
+      removeStorage(key, 'localStorage')
     }
 
-    return {
-      ...toRefs(state),
-      backToSigning,
-      unlockScreen,
-      isTabletOrSmaller,
-      register,
-      rules,
-      clock,
-      t,
-    }
-  },
-  render() {
-    const { isTabletOrSmaller } = this
-    const { HH_MM, AM_PM, YY_MM_DD, DDD } = this.clock
-    const hmSplit = HH_MM.split(':')
-    const { unlockScreen, backToSigning, register } = this
-
-    return (
-      <div class="app-lock-screen__content app-lock-screen__content--full">
-        <div class="app-lock-screen__unlock">
-          <div class="app-lock-screen__unlock__content">
-            <div class="app-lock-screen__unlock__content-wrapper">
-              <div
-                class={[
-                  'app-lock-screen__unlock__content-bg__wrapper',
-                  'app-lock-screen__unlock__content-bg',
-                  isTabletOrSmaller
-                    ? 'app-lock-screen__unlock__content-bg--smaller'
-                    : '',
-                ]}
-              >
-                <div class="left">{hmSplit[0]}</div>
-                <div class="right">{hmSplit[1]}</div>
-              </div>
-            </div>
-            <div class="app-lock-screen__unlock__content-avatar">
-              <AppAvatar
-                avatarSize={52}
-                style="pointer-events: none;"
-                vertical
-              />
-            </div>
-            <div class="app-lock-screen__unlock__content-input">
-              <RForm
-                onRegister={register}
-                model={this.lockCondition}
-                rules={this.rules}
-              >
-                <NFormItem path="lockPassword">
-                  <NInput
-                    autofocus
-                    v-model:value={this.lockCondition.lockPassword}
-                    type="password"
-                    placeholder={this.t('unlockPlaceholder')}
-                    clearable
-                    minlength={6}
-                    onKeydown={(e: KeyboardEvent) => {
-                      if (e.key === 'Enter' && !e.isComposing && !e.repeat) {
-                        return unlockScreen()
-                      }
-                    }}
-                  />
-                </NFormItem>
-                <NFlex justify="space-between">
-                  <NButton type="primary" text onClick={backToSigning}>
-                    {this.t('backToSignIn')}
-                  </NButton>
-                  <NButton type="primary" text onClick={unlockScreen}>
-                    {this.t('unlock')}
-                  </NButton>
-                </NFlex>
-              </RForm>
-            </div>
-            <div class="app-lock-screen__unlock__content-date">
-              <div class="current-year">
-                {YY_MM_DD}&nbsp;<span>{DDD}</span>&nbsp;<span>{AM_PM}</span>
-              </div>
-            </div>
+    return () => (
+      <main class="workspace-access screen-lock">
+        <AppAccessHeader />
+        <section
+          class="workspace-access__panel"
+          aria-labelledby="locked-account"
+        >
+          <time
+            class="screen-lock__time"
+            datetime={now.value.format('YYYY-MM-DDTHH:mm')}
+          >
+            <span>{now.value.format('HH:mm')}</span>
+            {date.value}
+          </time>
+          <div class="screen-lock__identity">
+            <AccountAvatar
+              round
+              size={44}
+              name={getSigningCallback.value.name}
+              src={getSigningCallback.value.avatar}
+            />
+            <h1 id="locked-account">{getSigningCallback.value.name}</h1>
+            <p>{t('locked')}</p>
           </div>
-        </div>
-      </div>
+          <LockForm unlock confirm={unlock} />
+        </section>
+        <footer class="workspace-access__footer">
+          <NButton text class="screen-lock__switch" onClick={backToSigning}>
+            {t('backToSignIn')}
+          </NButton>
+        </footer>
+      </main>
     )
   },
 })

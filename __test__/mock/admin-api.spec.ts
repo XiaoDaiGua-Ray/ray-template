@@ -4,6 +4,7 @@ import {
   createUser,
   deleteUsers,
   getAccountProfile,
+  getAccountSessions,
   getAdminRoutes,
   getAdminSession,
   getUser,
@@ -12,6 +13,7 @@ import {
   loginAdmin,
   logoutAdmin,
   resetDemoUsers,
+  revokeOtherSessions,
   setUserCredential,
   updateAccountProfile,
   updateAdminRoutes,
@@ -200,6 +202,54 @@ it('saves route configuration through PUT and rejects unknown executable compone
   } finally {
     await updateAdminRoutes(original)
   }
+})
+
+it('revokes only the signed-in account’s confirmed other sessions', async () => {
+  const admin = getStorage<string>(APP_CATCH_KEY.token, 'localStorage')
+  const { accessToken: first } = await signIn('member')
+  const current = await signIn('member')
+  const snapshot = await getAccountSessions()
+
+  expect(snapshot.current).toEqual({
+    createdAt: expect.any(String),
+    expiresAt: current.expiresAt,
+  })
+  expect(snapshot.others).toEqual([
+    { createdAt: expect.any(String), expiresAt: expect.any(String) },
+  ])
+  await expect(revokeOtherSessions('')).rejects.toMatchObject({ code: 428 })
+  setStorage(APP_CATCH_KEY.token, first, 'localStorage')
+  await expect(revokeOtherSessions(snapshot.revision)).rejects.toMatchObject({
+    code: 412,
+    key: 'editConflict',
+  })
+  const newest = await signIn('member')
+
+  setStorage(APP_CATCH_KEY.token, current.accessToken, 'localStorage')
+  await expect(revokeOtherSessions(snapshot.revision)).rejects.toMatchObject({
+    code: 412,
+  })
+  const refreshed = await getAccountSessions()
+
+  expect(refreshed.others).toHaveLength(2)
+  expect(refreshed.others[0].expiresAt).toBe(newest.expiresAt)
+  expect(await revokeOtherSessions(refreshed.revision)).toEqual({ affected: 2 })
+  const final = await getAccountSessions()
+
+  expect(final.current).toEqual(snapshot.current)
+  expect(final.others).toEqual([])
+  expect(await revokeOtherSessions(final.revision)).toEqual({ affected: 0 })
+
+  for (const token of [first, newest.accessToken]) {
+    setStorage(APP_CATCH_KEY.token, token, 'localStorage')
+    await expect(getAccountSessions()).rejects.toMatchObject({ code: 401 })
+    await expect(revokeOtherSessions(final.revision)).rejects.toMatchObject({
+      code: 401,
+    })
+  }
+
+  setStorage(APP_CATCH_KEY.token, admin, 'localStorage')
+  expect((await getAdminSession()).user.role).toBe('admin')
 })
 
 it('invalidates the server-side Mock session on logout', async () => {

@@ -223,6 +223,92 @@
     min-block-size: 150px;
     place-items: center;
   }
+
+  &__sessions {
+    display: grid;
+    gap: 20px;
+
+    .r-account-profile__panel-heading {
+      margin-block-end: 0;
+    }
+
+    h3 {
+      color: var(--r-text);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    > section {
+      display: grid;
+      min-inline-size: 0;
+      gap: 12px;
+    }
+
+    > section + section {
+      padding-block-start: 18px;
+      border-block-start: 1px solid var(--r-line);
+    }
+
+    p {
+      color: var(--r-text-secondary);
+      font-size: 13px;
+    }
+  }
+
+  &__session-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+
+    @media (pointer: coarse) {
+      .n-button {
+        min-block-size: 44px;
+      }
+    }
+
+    h2 {
+      margin-block-end: 0;
+    }
+
+    + p {
+      margin-block-start: 8px;
+    }
+  }
+
+  &__sessions &__session-times {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    font-variant-numeric: tabular-nums;
+
+    dd {
+      font-weight: 500;
+    }
+  }
+
+  &__session-list {
+    display: grid;
+    gap: 14px;
+    max-block-size: 21rem;
+    overflow: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li + li {
+      padding-block-start: 14px;
+      border-block-start: 1px solid var(--r-line);
+    }
+  }
+}
+
+@container account-panel (min-width: 29rem) {
+  .r-account-profile__sessions .r-account-profile__session-times {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @container account-profile (min-width: 49rem) {

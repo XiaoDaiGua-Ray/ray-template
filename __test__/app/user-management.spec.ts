@@ -6,11 +6,12 @@ import { router } from '@/router'
 import { piniaSigningStore } from '@/store/modules/signing'
 import UserManagement from '@/views/user-management'
 import { useUserErrorMessage } from '@/views/user-management/error-message'
+import SavedFilters from '@/views/user-management/SavedFilters'
 import UserEditor from '@/views/user-management/UserEditor'
 import { RTablePro } from '@ray-template/ui/table-pro'
 import type { TableProInst } from '@ray-template/ui/table-pro'
 import { flushPromises, mount } from '@vue/test-utils'
-import { NDropdown, NForm, NModal, NTree } from 'naive-ui'
+import { NDataTable, NDropdown, NForm, NModal, NTree } from 'naive-ui'
 import type { DialogOptions } from 'naive-ui'
 import { safeParse } from 'valibot'
 import { onTestFinished } from 'vitest'
@@ -142,9 +143,180 @@ const mountUsers = async (name = 'admin') => {
 
     return wrapper.getComponent(UserEditor)
   }
+  const openFilters = async () => {
+    const filters = wrapper.getComponent(SavedFilters)
 
-  return { wrapper, table, fetchUsers, openCreate, pageRouter }
+    await filters.get('button[aria-haspopup="dialog"]').trigger('click')
+
+    return filters
+  }
+
+  return { wrapper, table, fetchUsers, openCreate, pageRouter, openFilters }
 }
+
+const savedFiltersKey = () =>
+  Object.keys(localStorage).find((key) => key.includes('rayUserFilters:v1:'))
+
+it('saves only applied filters on demand and restores the full query in one request', async () => {
+  const { wrapper, table, fetchUsers, openFilters } = await mountUsers()
+
+  wrapper.getComponent(NTree).vm.$emit('updateSelectedKeys', ['engineering'])
+  await flushPromises()
+  await vi.waitFor(() => expect(table.queryState?.loading).toBe(false))
+  const criteria = { status: 'enabled', role: 'member', email: 'example.com' }
+
+  table.setSearchValues(criteria)
+  await table.submitSearch()
+  table.setSearchValues({ name: 'Unsaved', email: 'draft@example.com' })
+  const filters = await openFilters()
+
+  expect(filters.text()).toContain('研发中心')
+  expect(filters.text()).toContain('example.com')
+  expect(filters.text()).not.toContain('draft@example.com')
+  expect(filters.text()).toContain('退出登录后仍保留')
+  await filters.get('input[name="filterName"]').setValue('  Engineering  ')
+  expect(savedFiltersKey()).toBeUndefined()
+  await filters.get('form').trigger('submit')
+  const key = savedFiltersKey()!
+  const query = { ...criteria, departmentId: 'engineering' }
+
+  expect(JSON.parse(localStorage.getItem(key)!)).toEqual([
+    { name: 'Engineering', criteria: query },
+  ])
+  fetchUsers.mockClear()
+  await wrapper.get('.user-management__filter-summary button').trigger('click')
+  await vi.waitFor(() => expect(table.queryState?.loading).toBe(false))
+  expect(fetchUsers).toHaveBeenCalledOnce()
+  expect(fetchUsers.mock.lastCall![0]).toEqual({
+    departmentId: '',
+    page: 1,
+    pageSize: 10,
+  })
+  await table.setPage(2)
+  table.setSearchValues({ username: 'old-draft' })
+  wrapper
+    .getComponent(NDataTable)
+    .vm.$emit('update:checkedRowKeys', ['demo-user-13'])
+  await openFilters()
+  expect(wrapper.find('.user-management__selection').exists()).toBe(true)
+  fetchUsers.mockClear()
+  await filters
+    .get('button[aria-label="应用筛选「Engineering」"]')
+    .trigger('click')
+  await vi.waitFor(() => expect(table.queryState?.loading).toBe(false))
+  expect(fetchUsers).toHaveBeenCalledOnce()
+  expect(fetchUsers.mock.lastCall![0]).toEqual({
+    ...query,
+    page: 1,
+    pageSize: 10,
+  })
+  expect(table.getSearchValues('draft')).toEqual({
+    ...criteria,
+    name: null,
+    username: null,
+  })
+  expect(wrapper.find('.user-management__selection').exists()).toBe(false)
+  expect(wrapper.getComponent(NTree).props('selectedKeys')).toEqual([
+    'engineering',
+  ])
+
+  await openFilters()
+  await filters.get('input[name="filterName"]').setValue('engineering')
+  await filters.get('form').trigger('submit')
+  expect(filters.text()).toContain('此名称已被使用')
+  expect(JSON.parse(localStorage.getItem(key)!)).toHaveLength(1)
+  await filters
+    .get('button[aria-label="删除筛选「Engineering」"]')
+    .trigger('click')
+  expect(localStorage.getItem(key)).not.toBeNull()
+  filters
+    .findAllComponents(NModal)
+    .find((modal) => modal.props('preset') === 'dialog')!
+    .vm.$emit('positiveClick')
+  await flushPromises()
+  expect(localStorage.getItem(key)).toBeNull()
+  expect(table.getSearchValues('applied')).toEqual(criteria)
+  expect(fetchUsers).toHaveBeenCalledOnce()
+})
+
+it('isolates saved filters by account and never widens invalid or stale queries', async () => {
+  const { table, fetchUsers, openFilters } = await mountUsers()
+
+  table.setSearchValues({ status: 'enabled' })
+  await table.submitSearch()
+  const filters = await openFilters()
+
+  await filters.get('input[name="filterName"]').setValue('Enabled')
+  await filters.get('form').trigger('submit')
+  const key = savedFiltersKey()!
+  const original = JSON.parse(localStorage.getItem(key)!)
+
+  localStorage.setItem(
+    key,
+    JSON.stringify([
+      ...original,
+      { name: 'Invalid', criteria: { name: 'Alex', status: 'other' } },
+      { name: 'Unknown', criteria: { name: 'Alex', missing: 'field' } },
+      {
+        name: 'Gone',
+        criteria: { departmentId: 'removed', status: 'enabled' },
+      },
+      { name: 'Revoked', criteria: { role: 'removed', status: 'enabled' } },
+    ]),
+  )
+  fetchUsers.mockClear()
+  await openFilters()
+  expect(filters.text()).not.toContain('Invalid')
+  expect(filters.text()).not.toContain('Unknown')
+
+  for (const name of ['Gone', 'Revoked']) {
+    const apply = filters.get(`button[aria-label="应用筛选「${name}」"]`)
+
+    expect(apply.attributes('disabled')).toBeDefined()
+    await apply.trigger('click')
+  }
+
+  expect(fetchUsers).not.toHaveBeenCalled()
+  expect(filters.text()).toContain('Enabled')
+  piniaSigningStore().signingCallback.id = 'other-account'
+  await flushPromises()
+  expect(filters.getComponent(NModal).props('show')).toBe(false)
+  await openFilters()
+  expect(filters.text()).not.toContain('Enabled')
+})
+
+it('keeps local save conflicts and storage failures visible without claiming success', async () => {
+  const { table, openFilters } = await mountUsers()
+
+  table.setSearchValues({ role: 'member' })
+  await table.submitSearch()
+  const filters = await openFilters()
+
+  await filters.get('input[name="filterName"]').setValue('Members')
+  const failure = vi
+    .spyOn(window.localStorage, 'setItem')
+    .mockImplementationOnce(() => {
+      throw new Error('Storage unavailable')
+    })
+
+  await filters.get('form').trigger('submit')
+  failure.mockRestore()
+  expect(filters.text()).toContain('无法读写常用筛选')
+  expect(window.$message.success).not.toHaveBeenCalled()
+  expect(savedFiltersKey()).toBeUndefined()
+  filters.getComponent(NModal).vm.$emit('updateShow', false)
+  await openFilters()
+  await filters.get('input[name="filterName"]').setValue('Members')
+  await filters.get('form').trigger('submit')
+  const key = savedFiltersKey()!
+
+  await openFilters()
+  localStorage.removeItem(key)
+  await filters.get('input[name="filterName"]').setValue('New')
+  await filters.get('form').trigger('submit')
+  expect(filters.text()).toContain('已在其他页面更新')
+  expect(localStorage.getItem(key)).toBeNull()
+})
 
 it('keeps the current list and selection context when opening and closing an editor', async () => {
   const { wrapper, fetchUsers, openCreate } = await mountUsers()

@@ -1,372 +1,116 @@
 .login {
-  --login-pad: clamp(16px, 4.5vw, 80px);
-  min-block-size: 100dvh;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  padding: clamp(14px, 3vh, 36px) var(--login-pad);
-  gap: 24px;
-  background: var(--r-surface);
-  color: var(--r-text);
-
-  &__header,
-  &__grid,
-  &__footer {
-    inline-size: min(100%, 1320px);
-    min-inline-size: 0;
-    margin-inline: auto;
+  &__description {
+    margin-block: 10px 36px;
+    color: var(--r-text-secondary);
+    font-size: 15px;
+    line-height: 1.5;
   }
-
-  &__header,
-  &__brand,
-  &__footer,
-  &__secondary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  &__brand {
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.04em;
-  }
-
-  &__style .n-button__content {
-    gap: 8px;
-  }
-
-  &__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(420px, 0.94fr);
-    grid-template-areas: 'story panel';
-    column-gap: 4vw;
-  }
-
-  &__story {
-    position: relative;
-    isolation: isolate;
-    grid-area: story;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    overflow: clip;
-    border-radius: var(--r-radius);
-    border: 1px solid var(--r-line);
-    background: var(--r-surface-muted);
-    color: var(--r-text);
-    padding-block: clamp(32px, 6vh, 88px);
-
-    &::before {
-      content: '';
-      position: absolute;
-      z-index: -1;
-      inset: 0;
-      opacity: 0.18;
-      background: radial-gradient(currentColor 0.8px, transparent 1px) 0 0 /
-        18px 18px;
-      mask-image: linear-gradient(155deg, transparent 30%, black);
-    }
-
-    h2 {
-      max-inline-size: 15ch;
-      font-size: clamp(2rem, 3.6vw, 3.75rem);
-      line-height: 1.16;
-      letter-spacing: -0.035em;
-      text-wrap: balance;
-      white-space: pre-line;
-    }
-
-    h2 + p {
-      margin-block-start: 16px;
-      line-height: 1.75;
-      max-inline-size: 46ch;
-      font-size: 15px;
-    }
-  }
-
-  &__story-copy {
-    padding-inline: clamp(24px, 4.5vw, 76px);
-  }
-
-  &__stack {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-block-start: 20px;
-    font-size: 12px;
-    font-weight: 500;
-
-    li {
-      padding: 4px 10px;
-      border-radius: var(--r-control-radius);
-      background: color-mix(in srgb, currentColor 10%, transparent);
-    }
-  }
-
-  &__art {
-    position: relative;
-    display: grid;
-    place-items: center;
-    inline-size: min(100%, 64vh, 700px);
-    margin: clamp(16px, 4vh, 52px) auto 0;
-    aspect-ratio: 560 / 320;
-
-    > svg {
-      position: absolute;
-      inline-size: 100%;
-      block-size: 100%;
-    }
-  }
-
-  &__layer {
-    position: absolute;
-    display: grid;
-    place-items: center;
-    inline-size: 43%;
-    aspect-ratio: 1;
-    grid-template: 50% / 50%;
-    place-content: center;
-    transform: scaleY(0.52) rotate(45deg);
-    border: 2px solid color-mix(in srgb, currentColor 55%, transparent);
-    border-radius: calc(3 * var(--r-radius));
-    background:
-      linear-gradient(
-        135deg,
-        color-mix(in srgb, currentColor 36%, transparent),
-        transparent 80%
-      ),
-      color-mix(in srgb, var(--r-theme-primary-color) 40%, transparent);
-    box-shadow:
-      6px 6px 0 color-mix(in srgb, currentColor 25%, transparent),
-      15px 15px 30px
-        color-mix(in srgb, var(--r-theme-primary-color) 28%, transparent);
-
-    &:first-of-type {
-      inset-block-end: -4%;
-    }
-    &:last-of-type {
-      inset-block-start: -4%;
-      background: linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--r-surface) 80%, transparent),
-        color-mix(in srgb, var(--r-theme-primary-color) 42%, transparent)
-      );
-    }
-  }
-
-  &--modern &__story {
-    border-radius: calc(2 * var(--r-radius));
-    border: 0;
-    background:
-      radial-gradient(
-        ellipse at 88% 92%,
-        color-mix(in srgb, var(--r-theme-primary-color) 90%, transparent),
-        transparent 68%
-      ),
-      linear-gradient(
-        135deg,
-        var(--r-surface),
-        color-mix(in srgb, var(--r-theme-primary-color) 34%, var(--r-surface))
-      );
-  }
-
-  &--naive &__story {
-    background-color: color-mix(
-      in srgb,
-      var(--r-theme-primary-color) 6%,
-      var(--r-surface)
-    );
-  }
-
-  &--material &__story {
-    border: 0;
-    border-radius: calc(2 * var(--r-radius));
-    background:
-      radial-gradient(
-        circle at 85% 88%,
-        color-mix(in srgb, var(--r-theme-primary-color) 18%, var(--r-surface)) 0
-          35%,
-        transparent 35.2%
-      ),
-      var(--r-surface-muted);
-    &::before {
-      display: none;
-    }
-    li {
-      border-radius: 999px;
-    }
-  }
-
-  &--plain &__layer {
-    box-shadow: none;
-    background: var(--r-surface);
-  }
-
-  &__panel {
-    grid-area: panel;
-    align-self: center;
-    margin-inline: auto;
-    inline-size: min(100%, 410px);
-    min-inline-size: 0;
-    padding-block: 20px;
-  }
-
-  &__panel-heading {
-    margin-block-end: 20px;
-    h1 {
-      font-size: clamp(1.75rem, 2vw + 0.5rem, 2.25rem);
-      letter-spacing: -0.035em;
-      line-height: 1.3;
-    }
-    p {
-      color: var(--r-text-secondary);
-      margin-block-start: 8px;
-      line-height: 1.6;
-    }
-  }
-
-  &__method {
-    margin-block-start: 18px;
-  }
-
   &__roles {
-    margin-block-start: 24px;
-    border: 0;
     min-inline-size: 0;
+    margin-block-start: 32px;
+    color: var(--r-text-secondary);
+    font-size: 13px;
 
     legend {
-      font-size: 13px;
-      color: var(--r-text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      inline-size: 100%;
+      margin-block-end: 16px;
+      &::before,
+      &::after {
+        content: '';
+        block-size: 1px;
+        background: var(--r-line);
+        flex: 1;
+      }
     }
     > div {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-block-start: 8px;
+      gap: 12px;
     }
     .n-button {
-      padding-inline: 4px;
+      min-block-size: 44px;
+      padding-inline: 0;
+      font-size: inherit;
+      color: var(--access-ink);
     }
   }
-
-  &__secondary {
-    margin-block-start: 20px;
-    padding-block-start: 16px;
-    border-block-start: 1px solid var(--r-line);
-    flex-wrap: wrap;
+  @media (max-height: 700px) {
+    &__description {
+      margin-block: 6px 22px;
+    }
+    &__roles {
+      margin-block-start: 18px;
+      legend {
+        margin-block-end: 10px;
+      }
+    }
   }
-
-  &__footer,
-  &__secondary {
-    color: var(--r-text-secondary);
-    font-size: 13px;
+  @media (max-height: 568px) {
+    .workspace-access__panel {
+      inline-size: min(584px, 100% - 2 * var(--access-gutter));
+    }
+    &__description {
+      margin-block: 4px 16px;
+    }
+    &__form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(256px, 100%), 1fr));
+      column-gap: 20px;
+      align-items: start;
+    }
+    &__submit,
+    &__roles {
+      grid-column: 1 / -1;
+    }
+    &__roles {
+      margin-block-start: 8px;
+      legend {
+        margin-block-end: 4px;
+      }
+    }
   }
-}
-
-.r-template--light .login--modern .login__story {
-  color: var(--r-surface);
-  background:
-    radial-gradient(
-      ellipse at 85% 100%,
-      var(--r-theme-primary-color),
-      transparent 68%
-    ),
-    linear-gradient(
-      140deg,
-      var(--r-text),
-      color-mix(in srgb, var(--r-theme-primary-color) 45%, var(--r-text))
-    );
-}
-
-@media (max-width: 880px) {
-  .login {
-    gap: 16px;
-    &--modern,
-    &--material {
-      background:
-        radial-gradient(
-          ellipse 100% 35% at 95% 0%,
-          color-mix(in srgb, var(--r-theme-primary-color) 13%, transparent),
-          transparent
-        ),
-        var(--r-surface);
-    }
-    &__panel .n-input input {
-      font-size: 16px;
-    }
-    &__grid {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'panel';
-    }
-    &__story {
+  @media (max-height: 420px) {
+    &__description {
       display: none;
     }
-    &__panel {
-      padding-block: 12px;
+    &__form {
+      margin-block-start: 8px;
     }
-    &__header,
-    &__footer {
-      max-inline-size: 520px;
-    }
-    &__footer {
-      flex-wrap: wrap-reverse;
-      justify-content: center;
-      gap: 4px 16px;
-    }
-    &__brand {
-      gap: 8px;
-      font-size: 17px;
-    }
-    &__tools {
-      .login__style-label,
-      .n-flex > span[aria-hidden] {
-        display: none;
-      }
-      .n-button {
-        inline-size: 40px;
-        block-size: 44px;
-        padding: 0;
-      }
-    }
-    &__roles .n-button,
-    &__secondary .n-button {
-      min-block-size: 40px;
-    }
-    &__secondary .n-button {
-      min-inline-size: 40px;
-    }
-    &__secondary {
+  }
+  @media (max-width: 420px) {
+    &__roles > div {
       gap: 8px;
     }
   }
-}
-@media (max-height: 780px) {
-  .login {
-    gap: 8px;
-    padding-block: 10px;
-    &__panel-heading {
-      margin-block-end: 12px;
-    }
-    &__panel {
-      padding-block: 12px;
-    }
-    &__roles,
-    &__secondary {
-      margin-block-start: 14px;
-    }
-    &__story {
-      padding-block: 28px;
+  @media (max-width: 360px) {
+    &__roles .n-button:not([aria-busy='true']) .n-button__icon {
+      display: none;
     }
   }
 }
-@media (forced-colors: active) {
-  .login .login__story {
-    color: CanvasText;
-    background: Canvas;
-  }
-  .login__art {
-    display: none;
+
+.login-extra__copyright {
+  margin-block-start: 20px;
+  color: var(--r-text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.login-extra__providers {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: 16px;
+  padding-block-end: 16px;
+  border-block-end: 1px solid var(--r-line);
+
+  .n-button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
   }
 }

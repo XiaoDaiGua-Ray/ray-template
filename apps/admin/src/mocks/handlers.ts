@@ -46,6 +46,11 @@ export function createAdminHandlers(transact: AdminDatabase, apiBase: string) {
 
     return v.parse(schema, query)
   }
+  const success = (data: unknown, revision?: string) =>
+    HttpResponse.json(
+      { code: 200, msg: 'OK', data, ...(revision ? { revision } : {}) },
+      revision ? { headers: { ETag: `"${revision}"` } } : void 0,
+    )
   const respond = async (
     action: () => unknown | Promise<unknown>,
     revisioned = false,
@@ -54,12 +59,10 @@ export function createAdminHandlers(transact: AdminDatabase, apiBase: string) {
 
     try {
       const data = await action()
-      const revision = revisioned ? await editRevision(data) : void 0
 
-      return HttpResponse.json(
-        { code: 200, msg: 'OK', data, ...(revision ? { revision } : {}) },
-        revision ? { headers: { ETag: `"${revision}"` } } : void 0,
-      )
+      if (data instanceof Response) return data
+
+      return success(data, revisioned ? await editRevision(data) : void 0)
     } catch (error) {
       const failure =
         error instanceof MockApiError ? error : new MockApiError(400, 'invalid')
@@ -147,6 +150,23 @@ export function createAdminHandlers(transact: AdminDatabase, apiBase: string) {
     ),
     http.get(url('admin/auth/session'), ({ request }) =>
       respondAdmin((database) => database.authorize(token(request))),
+    ),
+    http.get(url('admin/auth/sessions'), ({ request }) =>
+      respondAdmin(async (database) => {
+        const { data, revision } = await database.accountSessions(
+          token(request),
+        )
+
+        return success(data, revision)
+      }),
+    ),
+    http.delete(url('admin/auth/sessions/others'), ({ request }) =>
+      respondAdmin((database) =>
+        database.revokeOtherSessions(
+          token(request),
+          request.headers.get('If-Match'),
+        ),
+      ),
     ),
     http.post(url('admin/auth/logout'), ({ request }) =>
       respondAdmin((database) => database.logout(token(request))),

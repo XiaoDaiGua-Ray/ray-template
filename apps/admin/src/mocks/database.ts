@@ -1,6 +1,7 @@
 import {
   changePasswordSchema,
   credentialInputSchema,
+  editRevision,
   idsSchema,
   loginInputSchema,
   loginResultSchema,
@@ -12,6 +13,7 @@ import {
   userSchema,
 } from '@/api/admin/contracts'
 import type {
+  AccountSessions,
   AdminUser,
   SessionInfo,
   UserInput,
@@ -73,6 +75,7 @@ async function demoDigest(password: string, salt: string) {
 }
 
 const snapshotKey = 'rayMockAdmin.v1'
+const mockSessionLifetime = 24 * 3600 * 1000
 const aliases = new Map(
   Object.entries({
     'ray admin': 'user001',
@@ -171,6 +174,36 @@ function openSnapshot(storage?: Storage) {
       throw new MockApiError(403, 'forbidden')
 
     return { ...result, expiresAt: session.expiresAt }
+  }
+  const accountSessions = async (token: string | null, now = Date.now()) => {
+    const { user } = authorize(token)
+    const active = sessions.filter(
+      (entry) => entry.user.id === user.id && Date.parse(entry.expiresAt) > now,
+    )
+    const current = active.find((entry) => entry.accessToken === token)
+
+    if (!current) throw new MockApiError(401, 'unauthorized')
+
+    // 旧版演示快照只保留过期时间，所有会话使用相同的固定有效期。
+    const times = ({ expiresAt }: (typeof sessions)[number]) => ({
+      createdAt: new Date(
+        Date.parse(expiresAt) - mockSessionLifetime,
+      ).toISOString(),
+      expiresAt,
+    })
+    const data: AccountSessions = {
+      current: times(current),
+      others: active
+        .filter((entry) => entry !== current)
+        .reverse()
+        .map(times),
+    }
+    const revision = await editRevision([
+      token,
+      active.map((entry) => entry.accessToken),
+    ])
+
+    return { data, revision }
   }
   const parseInput = <S extends v.GenericSchema>(
     schema: S,
@@ -294,7 +327,7 @@ function openSnapshot(storage?: Storage) {
       const session = {
         ...profile(user),
         accessToken: `mock-${crypto.randomUUID()}`,
-        expiresAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
+        expiresAt: new Date(Date.now() + mockSessionLifetime).toISOString(),
       }
 
       commit({
@@ -305,6 +338,30 @@ function openSnapshot(storage?: Storage) {
       })
 
       return session
+    },
+    accountSessions,
+    async revokeOtherSessions(token: string | null, ifMatch: string | null) {
+      const now = Date.now()
+      const { user } = authorize(token)
+
+      if (ifMatch === null) throw new MockApiError(428, 'revisionRequired')
+
+      const { revision } = await accountSessions(token, now)
+
+      if (ifMatch !== `"${revision}"`)
+        throw new MockApiError(412, 'editConflict')
+
+      const kept = sessions.filter(
+        (entry) =>
+          entry.user.id !== user.id ||
+          entry.accessToken === token ||
+          Date.parse(entry.expiresAt) <= now,
+      )
+      const affected = sessions.length - kept.length
+
+      if (affected) commit({ sessions: kept })
+
+      return { affected }
     },
     logout(token: string | null) {
       authorize(token)

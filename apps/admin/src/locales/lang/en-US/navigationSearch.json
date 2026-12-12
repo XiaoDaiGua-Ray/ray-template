@@ -1,17 +1,36 @@
 {
-  "title": "Search pages",
-  "placeholder": "Enter a page name",
+  "title": "Quick search",
+  "placeholder": "Pages, paths or actions",
   "favorites": "Favorites",
   "recent": "Recently visited",
-  "results": "Search results",
+  "results": "Pages",
+  "actions": "Quick actions",
+  "actionsOnly": "Actions only",
+  "commands": {
+    "settings": "Open preferences",
+    "dark": "Switch to dark theme",
+    "light": "Switch to light theme",
+    "language": "Switch language to {language}",
+    "maximize": "Maximize content",
+    "restore": "Restore workspace layout"
+  },
+  "keywords": {
+    "settings": "Appearance settings",
+    "dark": "Dark mode night",
+    "light": "Light mode day",
+    "language": "Locale",
+    "maximize": "Focus workspace",
+    "restore": "Exit focus"
+  },
   "clearRecent": "Clear history",
   "addFavorite": "Favorite {title}",
   "removeFavorite": "Unfavorite {title}",
-  "noResults": "No matching pages",
-  "empty": "Search for a page and use the star to save a favorite.",
+  "noResults": "No matching pages or actions",
+  "noActions": "No matching actions",
   "storageUnavailable": "Your browser cannot save history right now. It remains available for this visit.",
   "move": "Move",
   "enterTarget": "Enter opens {title}",
-  "open": "Open",
+  "enterAction": "Press Enter to run “{title}”",
+  "open": "Select",
   "close": "Close"
 }

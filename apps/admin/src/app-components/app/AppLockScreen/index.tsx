@@ -1,41 +1,42 @@
+import './index.scss'
 import { useI18n } from '@/hooks'
 import { useSettingActions, useSettingGetters } from '@/store'
 import { RModal } from '@ray-template/ui/modal'
 import LockScreen from './components/LockScreen'
 
-const AppLockScreen = defineComponent({
+export default defineComponent({
   name: 'AppLockScreen',
   setup() {
     const { t } = useI18n('appComponents.lockScreen')
     const { updateSettingState } = useSettingActions()
     const { getLockScreenSwitch } = useSettingGetters()
-    const lockScreenSwitchRef = computed({
-      get: () => getLockScreenSwitch.value,
-      set: (val) => {
-        updateSettingState('lockScreenSwitch', val)
-      },
-    })
+    const restoreFocus = async () => {
+      // 等退场的输入框从 DOM 移除，避免焦点随弹窗一起丢失。
+      await nextTick()
 
-    return {
-      lockScreenSwitchRef,
-      t,
+      if (document.activeElement === document.body)
+        document
+          .querySelector<HTMLElement>(
+            '.screen-lock input, .layout-header__account',
+          )
+          ?.focus({ preventScroll: true })
     }
-  },
-  render() {
-    return (
+
+    return () => (
       <RModal
-        v-model:show={this.lockScreenSwitchRef}
+        show={getLockScreenSwitch.value}
+        onUpdateShow={(value) => updateSettingState('lockScreenSwitch', value)}
+        onAfterLeave={restoreFocus}
         transformOrigin="center"
-        autoFocus={false}
         maskClosable={false}
-        closeOnEsc={false}
-        preset="dialog"
-        title={this.t('title')}
+        preset="card"
+        cardWidth={408}
+        closable={false}
+        class="screen-lock__dialog"
+        aria-label={t('title')}
       >
         <LockScreen />
       </RModal>
     )
   },
 })
-
-export default AppLockScreen

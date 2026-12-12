@@ -16,6 +16,7 @@ import { after, before, test } from 'node:test'
 import { parseEnv } from 'node:util'
 import {
   accountProfileSchema,
+  accountSessionsSchema,
   loginResultSchema,
   sessionSchema,
   userListSchema,
@@ -24,6 +25,7 @@ import {
 } from '@ray-template/api-contracts/admin'
 import type {
   AccountProfile,
+  AccountSessions,
   AdminUser,
   ApiResponse,
   LoginResult,
@@ -332,6 +334,73 @@ test('browser sessions hide JWTs from scripts and deny cross-origin writes', asy
   } finally {
     await secureApp.close()
   }
+})
+
+test('only revokes the confirmed other sessions of the current account', async () => {
+  const path = 'admin/auth/sessions'
+  const revoke = (token: string, revision?: string) =>
+    request(path + '/others', {
+      token,
+      method: 'DELETE',
+      headers: revision ? { 'If-Match': `"${revision}"` } : {},
+    })
+
+  assert.equal((await request(path)).status, 401)
+  assert.equal((await revoke('')).status, 401)
+  const owner = await create('session-owner', { role: 'no-grants' })
+
+  await setPassword(database, owner.username, password)
+  const current = (await login(owner.username)).accessToken
+  const other = (await login(owner.username)).accessToken
+  const list = async () => {
+    const result = await request<AccountSessions>(path, { token: current })
+
+    assert.equal(result.status, 200)
+    assert.equal(result.headers.get('cache-control'), 'no-store')
+    assert.ok(result.body.revision)
+    assert.equal(result.headers.get('etag'), `"${result.body.revision}"`)
+    v.parse(accountSessionsSchema, result.body.data)
+
+    return result.body
+  }
+  const initial = await list()
+
+  assert.equal(initial.data.others.length, 1)
+  assert.equal((await revoke(current)).status, 428)
+  assert.equal((await revoke(other, initial.revision)).status, 412)
+  const newest = (await login(owner.username)).accessToken
+
+  assert.equal((await revoke(current, initial.revision)).status, 412)
+  const changed = await list()
+
+  assert.equal(changed.data.others.length, 2)
+  await database.session.update({
+    where: { tokenHash: tokenHash(newest) },
+    data: { expiresAt: new Date(0) },
+  })
+  assert.equal((await revoke(current, changed.revision)).status, 412)
+  const refreshed = await list()
+
+  assert.equal(refreshed.data.others.length, 1)
+  const result = await revoke(current, refreshed.revision)
+
+  assert.equal(result.status, 200)
+  assert.deepEqual(result.body.data, { affected: 1 })
+  assert.equal((await request(path, { token: other })).status, 401)
+  assert.equal((await revoke(other, refreshed.revision)).status, 401)
+  assert.equal((await request(path, { token: adminToken })).status, 200)
+  const final = await list()
+
+  assert.deepEqual(final.data, { current: initial.data.current, others: [] })
+  assert.deepEqual((await revoke(current, final.revision)).body.data, {
+    affected: 0,
+  })
+  assert.equal(
+    await database.auditLog.count({
+      where: { actorId: owner.id, action: 'auth.sessions.revokeOthers' },
+    }),
+    1,
+  )
 })
 
 test('runtime routes respect grants, parent roles, aliases and empty groups', async () => {

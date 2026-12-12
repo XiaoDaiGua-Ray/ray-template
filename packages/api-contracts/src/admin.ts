@@ -87,6 +87,17 @@ export const sessionSchema = v.object({
   expiresAt: v.optional(v.pipe(v.string(), v.isoTimestamp())),
 })
 export type SessionInfo = v.InferOutput<typeof sessionSchema>
+
+const sessionTimesSchema = v.strictObject({
+  createdAt: v.pipe(v.string(), v.isoTimestamp()),
+  expiresAt: v.pipe(v.string(), v.isoTimestamp()),
+})
+
+export const accountSessionsSchema = v.strictObject({
+  current: sessionTimesSchema,
+  others: v.array(sessionTimesSchema),
+})
+export type AccountSessions = v.InferOutput<typeof accountSessionsSchema>
 export const loginInputSchema = v.object({
   username: v.pipe(text(80), v.minLength(1)),
   password: v.pipe(v.string(), v.minLength(1), v.maxLength(128)),

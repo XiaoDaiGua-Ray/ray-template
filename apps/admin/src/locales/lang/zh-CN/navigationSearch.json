@@ -1,17 +1,36 @@
 {
-  "title": "搜索页面",
-  "placeholder": "输入页面名称",
+  "title": "快速搜索",
+  "placeholder": "输入页面名称、路径或操作",
   "favorites": "收藏",
   "recent": "最近访问",
-  "results": "搜索结果",
+  "results": "页面",
+  "actions": "快捷操作",
+  "actionsOnly": "仅看操作",
+  "commands": {
+    "settings": "打开偏好设置",
+    "dark": "切换到深色主题",
+    "light": "切换到浅色主题",
+    "language": "切换语言为 {language}",
+    "maximize": "最大化内容区域",
+    "restore": "还原工作区布局"
+  },
+  "keywords": {
+    "settings": "外观 配置",
+    "dark": "暗色模式 深色模式 夜间模式",
+    "light": "明亮模式 浅色模式 日间模式",
+    "language": "界面语言",
+    "maximize": "内容区最大化 专注模式",
+    "restore": "退出最大化 退出专注模式 恢复布局"
+  },
   "clearRecent": "清空记录",
   "addFavorite": "收藏 {title}",
   "removeFavorite": "取消收藏 {title}",
-  "noResults": "没有找到匹配的页面",
-  "empty": "搜索页面，并点击星标收藏常用入口。",
+  "noResults": "没有找到匹配的页面或操作",
+  "noActions": "没有找到匹配的操作",
   "storageUnavailable": "浏览器暂时无法保存记录，本次访问中仍可使用。",
   "move": "切换",
   "enterTarget": "按回车打开{title}",
-  "open": "打开",
+  "enterAction": "按回车执行「{title}」",
+  "open": "选择",
   "close": "关闭"
 }

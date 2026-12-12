@@ -4,6 +4,7 @@ import * as v from 'valibot'
 import { adminRequest, browserSessionEnabled } from './client'
 import {
   accountProfileSchema,
+  accountSessionsSchema,
   browserLoginResultSchema,
   changedSchema,
   loginResultSchema,
@@ -20,6 +21,9 @@ import type {
   UserStatus,
 } from './contracts'
 
+const revisionHeaders = (revision?: string) =>
+  revision ? { 'If-Match': `"${revision}"` } : {}
+
 export const loginAdmin = (username: string, password: string) => {
   const options = {
     method: 'post',
@@ -32,6 +36,26 @@ export const loginAdmin = (username: string, password: string) => {
 }
 export const getAdminSession = () =>
   adminRequest('auth/session', sessionSchema, { method: 'get' })
+export const getAccountSessions = async (signal?: AbortSignal) => {
+  let revision: string | undefined
+  const data = await adminRequest(
+    'auth/sessions',
+    accountSessionsSchema,
+    { method: 'get', signal },
+    (value) => {
+      revision = value
+    },
+  )
+
+  if (!revision) throw new Error('Missing account session revision.')
+
+  return { ...data, revision }
+}
+export const revokeOtherSessions = (revision: string) =>
+  adminRequest('auth/sessions/others', changedSchema, {
+    method: 'delete',
+    headers: revisionHeaders(revision),
+  })
 export const logoutAdmin = () =>
   adminRequest('auth/logout', v.null(), { method: 'post' })
 export const getAccountProfile = (signal?: AbortSignal) =>
@@ -60,9 +84,6 @@ export const getAdminRoutes = (
     },
     onRevision,
   )
-
-const revisionHeaders = (revision?: string) =>
-  revision ? { 'If-Match': `"${revision}"` } : {}
 
 export const updateAdminRoutes = (config: RouteConfig, revision?: string) =>
   adminRequest('route-config', routeConfigSchema, {

@@ -76,7 +76,17 @@ Use the [CURD interaction conventions](curd-conventions.md) for business lists, 
 - Use `DemoPage` and `HookExample`, grouped by function. Separate interactive content from expandable code. Use native details elements for code, retain keyboard operation, and provide copying.
 - Hook examples use two columns when the content container reaches 900px. The layout lab uses settings/preview columns at 760px. Default to a single stacked column below those thresholds. Base decisions on available content width, not only browser-window width.
 - Reuse Naive UI and template components before adding small layout structures. Do not invent statistics for visual effect. Read the dashboard version from the actual package configuration and derive shortcuts from visible menus.
-- Preserve distinct uses of shared components. For example, resource links remain compact on login pages and cards on the dashboard; visual consistency must not break existing page constraints.
+- Choose the resource link variant to fit its container. The sign-in footer opens a dialog with named links. The dashboard shows its cards in place.
+
+## Sign-in and unlock
+
+The [shared layout](../apps/admin/src/styles/access.scss) owns the header, background, form placement and footer for both sign-in and unlock. Align the heading or clock, fields and primary action to one edge.
+
+Both screens use a static CSS gradient derived from the theme primary and surface colors. At widths of 1024px and above and heights over 568px, the gradient fills the left column and the form occupies the right. Smaller screens keep the gradient near the header. Forced colors omit it.
+
+The form normally caps at 396px. On short screens, [sign-in](../apps/admin/src/views/login/index.scss) can expand to 584px to fit both fields in one row. The [unlock screen](../apps/admin/src/app-components/app/AppLockScreen/index.scss) keeps a single field and puts the date next to the time when space permits.
+
+Use the [shared field overrides](../apps/admin/src/styles/access.ts). The primary buttons inherit the provider's colors so they respect custom accents and contrast adjustments. Keep labels visible, reserve space for validation and preserve native form submission and autocomplete attributes. The example application disables HTML autofill by default, including delayed and Teleport controls. To allow it, supply `autocomplete` explicitly on the target control. Use `inputProps` for Naive UI inputs.
 
 ## Loading feedback
 
@@ -90,5 +100,3 @@ Use the [CURD interaction conventions](curd-conventions.md) for business lists, 
 Choose affected pages and dimensions using [Harness browser verification](../harness/README.md#browser-verification): desktop and 390px widths for layout changes, light/dark themes for color changes, Chinese/English for copy changes, and wrapping for changes to long code or button layouts. Local changes do not trigger a site-wide or all-dimensions matrix. Choose default body-text colors for at least 4.5:1 contrast and control boundaries such as inputs for at least 3:1. User-selected primary colors still need checking in their actual combinations.
 
 Preserve system-color fallbacks for `forced-colors`, visible keyboard focus, and reduced-motion settings. Screenshots, color measurements, and browser checks do not substitute for one another and do not establish coverage of all minimum-version devices.
-
-On wide screens, the login page places branding and login content side by side; narrow screens stack them in document order. The Ray mark is a cucumber cross-section with two seeds representing “呆瓜”; see the [SVG](../packages/icons/src/logo/ray.svg). The example application disables HTML autofill by default, including delayed and Teleport controls. To allow it, supply `autocomplete` explicitly on the target control; use `inputProps` for Naive UI inputs.

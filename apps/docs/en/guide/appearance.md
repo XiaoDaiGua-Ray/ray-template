@@ -2,7 +2,15 @@
 
 ## Themes and styles {#主题与样式}
 
-Use the palette in the sign-in header to switch the workspace style before signing in. Narrow screens prioritize the form. Mock mode offers admin, manager and read-only shortcuts. A real backend shows account sign-in only.
+Sign-in and unlock share a header. It shows the workspace name and lets you change the style, color mode and language for the whole workspace.
+
+Sign-in and unlock share the same layout. On desktop, a soft gradient based on the theme color fills the left side and the form sits on the right. Narrow or short screens center the form and limit the gradient to the header. Forced colors hide the gradient.
+
+On short screens, the username and password fields sit side by side when space allows. Press Enter after typing your username to move to an empty password field. When both fields are filled, Enter submits the form. Select the eye icon in the password field to show or hide the password.
+
+In mock mode, choose Admin, Manager or Read only to try that role. **More examples** in the footer opens the registration and social sign-in examples and a QR code for the source repository. A real backend shows only account sign-in.
+
+In mock mode, choose **Lock screen** from the account menu and set a temporary password of 6 to 12 characters. Press Esc to cancel setup. The lock screen shows the time, date and current account above the form. To unlock, enter the temporary password and press Enter or select **Unlock workspace**. If you forget it, choose **Sign out and sign in again** in the footer. The local lock is a demo. With a real backend, **Lock and require sign-in** ends the current session. After sign-in, the app restores the original page if the account still has access.
 
 Switch styles under **Preferences → Appearance → Interface style**. Style is independent of light, dark, and system mode. Changes apply immediately, survive refresh, and are included in preference import and export.
 

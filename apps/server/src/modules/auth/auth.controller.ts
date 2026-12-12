@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Inject,
   Patch,
@@ -49,6 +50,29 @@ export class AuthController {
     const { user, permissions, expiresAt } = authFrom(request)
 
     return { user, permissions, expiresAt }
+  }
+
+  @Get('sessions')
+  async sessions(
+    @Req() request: AuthenticatedRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const { data, revision } = await this.auth.accountSessions(
+      authFrom(request),
+    )
+
+    response.locals.editRevision = revision
+
+    return data
+  }
+
+  @Delete('sessions/others')
+  revokeOtherSessions(@Req() request: Request) {
+    return this.auth.revokeOtherSessions(
+      tokenFrom(request),
+      request.get('If-Match'),
+      requestIdFrom(request),
+    )
   }
 
   @Get('profile')
