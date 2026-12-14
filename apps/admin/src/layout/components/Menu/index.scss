@@ -87,12 +87,12 @@
 
 [data-r-style='modern'] .app-menu__sider {
   .r-menu__logo {
-    margin-block-end: 8px;
+    margin-block-end: 12px;
     border-block-end: 1px solid var(--r-line);
   }
 
   .n-menu-item-content--selected::before {
-    box-shadow: inset 3px 0 var(--r-theme-primary-color);
+    border: 1px solid color-mix(in oklab, currentColor 16%, transparent);
   }
 }
 

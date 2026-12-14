@@ -45,6 +45,7 @@ export default defineComponent({
         bordered={false}
         onClick={click}
         class="global-search__btn-wrapper"
+        aria-keyshortcuts="Control+K Meta+K"
         tertiary
       >
         {{
@@ -52,9 +53,9 @@ export default defineComponent({
           default: () => (
             <NFlex align="center">
               {$t('headerTooltip.Search')}
-              <div class="global-search-btn__label">
+              <kbd class="global-search-btn__label" aria-hidden="true">
                 {getShortcutKeyAboutSystem()}
-              </div>
+              </kbd>
             </NFlex>
           ),
         }}

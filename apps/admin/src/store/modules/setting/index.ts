@@ -300,8 +300,10 @@ export const piniaSettingStore = defineStore(
         const { primaryColor, primaryFadeColor } = APP_THEME.appPrimaryColor
         const wasDefault =
           common?.bodyColor &&
-          common.primaryColor === primaryColor &&
-          common.primaryColorHover === primaryFadeColor
+          ((common.primaryColor === primaryColor &&
+            common.primaryColorHover === primaryFadeColor) ||
+            (common.primaryColor === '#3b63d9' &&
+              common.primaryColorHover === 'rgba(59, 99, 217, 0.85)'))
         const accent = common?.primaryColor
 
         store.changePrimaryColor(

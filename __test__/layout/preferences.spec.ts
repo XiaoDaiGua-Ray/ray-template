@@ -158,10 +158,43 @@ describe('layout preferences', () => {
       expect(store.themeOverrides.common?.bodyColor).toBe(
         APP_THEME.appNaiveUIThemeOverrides.light.common?.bodyColor,
       )
-      expect(store.themeOverrides.Card?.borderRadius).toBe('12px')
+      expect(store.themeOverrides.Card?.borderRadius).toBe('18px')
       store.updateSettingState('layoutConfig', { mode: 'top' })
       expect(store.layoutConfig.fixedHeader).toBe(true)
       expect(store.layoutConfig.mode).toBe('top')
+    } finally {
+      app.unmount()
+      disposePinia(pinia)
+      localStorage.removeItem(APP_CATCH_KEY.appPiniaSettingStore)
+    }
+  })
+
+  it.each([
+    [
+      'legacy preset',
+      { bodyColor: '#f5f7fb' },
+      APP_THEME.appPrimaryColor.primaryColor,
+    ],
+    ['saved accent', {}, '#3b63d9'],
+  ])('resolves the old blue for a %s', (_, legacyTokens, expected) => {
+    localStorage.setItem(
+      APP_CATCH_KEY.appPiniaSettingStore,
+      JSON.stringify({
+        primaryColorOverride: {
+          common: {
+            primaryColor: '#3b63d9',
+            primaryColorHover: 'rgba(59, 99, 217, 0.85)',
+            ...legacyTokens,
+          },
+        },
+      }),
+    )
+    const { pinia, app } = mountPersistedSettings()
+
+    try {
+      expect(piniaSettingStore().themeOverrides.common?.primaryColor).toBe(
+        expected,
+      )
     } finally {
       app.unmount()
       disposePinia(pinia)
@@ -288,7 +321,7 @@ describe('layout preferences', () => {
         breadcrumbIcon: true,
         breadcrumbIconFallback: true,
       })
-      expect(store.themeOverrides.Card?.borderRadius).toBe('12px')
+      expect(store.themeOverrides.Card?.borderRadius).toBe('18px')
       expect(store.themeOverrides.common?.primaryColor).toBe('#3468db')
 
       store.changePrimaryColor()
@@ -296,7 +329,9 @@ describe('layout preferences', () => {
       expect(store.themeOverrides.common?.boxShadow1).toBe('none')
       store.updateSettingState('themeStyle', 'modern')
       expect(store.themeOverrides.common?.boxShadow1).not.toBe('none')
-      expect(store.themeOverrides.common?.primaryColor).toBe('#3b63d9')
+      expect(store.themeOverrides.common?.primaryColor).toBe(
+        APP_THEME.appPrimaryColor.primaryColor,
+      )
     } finally {
       disposePinia(pinia)
     }
@@ -352,7 +387,7 @@ describe('layout preferences', () => {
         textColorFocusPrimary: '#000',
       })
       expect(paints.slice(-3)).toEqual([
-        '#172131',
+        APP_THEME.appNaiveUIThemeOverrides.dark.common?.cardColor,
         primaryColor,
         'hsla(0, 0%, 90%, 0.85)',
       ])

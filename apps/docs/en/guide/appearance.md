@@ -4,7 +4,7 @@
 
 Sign-in and unlock share a header. It shows the workspace name and lets you change the style, color mode and language for the whole workspace.
 
-Sign-in and unlock share the same layout. On desktop, a soft gradient based on the theme color fills the left side and the form sits on the right. Narrow or short screens center the form and limit the gradient to the header. Forced colors hide the gradient.
+Sign-in and unlock share the same layout. On desktop, a soft gradient based on the theme color fills the left side and the form sits on the right. The default Modern style places a raised app icon over the gradient. Narrow or short screens center the form and limit the gradient to the header. Forced colors center the form in a single column.
 
 On short screens, the username and password fields sit side by side when space allows. Press Enter after typing your username to move to an empty password field. When both fields are filled, Enter submits the form. Select the eye icon in the password field to show or hide the password.
 
@@ -17,7 +17,7 @@ Switch styles under **Preferences → Appearance → Interface style**. Style is
 | Style            | Appearance                                                                                     |
 | ---------------- | ---------------------------------------------------------------------------------------------- |
 | Naive UI default | Native control shapes and spacing, with an accessible green accent and clearer field outlines. |
-| Modern           | The default style. Ray blue, subdued backgrounds, moderate radii, and whitespace.              |
+| Modern           | The default style. Mint accents, soft gradients, rounded cards, and light elevation.           |
 | Material         | Purple tones, larger radii, pill-shaped buttons, and layered surfaces.                         |
 | Plain            | Neutral gray, small radii, and flat surfaces.                                                  |
 

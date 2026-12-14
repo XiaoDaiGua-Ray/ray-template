@@ -207,7 +207,15 @@ export default defineComponent({
 
                 return (
                   <li key={user.id}>
-                    <strong>{user.name}</strong>
+                    <strong class="r-dashboard-members__name">
+                      <span
+                        class="r-dashboard-members__avatar"
+                        aria-hidden="true"
+                      >
+                        {Array.from(user.name.trim())[0]?.toLocaleUpperCase()}
+                      </span>
+                      <span>{user.name}</span>
+                    </strong>
                     <span>{te?.(role) ? userText(role) : user.role}</span>
                     <NTag
                       size="small"
@@ -272,6 +280,7 @@ export default defineComponent({
     return () => (
       <section class="r-dashboard">
         <AppPageHeader
+          class="r-page-header--hero"
           title={text('title')}
           description={text(
             shortcuts.value.length ? 'description' : 'accountDescription',

@@ -86,3 +86,9 @@
     }
   }
 }
+
+@media (min-width: 1024px) and (height > 600px) {
+  [data-r-style='modern'] .screen-lock__time span {
+    font-weight: 700;
+  }
+}

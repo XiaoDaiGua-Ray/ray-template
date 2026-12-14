@@ -2,11 +2,11 @@
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: clamp(16px, var(--layout-content-gutter, 20px), 24px);
+  gap: clamp(20px, calc(var(--layout-content-gutter, 20px) + 8px), 32px);
   inline-size: 100%;
   max-inline-size: 1360px;
   margin-inline: auto;
-  padding-block: 8px 20px;
+  padding-block-end: 20px;
 
   &__resources {
     border-block-start: 1px solid var(--r-line);
@@ -26,8 +26,8 @@
   &__section-title {
     margin-block-end: 12px;
     color: var(--r-text);
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 18px;
+    font-weight: 700;
   }
 
   &__work .r-dashboard-shortcut {
@@ -70,7 +70,7 @@
 .r-dashboard-shortcuts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -81,11 +81,11 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-block-size: 72px;
+  min-block-size: 78px;
   block-size: 100%;
   padding: 12px 16px;
   border: 1px solid var(--r-line);
-  border-radius: var(--r-control-radius);
+  border-radius: var(--r-radius);
   color: var(--r-text);
   background: var(--r-surface);
   text-decoration: none;
@@ -100,8 +100,8 @@
   &__icon {
     display: grid;
     place-items: center;
-    inline-size: 40px;
-    block-size: 40px;
+    inline-size: 42px;
+    block-size: 42px;
     flex-shrink: 0;
     border-radius: var(--r-control-radius);
     color: var(--r-primary-text);
@@ -124,7 +124,7 @@
   }
   small {
     color: var(--r-text-muted);
-    font-size: 12px;
+    font-size: 13px;
   }
   &__arrow {
     flex-shrink: 0;
@@ -135,6 +135,15 @@
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+}
+
+[data-r-style='modern'] .r-dashboard-shortcut__icon {
+  background: linear-gradient(
+    150deg,
+    var(--r-surface-muted),
+    color-mix(in oklab, var(--r-theme-primary-color) 15%, var(--r-surface))
+  );
+  box-shadow: inset 0 -2px color-mix(in oklab, var(--r-text) 8%, transparent);
 }
 
 .r-dashboard-info {
@@ -198,6 +207,7 @@
   border: 1px solid var(--r-line);
   border-radius: var(--r-radius);
   background: var(--r-surface);
+  box-shadow: var(--r-shadow-soft);
   min-inline-size: 0;
   header,
   [role='status'],
@@ -213,7 +223,7 @@
   }
   h2 {
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--r-text);
   }
   a {
@@ -230,7 +240,7 @@
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
     gap: 8px;
     align-items: center;
-    padding-block: 10px;
+    padding-block: 8px;
     overflow-wrap: anywhere;
     color: var(--r-text-secondary);
     font-size: 13px;
@@ -242,6 +252,26 @@
     + li {
       border-block-start: 1px solid var(--r-line);
     }
+  }
+
+  &__name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-inline-size: 0;
+  }
+
+  &__avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 30px;
+    block-size: 30px;
+    border: 1px solid var(--r-line);
+    border-radius: var(--r-control-radius);
+    background: var(--r-surface-muted);
+    color: var(--r-primary-text);
+    font-size: 12px;
   }
 }
 .r-dashboard__work--split {
@@ -266,11 +296,7 @@
   .r-dashboard-members {
     padding: 12px 14px;
     li {
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 2px 8px;
-      .n-tag {
-        grid-area: 1 / 2 / 3 / 3;
-      }
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) auto;
       > span:not(.n-tag) {
         font-size: 12px;
       }

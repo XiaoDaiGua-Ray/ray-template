@@ -207,7 +207,6 @@ onMounted(() => navigate('/'))
 .shell-demo {
   --html-height: 100dvh;
   --html-width: 100vw;
-  --r-theme-primary-color: #3b63d9;
   color: var(--r-text);
 }
 

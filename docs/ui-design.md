@@ -1,12 +1,12 @@
 # Visual design and page layout
 
-The template uses restrained blues and neutral colors. Refinement comes from consistent hierarchy, spacing, and density rather than adding shadows or decoration to every region.
+The default Modern preset pairs mint with neutral surfaces, heavier headings, and soft elevation. Keep the workspace readable at normal data density. The documentation landing page uses the same palette, actual product captures, and tactile controls.
 
 ## Themes and dimensions
 
 - Consume semantic variables from [shared theme.css](../packages/ui/src/theme.css) for page backgrounds, cards, dividers, and text. [theme-presets.ts](../packages/ui/src/theme-presets.ts) owns preset values and their mapping; the admin's modern preset can be customized through `APP_THEME.appNaiveUIThemeOverrides` in [design-config.ts](../apps/admin/src/app-config/design-config.ts). Do not copy a palette into each page.
 - `apps/admin/src/styles/entry.ts` imports `base.scss`; `design-system.scss` only bridges to the shared theme stylesheet. `setting.scss` contains legacy compile-time Sass dimensions, not live layout preferences. Keep `naive.scss` limited to shared control defaults. Put layout/component-specific rules in the owning directory to avoid affecting nested Naive UI instances.
-- The modern preset uses 8px control radii and 12px card radii. Plain stays square and neutral, Naive retains the library's native controls, and Material uses larger shapes and tonal surfaces. Custom page surfaces use `--r-radius` / `--r-control-radius` so a preset applies beyond library components. Page sections generally use 20–28px spacing.
+- The Modern preset uses 10px control radii and 18px card radii. Plain uses square, neutral controls, Naive uses the library's native controls, and Material uses tonal surfaces and capsule buttons. Custom page surfaces use `--r-radius` / `--r-control-radius` so a preset applies beyond library components. Page sections generally use 20–28px spacing.
 - Use accent colors for selection and primary actions; distinguish body text, descriptions, and eyebrow labels by color hierarchy. Page descriptions must remain readable: when a preset does not define a body-safe muted color, use the library's secondary text color rather than its weaker tertiary color.
 - Use subtle dividers between top bars, tab bars, and sidebars rather than layered shadows. A small number of content cards may use two-layer shadows.
 - Page surfaces use only the active preset's explicit soft shadow; library overlay shadows are not inherited by ordinary page cards. Naive's floating menus and dialogs retain their native elevation.
@@ -82,7 +82,7 @@ Use the [CURD interaction conventions](curd-conventions.md) for business lists, 
 
 The [shared layout](../apps/admin/src/styles/access.scss) owns the header, background, form placement and footer for both sign-in and unlock. Align the heading or clock, fields and primary action to one edge.
 
-Both screens use a static CSS gradient derived from the theme primary and surface colors. At widths of 1024px and above and heights over 568px, the gradient fills the left column and the form occupies the right. Smaller screens keep the gradient near the header. Forced colors omit it.
+Both screens use a static CSS gradient derived from the theme primary and surface colors. At widths of 1024px and above and heights over 568px, the gradient fills the left column and the form occupies the right. Modern adds a raised Ray app icon on the gradient. Smaller screens keep the gradient near the header. Forced colors suppress the decoration and use a single form column.
 
 The form normally caps at 396px. On short screens, [sign-in](../apps/admin/src/views/login/index.scss) can expand to 584px to fit both fields in one row. The [unlock screen](../apps/admin/src/app-components/app/AppLockScreen/index.scss) keeps a single field and puts the date next to the time when space permits.
 

@@ -69,6 +69,10 @@
     color: var(--r-text-secondary);
   }
 
+  &__art {
+    display: none;
+  }
+
   &__panel {
     grid-area: 2 / -2;
     place-self: center;
@@ -170,6 +174,101 @@
   }
   @media (max-height: 520px) {
     --access-gutter: 16px;
+  }
+}
+
+@media (forced-colors: none) {
+  [data-r-style='modern'] .workspace-access::before {
+    background:
+      radial-gradient(
+        ellipse at 18% 12%,
+        color-mix(in oklab, var(--r-theme-primary-color) 20%, transparent),
+        transparent 65%
+      ),
+      radial-gradient(
+        ellipse at 46% 82%,
+        var(--r-surface-muted),
+        transparent 68%
+      );
+    opacity: 1;
+  }
+}
+
+@media (min-width: 1024px) and (height > 568px) and (forced-colors: none) {
+  [data-r-style='modern'] .workspace-access {
+    &::before {
+      mask-image: linear-gradient(to right, black 36%, transparent 56%);
+    }
+
+    &::after {
+      background: radial-gradient(circle, currentColor 1px, transparent 1px) 0
+        0 / 18px 18px;
+      color: var(--r-theme-primary-color);
+      filter: none;
+      mask-image: radial-gradient(ellipse 40% 80% at 0 58%, black, transparent);
+      opacity: 0.23;
+    }
+
+    .workspace-access__panel > h1 {
+      font-size: clamp(32px, 2.8vw, 42px);
+      font-weight: 750;
+      line-height: 1.2;
+    }
+
+    .workspace-access__art {
+      display: grid;
+      grid-area: 2 / 1;
+      place-self: center;
+      place-items: center;
+      position: relative;
+      inline-size: min(70%, 360px);
+      aspect-ratio: 1;
+      pointer-events: none;
+
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        border-radius: 50%;
+      }
+
+      &::before {
+        inset: 6%;
+        border: 1px dashed
+          color-mix(in oklab, var(--r-theme-primary-color) 34%, transparent);
+        transform: rotate(-18deg) scaleY(0.68);
+      }
+
+      &::after {
+        inset: 30% 9% auto auto;
+        inline-size: 16px;
+        block-size: 16px;
+        background: color-mix(
+          in oklab,
+          var(--r-theme-primary-color) 38%,
+          var(--r-surface)
+        );
+        box-shadow: var(--r-shadow-soft);
+      }
+    }
+
+    .workspace-access__tile {
+      display: grid;
+      place-items: center;
+      inline-size: 136px;
+      block-size: 136px;
+      border: 1px solid var(--r-line);
+      border-radius: calc(2 * var(--r-radius));
+      background: linear-gradient(
+        145deg,
+        var(--r-surface),
+        var(--r-surface-muted)
+      );
+      box-shadow:
+        inset 0 -4px color-mix(in oklab, var(--r-text) 8%, transparent),
+        var(--r-shadow-soft);
+      transform: rotate(-10deg);
+    }
   }
 }
 

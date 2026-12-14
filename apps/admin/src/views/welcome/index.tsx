@@ -106,7 +106,7 @@ export default defineComponent({
     return () => (
       <section class="r-welcome">
         <AppPageHeader
-          class="r-welcome__intro"
+          class="r-page-header--hero"
           eyebrow={t('welcome.eyebrow')}
           title={
             getSigningCallback.value.name

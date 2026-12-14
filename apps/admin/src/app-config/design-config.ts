@@ -12,6 +12,7 @@ export const APP_THEME: AppTheme = {
    * 支持 RGBA、RGB、十六进制。
    */
   appThemeColors: [
+    rayPrimaryColor.primaryColor,
     '#3b63d9',
     '#3f9eff',
     '#ff42bc',

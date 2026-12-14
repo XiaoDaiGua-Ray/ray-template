@@ -1,118 +1,169 @@
 <template>
   <main class="ray-home">
     <header class="ray-hero">
-      <div>
-        <p class="ray-home-version">v{{ version }}</p>
-        <h1>Ray Template</h1>
+      <div class="ray-hero__copy">
+        <a class="ray-home-version" :href="docsLink('/reference/source.html')">
+          Ray Template <span>v{{ version }}</span>
+        </a>
+        <h1>
+          {{ label('搭建管理后台，', 'Build your') }}
+          <em>{{ label('轻松开工。', 'admin app.') }}</em>
+        </h1>
         <p class="ray-lead">
           {{
             label(
-              '基于 Vue 3、TSX 与 Naive UI 的中后台模板。跟随指南搭建页面，或直接运行组件。',
-              'An admin template built with Vue 3, TSX, and Naive UI. Follow a guide to build your first page or run a component example.',
+              '一个基于 Vue 3、TSX 与 Naive UI 的中后台模板。从路由和布局到数据表格，开箱即可运行。',
+              'A Vue 3, TSX, and Naive UI starter with a working layout, route permissions, and data tables ready to use.',
             )
           }}
         </p>
         <div class="ray-actions">
           <a class="ray-start" :href="docsLink('/guide/start.html')">
             {{ label('快速开始', 'Quick start') }}
+            <svg class="ray-arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h13m-5-5 5 5-5 5" />
+            </svg>
           </a>
-          <a class="ray-example-link" :href="docsLink(tableExample)">
-            {{ label('运行 TablePro 示例', 'Try TablePro') }}
+          <a class="ray-secondary" :href="demo">
+            {{ label('体验 Ray Admin', 'Try Ray Admin') }}
           </a>
         </div>
       </div>
 
-      <nav class="ray-paths" aria-labelledby="ray-paths-title">
-        <h2 id="ray-paths-title">
-          {{ label('按任务找文档', 'Browse by task') }}
+      <figure class="ray-hero__visual">
+        <div class="ray-window">
+          <div class="ray-window__bar" aria-hidden="true">
+            <div class="ray-window__lights"><span /><span /><span /></div>
+            <span>Ray Admin</span>
+          </div>
+          <img
+            :src="preview"
+            width="1240"
+            height="760"
+            fetchpriority="high"
+            :alt="
+              label(
+                'Ray Admin 工作台，展示侧边导航、快捷操作和成员概览',
+                'Ray Admin workspace with sidebar navigation, shortcuts, and a member overview',
+              )
+            "
+          />
+        </div>
+        <div class="ray-hero__icon" aria-hidden="true">
+          <img :src="withBase('/ray-mark.svg')" width="46" height="46" alt="" />
+        </div>
+        <span class="ray-hero__cursor" aria-hidden="true" />
+      </figure>
+    </header>
+
+    <nav class="ray-paths" aria-labelledby="ray-paths-title">
+      <h2 id="ray-paths-title">{{ label('从这里开始', 'Start here') }}</h2>
+      <ul role="list">
+        <li v-for="card in cards" :key="card.href">
+          <a class="ray-path" :href="docsLink(card.href)">
+            <svg class="ray-path-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path :d="card.icon" />
+            </svg>
+            <span class="ray-path-copy">
+              <strong>{{ card.title }}</strong>
+              <span>{{ card.summary }}</span>
+            </span>
+            <svg class="ray-arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h13m-5-5 5 5-5 5" />
+            </svg>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <section
+      class="ray-feature ray-feature--table"
+      aria-labelledby="ray-table-title"
+    >
+      <div class="ray-feature__copy">
+        <h2 id="ray-table-title">
+          {{
+            label(
+              '数据多，表格也能收放自如。',
+              'A table that fits its workspace.',
+            )
+          }}
         </h2>
-        <ul role="list">
-          <li v-for="(card, index) in cards" :key="card.href">
+        <p>
+          {{
+            label(
+              'TablePro 可填满可用高度，表内滚动时分页留在底部。打开在线示例，试试虚拟滚动、远端查询和列设置。',
+              'TablePro fills the available height and keeps pagination in place as rows scroll. Try virtual scrolling, remote queries, and column settings in the live examples.',
+            )
+          }}
+        </p>
+        <div class="ray-actions">
+          <a class="ray-secondary" :href="docsLink(tableExample)">
+            {{ label('运行 TablePro 示例', 'Try TablePro') }}
+            <svg class="ray-arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h13m-5-5 5 5-5 5" />
+            </svg>
+          </a>
+          <a
+            class="ray-text-link"
+            :href="docsLink('/reference/table-pro.html')"
+          >
+            {{ label('查看用法', 'Read the reference') }}
+          </a>
+        </div>
+      </div>
+      <div class="ray-feature__media">
+        <img
+          :src="withBase('/assets/tablepro-auto-height.png')"
+          width="1440"
+          height="820"
+          loading="lazy"
+          :alt="
+            label(
+              'TablePro 自适应高度示例，虚拟滚动已开启，分页位于表格底部',
+              'TablePro with automatic height, virtual scrolling, and a paginator at the bottom',
+            )
+          "
+        />
+      </div>
+    </section>
+
+    <section
+      class="ray-feature ray-feature--workspace"
+      aria-labelledby="ray-workspace-title"
+    >
+      <div class="ray-feature__copy">
+        <h2 id="ray-workspace-title">
+          {{ label('在同一个仓库里开发。', 'Build in one repository.') }}
+        </h2>
+        <p>
+          {{
+            label(
+              '在 Admin 搭业务页面，按需使用共享包，再在文档里查 API、运行示例。',
+              'Build pages in Admin, reuse the shared packages, and look up APIs or run examples in the docs.',
+            )
+          }}
+        </p>
+        <a class="ray-text-link" :href="docsLink('/migration.html')">
+          {{ label('从 v5 迁移到 v6', 'Moving from v5 to v6') }}
+        </a>
+      </div>
+      <div class="ray-feature__media">
+        <ul class="ray-workspaces" role="list">
+          <li v-for="module in modules" :key="module.href">
             <a
-              class="ray-path"
-              :href="docsLink(card.href)"
-              :aria-labelledby="`ray-path-title-${index}`"
-              :aria-describedby="`ray-path-summary-${index}`"
+              :href="docsLink(module.href)"
+              :aria-label="module.title + ' (' + module.name + ')'"
             >
-              <svg class="ray-path-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path :d="card.icon" />
-              </svg>
-              <span class="ray-path-copy">
-                <strong :id="`ray-path-title-${index}`">{{
-                  card.title
-                }}</strong>
-                <span :id="`ray-path-summary-${index}`">{{
-                  card.summary
-                }}</span>
-              </span>
-              <svg
-                class="ray-path-arrow"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
+              <span>{{ module.title }}</span>
+              <code>{{ module.name }}</code>
+              <svg class="ray-arrow" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 12h13m-5-5 5 5-5 5" />
               </svg>
             </a>
           </li>
         </ul>
-      </nav>
-    </header>
-
-    <section class="ray-showcase" aria-labelledby="ray-showcase-title">
-      <div>
-        <h2 id="ray-showcase-title">
-          {{ label('TablePro 自适应高度', 'TablePro with automatic height') }}
-        </h2>
-        <p>
-          {{
-            label(
-              '表格填满可用高度，数据在表内滚动。',
-              'The table fills the available height and scrolls its rows internally.',
-            )
-          }}
-        </p>
-        <div class="ray-showcase-links">
-          <a :href="docsLink('/reference/table-pro.html')">
-            {{ label('TablePro 用法', 'TablePro reference') }}
-          </a>
-          <a :href="docsLink(tableExample)">
-            {{ label('在线示例', 'Live example') }}
-          </a>
-        </div>
       </div>
-      <img
-        :src="withBase('/assets/tablepro-auto-height.png')"
-        width="1440"
-        height="820"
-        loading="lazy"
-        :alt="
-          label(
-            'TablePro 自适应高度示例，虚拟滚动已开启，分页位于表格底部',
-            'TablePro with automatic height, virtual scrolling, and a paginator at the bottom',
-          )
-        "
-      />
-    </section>
-
-    <section class="ray-map" aria-labelledby="ray-map-title">
-      <h2 id="ray-map-title">{{ label('v6 工作区', 'v6 workspace') }}</h2>
-      <svg class="ray-orbit" viewBox="0 0 200 200" aria-hidden="true">
-        <circle cx="100" cy="100" r="65" />
-        <circle cx="100" cy="100" r="89" stroke-dasharray="3 6" />
-        <path d="M100 0v200M0 100h200M29 29l142 142m0-142L29 171" />
-        <circle cx="100" cy="100" r="7" fill="currentColor" />
-      </svg>
-      <ul role="list">
-        <li v-for="module in modules" :key="module.href">
-          <a :href="docsLink(module.href)">
-            <span>{{ module.title }}</span>
-            <code>{{ module.name }}</code>
-          </a>
-        </li>
-      </ul>
-      <a class="ray-map-migration" :href="docsLink('/migration.html')">
-        {{ label('v5 与 v6 的版本分界', 'Moving from v5 to v6') }}
-      </a>
     </section>
   </main>
 </template>
@@ -120,13 +171,19 @@
 <script setup lang="ts">
 import { useData, withBase } from 'vitepress'
 import { computed } from 'vue'
-import { version } from '../source.mts'
+import { demo, version } from '../source.mts'
 
-const { localeIndex } = useData()
+const { isDark, localeIndex } = useData()
 const english = computed(() => localeIndex.value === 'en')
 const label = (zh: string, en: string) => (english.value ? en : zh)
 const docsLink = (path: string) => withBase((english.value ? '/en' : '') + path)
 const tableExample = '/reference/table-pro-examples.html#自适应高度与虚拟滚动'
+const preview = computed(() => {
+  const locale = english.value ? 'en' : 'zh'
+  const mode = isDark.value ? 'dark' : 'light'
+
+  return withBase('/assets/admin-preview-' + locale + '-' + mode + '.webp')
+})
 
 const modules = computed(() => [
   { title: 'Ray Admin', name: 'apps/admin', href: '/guide/layout.html' },
@@ -136,9 +193,9 @@ const modules = computed(() => [
     href: '/guide/architecture.html',
   },
   {
-    title: label('页内交互', 'Inline demos'),
+    title: label('开发者文档', 'Developer docs'),
     name: 'apps/docs',
-    href: '/reference/table-pro.html',
+    href: '/reference/',
   },
 ])
 
@@ -156,7 +213,7 @@ const cards = computed(() => [
     title: label('组件与 Hooks', 'Components and hooks'),
     summary: label(
       '查阅表单、弹窗和组合式函数。',
-      'Find forms, dialogs, and commonly used composables.',
+      'Find forms, dialogs, and composables.',
     ),
     href: '/reference/',
     icon: 'M3.5 3.5h7v7h-7z M13.5 3.5h7v7h-7z M3.5 13.5h7v7h-7z M13.5 13.5h7v7h-7z',
@@ -165,7 +222,7 @@ const cards = computed(() => [
     title: label('构建与部署', 'Build and deploy'),
     summary: label(
       '检查项目并部署到站点子路径。',
-      'Check the project and deploy it under a site subpath.',
+      'Check the project and deploy under a site subpath.',
     ),
     href: '/guide/tooling.html',
     icon: 'M4 8.5h16v11H4z M4 8.5l3-4h10l3 4 M12 16v-4 M10 14l2-2 2 2',
