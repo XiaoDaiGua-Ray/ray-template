@@ -13,12 +13,12 @@ export const APP_THEME: AppTheme = {
    */
   appThemeColors: [
     rayPrimaryColor.primaryColor,
-    '#3b63d9',
     '#3f9eff',
     '#ff42bc',
     '#ee4f12',
     '#dbcb02',
     '#18a058',
+    '#21664e',
   ],
   // 系统主题色
   appPrimaryColor: rayPrimaryColor,

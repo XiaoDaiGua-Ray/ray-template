@@ -88,7 +88,7 @@
 }
 
 @media (min-width: 1024px) and (height > 600px) {
-  [data-r-style='modern'] .screen-lock__time span {
+  [data-r-style]:not([data-r-style='plain']) .screen-lock__time span {
     font-weight: 700;
   }
 }

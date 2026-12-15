@@ -170,37 +170,43 @@ describe('layout preferences', () => {
   })
 
   it.each([
-    [
-      'legacy preset',
-      { bodyColor: '#f5f7fb' },
-      APP_THEME.appPrimaryColor.primaryColor,
-    ],
-    ['saved accent', {}, '#3b63d9'],
-  ])('resolves the old blue for a %s', (_, legacyTokens, expected) => {
-    localStorage.setItem(
-      APP_CATCH_KEY.appPiniaSettingStore,
-      JSON.stringify({
-        primaryColorOverride: {
-          common: {
-            primaryColor: '#3b63d9',
-            primaryColorHover: 'rgba(59, 99, 217, 0.85)',
-            ...legacyTokens,
-          },
-        },
-      }),
-    )
-    const { pinia, app } = mountPersistedSettings()
+    ['#3b63d9', 'rgba(59, 99, 217, 0.85)', '#f5f7fb'],
+    ['#21664e', '#28735a', '#f3f7f4'],
+  ])(
+    'distinguishes the old %s preset from a saved accent',
+    (primaryColor, primaryColorHover, bodyColor) => {
+      for (const legacy of [true, false]) {
+        localStorage.setItem(
+          APP_CATCH_KEY.appPiniaSettingStore,
+          JSON.stringify({
+            primaryColorOverride: {
+              common: {
+                primaryColor,
+                primaryColorHover,
+                ...(legacy && { bodyColor }),
+              },
+            },
+          }),
+        )
+        const { pinia, app } = mountPersistedSettings()
 
-    try {
-      expect(piniaSettingStore().themeOverrides.common?.primaryColor).toBe(
-        expected,
-      )
-    } finally {
-      app.unmount()
-      disposePinia(pinia)
-      localStorage.removeItem(APP_CATCH_KEY.appPiniaSettingStore)
-    }
-  })
+        try {
+          const store = piniaSettingStore()
+
+          expect(store.exportPreferences().preferences.primaryColor).toBe(
+            legacy ? void 0 : primaryColor,
+          )
+          expect(store.themeOverrides.common?.primaryColor).toBe(
+            legacy ? APP_THEME.appPrimaryColor.primaryColor : primaryColor,
+          )
+        } finally {
+          app.unmount()
+          disposePinia(pinia)
+          localStorage.removeItem(APP_CATCH_KEY.appPiniaSettingStore)
+        }
+      }
+    },
+  )
 
   it.each([
     { iconSize: 16, collapsedIconSize: 16 },
@@ -371,6 +377,12 @@ describe('layout preferences', () => {
         textColorTextPrimary: 'rgb(34, 112, 194)',
         textColorGhostPrimary: 'rgb(34, 112, 194)',
       })
+      expect(store.themeOverrides.Menu?.common?.primaryColor).toBe(
+        'rgb(31, 106, 184)',
+      )
+      expect(store.themeOverrides.Tag?.common?.primaryColor).toBe(
+        'rgb(31, 106, 184)',
+      )
       const primaryColor = 'hsla(0, 0%, 90%, 0.1)'
 
       store.importPreferences(
@@ -380,6 +392,10 @@ describe('layout preferences', () => {
         }),
       )
       pixels = [44, 53, 67, 255, 199, 200, 202, 255]
+      expect(store.themeOverrides.common?.primaryColor).toBe(primaryColor)
+      expect(store.themeOverrides.Menu?.common?.primaryColor).toBe(
+        APP_THEME.appNaiveUIThemeOverrides.dark.common?.textColor2,
+      )
       expect(store.themeOverrides.Button).toMatchObject({
         textColorPrimary: '#fff',
         textColorPressedPrimary: '#fff',
@@ -400,6 +416,8 @@ describe('layout preferences', () => {
       expect(paints.at(-3)).toBe('#ffffff')
       store.changePrimaryColor()
       expect(store.themeOverrides.Button?.textColorPrimary).toBeUndefined()
+      expect(store.themeOverrides.Menu?.common?.primaryColor).toBeUndefined()
+      expect(store.themeOverrides.Tag?.common?.primaryColor).toBeUndefined()
     } finally {
       canvas.mockRestore()
       disposePinia(pinia)

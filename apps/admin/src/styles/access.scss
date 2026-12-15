@@ -103,63 +103,6 @@
     }
   }
 
-  @media (forced-colors: none) {
-    &::before,
-    &::after {
-      grid-area: 1 / 1 / -1;
-      z-index: -1;
-    }
-    &::before {
-      content: '';
-      background:
-        linear-gradient(to left, var(--r-surface), transparent 22%),
-        radial-gradient(
-          ellipse 124% 136% at -38% -30%,
-          transparent 54%,
-          var(--r-theme-primary-color) 80%,
-          var(--r-surface) 83%,
-          transparent 90%
-        ),
-        linear-gradient(
-          114deg,
-          var(--r-surface) 12%,
-          var(--r-theme-primary-color) 40%,
-          var(--r-surface) 56%,
-          var(--r-theme-primary-color) 66%,
-          var(--r-surface) 84%
-        );
-      opacity: 0.22;
-      mask-image: linear-gradient(black, transparent 38%);
-    }
-  }
-
-  @media (min-width: 1024px) and (height > 568px) and (forced-colors: none) {
-    grid-template-columns: 52% minmax(0, 1fr);
-    &::before {
-      mask-image: linear-gradient(
-        154deg,
-        transparent,
-        black 49%,
-        transparent 95%
-      );
-    }
-    &::after {
-      content: '';
-      background: radial-gradient(
-        ellipse 110% 138% at -32% -32%,
-        transparent 60%,
-        var(--r-theme-primary-color) 76%,
-        transparent 85%
-      );
-      filter: hue-rotate(44deg);
-      opacity: 0.12;
-    }
-
-    &__brand {
-      font-size: 20px;
-    }
-  }
-
   @media (max-height: 650px) {
     --access-control-height: 44px;
     --access-gutter: 20px;
@@ -178,44 +121,52 @@
 }
 
 @media (forced-colors: none) {
-  [data-r-style='modern'] .workspace-access::before {
-    background:
-      radial-gradient(
-        ellipse at 18% 12%,
-        color-mix(in oklab, var(--r-theme-primary-color) 20%, transparent),
-        transparent 65%
-      ),
-      radial-gradient(
-        ellipse at 46% 82%,
-        var(--r-surface-muted),
-        transparent 68%
-      );
-    opacity: 1;
+  .workspace-access {
+    &::before,
+    &::after {
+      grid-area: 1 / 1 / -1;
+      z-index: -1;
+    }
+
+    &::before {
+      content: '';
+      background:
+        radial-gradient(
+          ellipse at 18% 12%,
+          color-mix(in oklab, var(--r-theme-primary-color) 20%, transparent),
+          transparent 65%
+        ),
+        radial-gradient(
+          ellipse at 46% 82%,
+          color-mix(in oklab, var(--r-theme-primary-color) 9%, transparent),
+          transparent 68%
+        );
+      mask-image: linear-gradient(black, transparent 38%);
+    }
+  }
+
+  [data-r-style='plain'] .workspace-access::before {
+    background: linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--r-theme-primary-color) 6%, transparent),
+      transparent
+    );
   }
 }
 
 @media (min-width: 1024px) and (height > 568px) and (forced-colors: none) {
-  [data-r-style='modern'] .workspace-access {
+  .workspace-access {
+    grid-template-columns: 52% minmax(0, 1fr);
+
     &::before {
       mask-image: linear-gradient(to right, black 36%, transparent 56%);
     }
 
-    &::after {
-      background: radial-gradient(circle, currentColor 1px, transparent 1px) 0
-        0 / 18px 18px;
-      color: var(--r-theme-primary-color);
-      filter: none;
-      mask-image: radial-gradient(ellipse 40% 80% at 0 58%, black, transparent);
-      opacity: 0.23;
+    &__brand {
+      font-size: 20px;
     }
 
-    .workspace-access__panel > h1 {
-      font-size: clamp(32px, 2.8vw, 42px);
-      font-weight: 750;
-      line-height: 1.2;
-    }
-
-    .workspace-access__art {
+    &__art {
       display: grid;
       grid-area: 2 / 1;
       place-self: center;
@@ -224,7 +175,36 @@
       inline-size: min(70%, 360px);
       aspect-ratio: 1;
       pointer-events: none;
+    }
 
+    &__tile {
+      display: grid;
+      place-items: center;
+      inline-size: 136px;
+      aspect-ratio: 1;
+      border: 1px solid var(--r-line);
+      border-radius: calc(2 * var(--r-radius));
+      background: var(--r-surface);
+    }
+  }
+
+  [data-r-style]:not([data-r-style='plain']) .workspace-access {
+    &::after {
+      content: '';
+      background: radial-gradient(circle, currentColor 1px, transparent 1px) 0
+        0 / 18px 18px;
+      color: var(--r-theme-primary-color);
+      mask-image: radial-gradient(ellipse 40% 80% at 0 58%, black, transparent);
+      opacity: 0.23;
+    }
+
+    &__panel > h1 {
+      font-size: clamp(32px, 2.8vw, 42px);
+      font-weight: 750;
+      line-height: 1.2;
+    }
+
+    &__art {
       &::before,
       &::after {
         content: '';
@@ -242,7 +222,7 @@
       &::after {
         inset: 30% 9% auto auto;
         inline-size: 16px;
-        block-size: 16px;
+        aspect-ratio: 1;
         background: color-mix(
           in oklab,
           var(--r-theme-primary-color) 38%,
@@ -252,17 +232,11 @@
       }
     }
 
-    .workspace-access__tile {
-      display: grid;
-      place-items: center;
-      inline-size: 136px;
-      block-size: 136px;
-      border: 1px solid var(--r-line);
-      border-radius: calc(2 * var(--r-radius));
+    &__tile {
       background: linear-gradient(
         145deg,
         var(--r-surface),
-        var(--r-surface-muted)
+        color-mix(in oklab, var(--r-theme-primary-color) 8%, var(--r-surface))
       );
       box-shadow:
         inset 0 -4px color-mix(in oklab, var(--r-text) 8%, transparent),
@@ -270,12 +244,33 @@
       transform: rotate(-10deg);
     }
   }
+
+  [data-r-style='material'] .workspace-access__tile {
+    border-radius: 50%;
+  }
+
+  [data-r-style='plain'] .workspace-access {
+    &::before {
+      mask-image: none;
+      border-inline-end: 1px solid var(--r-line);
+    }
+
+    &__tile {
+      inline-size: 116px;
+      border-radius: var(--r-radius);
+    }
+
+    &__panel > h1 {
+      font-weight: 600;
+      letter-spacing: normal;
+    }
+  }
 }
 
 .access-field {
   text-align: start;
 
-  .n-input {
+  [data-r-style]:not([data-r-style='plain']) & .n-input {
     box-shadow: 0 1px 2px color-mix(in srgb, var(--r-text) 6%, transparent);
   }
   .n-input__prefix {
@@ -308,8 +303,11 @@
   block-size: var(--access-control-height);
   font-weight: 600;
   font-size: 15px;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--r-text) 10%, transparent);
   transition: none;
+
+  [data-r-style]:not([data-r-style='plain']) & {
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--r-text) 10%, transparent);
+  }
 
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     transition:

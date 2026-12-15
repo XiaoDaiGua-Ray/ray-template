@@ -12,6 +12,23 @@
   white-space: nowrap;
 }
 
+@mixin workspaceShortcutIcon {
+  color: var(--r-primary-text);
+  background: var(--r-surface-muted);
+
+  @media (forced-colors: none) {
+    [data-r-style]:not([data-r-style='plain']) & {
+      background: linear-gradient(
+        150deg,
+        color-mix(in oklab, var(--r-theme-primary-color) 5%, var(--r-surface)),
+        color-mix(in oklab, var(--r-theme-primary-color) 15%, var(--r-surface))
+      );
+      box-shadow: inset 0 -2px
+        color-mix(in oklab, var(--r-text) 8%, transparent);
+    }
+  }
+}
+
 // 根据主题切换样式
 @mixin useAppTheme($theme) {
   html.r-template--#{$theme} & {

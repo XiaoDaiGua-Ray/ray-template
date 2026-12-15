@@ -33,10 +33,11 @@
   }
 }
 
-[data-r-style='modern'] .global-search__btn-wrapper.n-button {
+[data-r-style]:not([data-r-style='plain'])
+  .global-search__btn-wrapper.n-button {
   .global-search-btn__label {
     border-block-end-width: 2px;
-    border-radius: 5px;
+    border-radius: min(5px, var(--r-control-radius));
     box-shadow: 0 1px 2px color-mix(in oklab, var(--r-text) 12%, transparent);
     font-weight: 600;
   }

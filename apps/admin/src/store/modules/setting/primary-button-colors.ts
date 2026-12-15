@@ -4,6 +4,7 @@
  * @param hover 悬停与聚焦状态的主色
  * @param surface 当前风格和明暗模式的卡片底色
  * @param mode 当前明暗模式
+ * @param secondary 深色模式下主色过暗时使用的文本色
  *
  * @description
  * 在主题底色上解析自定义主色。浅色实心按钮沿用白字，需要时加深填充色；
@@ -14,6 +15,7 @@ export function primaryButtonColors(
   hover: string,
   surface: string,
   mode: 'light' | 'dark',
+  secondary: string,
 ) {
   const canvas = document.createElement('canvas')
 
@@ -62,6 +64,7 @@ export function primaryButtonColors(
     }
 
     return {
+      luminance,
       fill: `rgb(${fill.join(', ')})`,
       text:
         whiteTextContrast !== void 0 || whiteContrast > blackContrast
@@ -74,6 +77,8 @@ export function primaryButtonColors(
   const normal = colors(0, light ? 5 : void 0)
   const active = colors(4, light ? 4.5 : void 0)
   const pressed = light ? colors(0, 5.5) : normal
+  // 深色页面上的主色文字也会出现在带底色的选中项上，需留出对比度余量。
+  const textAccent = !light && normal.luminance < 0.45 ? secondary : normal.fill
 
   return {
     colorPrimary: normal.fill,
@@ -84,6 +89,7 @@ export function primaryButtonColors(
     textColorPressedPrimary: pressed.text,
     textColorHoverPrimary: active.text,
     textColorFocusPrimary: active.text,
+    textColorTextPrimary: textAccent,
     ...(light && {
       borderPrimary: `1px solid ${normal.fill}`,
       borderHoverPrimary: `1px solid ${active.fill}`,
@@ -93,7 +99,6 @@ export function primaryButtonColors(
       textColorGhostHoverPrimary: active.fill,
       textColorGhostPressedPrimary: pressed.fill,
       textColorGhostFocusPrimary: active.fill,
-      textColorTextPrimary: normal.fill,
       textColorTextHoverPrimary: active.fill,
       textColorTextPressedPrimary: pressed.fill,
       textColorTextFocusPrimary: active.fill,

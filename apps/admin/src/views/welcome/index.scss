@@ -95,12 +95,7 @@
     inline-size: 44px;
     block-size: 44px;
     border-radius: var(--r-radius);
-    background: color-mix(
-      in srgb,
-      var(--r-theme-primary-color) 10%,
-      var(--r-surface)
-    );
-    color: var(--r-primary-text);
+    @include workspaceShortcutIcon;
   }
   &__link-copy {
     display: flex;
@@ -131,7 +126,7 @@
   }
 }
 
-[data-r-style='modern'] .r-welcome {
+[data-r-style]:not([data-r-style='plain']) .r-welcome {
   @media (prefers-reduced-motion: no-preference) and (hover: hover) {
     &__grid > li {
       transition: translate 160ms var(--r-bezier);

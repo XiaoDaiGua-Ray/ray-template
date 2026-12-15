@@ -4,7 +4,7 @@
 
 Sign-in and unlock share a header. It shows the workspace name and lets you change the style, color mode and language for the whole workspace.
 
-Sign-in and unlock share the same layout. On desktop, a soft gradient based on the theme color fills the left side and the form sits on the right. The default Modern style places a raised app icon over the gradient. Narrow or short screens center the form and limit the gradient to the header. Forced colors center the form in a single column.
+Sign-in and unlock share the same layout. On desktop, the app icon sits over a gradient on the left, with the form on the right. Plain keeps the icon upright and the gradient subtle. Narrow or short screens center the form and limit the gradient to the header. Forced colors center the form in a single column.
 
 On short screens, the username and password fields sit side by side when space allows. Press Enter after typing your username to move to an empty password field. When both fields are filled, Enter submits the form. Select the eye icon in the password field to show or hide the password.
 
@@ -17,11 +17,13 @@ Switch styles under **Preferences → Appearance → Interface style**. Style is
 | Style            | Appearance                                                                                     |
 | ---------------- | ---------------------------------------------------------------------------------------------- |
 | Naive UI default | Native control shapes and spacing, with an accessible green accent and clearer field outlines. |
-| Modern           | The default style. Mint accents, soft gradients, rounded cards, and light elevation.           |
+| Modern           | The default style uses Ray blue, soft gradients, rounded cards, and light shadows.             |
 | Material         | Purple tones, larger radii, pill-shaped buttons, and layered surfaces.                         |
-| Plain            | Neutral gray, small radii, and flat surfaces.                                                  |
+| Plain            | Neutral gray, thin borders, and small radii, with no dot patterns or card shadows.             |
 
-A manually selected primary color takes precedence over a preset and is retained when switching styles. Use **Use preset color** to restore the active preset's color. In light mode, solid buttons use white text and darken a custom button color as needed for readability. In dark mode, they choose black or white text based on the resolved fill. A translucent fill is composited over the current card background. New users, restored defaults, and legacy settings without a style use Modern. An explicitly chosen style survives refresh and import.
+Change **Accent color** under **Preferences → Appearance** to update the gradients on the sign-in and unlock screens and in the welcome and workspace headers. Your color stays in effect when you switch styles. Select **Use preset color** to restore the active style's color.
+
+In light mode, solid buttons use white text and darken a custom button color as needed for readability. In dark mode, they choose black or white text based on the resolved fill. A translucent fill is composited over the current card background. New users, restored defaults, and legacy settings without a style use Modern. An explicitly chosen style survives refresh and import.
 
 ### Where styles live {#样式放在哪里}
 
@@ -49,7 +51,7 @@ The variables are implemented in [theme.css](https://github.com/XiaoDaiGua-Ray/r
 | Card radius, control radius, and soft shadow                 | `--r-radius`, `--r-control-radius`, `--r-shadow-soft`                 |
 | Easing and monospace font                                    | `--r-bezier`, `--r-font-mono`                                         |
 
-Despite its historical name, `fade-color` maps to the primary hover color, which may be opaque. In dark mode, accent and selected text use a color chosen for contrast and may differ from the user's primary color. `--r-radius` uses the Card radius when available, while `--r-control-radius` takes the common radius. Naive UI controls component-specific shapes such as Material pill buttons. Without an explicit page shadow, the value is `none`. Overlay shadows remain on overlays.
+Despite its historical name, `fade-color` maps to the primary hover color, which may be opaque. Gradients use the active primary color. For contrast, accent and selected text use the primary text button's color in light mode and the preset's text colors in dark mode. `--r-radius` uses the Card radius when available, while `--r-control-radius` takes the common radius. Naive UI controls component-specific shapes such as Material pill buttons. Without an explicit page shadow, the value is `none`. Overlay shadows remain on overlays.
 
 ### Style custom markup {#自有结构的写法}
 

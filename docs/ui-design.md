@@ -1,6 +1,6 @@
 # Visual design and page layout
 
-The default Modern preset pairs mint with neutral surfaces, heavier headings, and soft elevation. Keep the workspace readable at normal data density. The documentation landing page uses the same palette, actual product captures, and tactile controls.
+The default Modern preset pairs Ray blue with cool neutral surfaces, heavier headings, and soft elevation. Keep the workspace readable at normal data density. The documentation landing page uses blue gradients, actual product captures, and tactile controls.
 
 ## Themes and dimensions
 
@@ -26,7 +26,7 @@ The table below describes consumption, not a second token definition. The linked
 | `--r-text`, `--r-text-secondary`, `--r-text-muted`        | Main text, supporting text, and quieter descriptions. Muted text remains readable; it is not a disabled-state token.                                                                                                                                       |
 | `--r-line`, `--r-control-border`                          | Quiet structural dividers versus identifiable control boundaries. Do not use the weaker divider as the only boundary for an input or active control.                                                                                                       |
 | `--r-theme-primary-color`, `--r-theme-primary-fade-color` | Raw primary and primary-hover colors. The historical `fade` name does not guarantee transparency.                                                                                                                                                          |
-| `--r-primary-text`, `--r-selected-text`                   | Readable emphasis/selected text. Dark mode deliberately maps these to text colors rather than blindly reusing a user-selected accent.                                                                                                                      |
+| `--r-primary-text`, `--r-selected-text`                   | Emphasis and selected text follow the primary text button override in light mode and preset text colors in dark mode. Use the raw primary for decorative gradients.                                                                                        |
 | `--r-radius`, `--r-control-radius`                        | Custom surface and control corners. Surface radius comes from an explicit Card radius or common radius; control radius comes from common radius. Naive component-specific shapes, such as Material capsule buttons, still belong to their theme overrides. |
 | `--r-shadow-soft`                                         | Optional page-surface elevation. Only an explicitly configured common shadow is mapped; no configured shadow means `none`, including the native Naive preset. Plain stays flat.                                                                            |
 | `--r-bezier`, `--r-font-mono`                             | Shared easing and monospaced text stack.                                                                                                                                                                                                                   |
@@ -82,7 +82,7 @@ Use the [CURD interaction conventions](curd-conventions.md) for business lists, 
 
 The [shared layout](../apps/admin/src/styles/access.scss) owns the header, background, form placement and footer for both sign-in and unlock. Align the heading or clock, fields and primary action to one edge.
 
-Both screens use a static CSS gradient derived from the theme primary and surface colors. At widths of 1024px and above and heights over 568px, the gradient fills the left column and the form occupies the right. Modern adds a raised Ray app icon on the gradient. Smaller screens keep the gradient near the header. Forced colors suppress the decoration and use a single form column.
+Both screens and the Welcome and Dashboard headers derive their CSS gradients from the active primary color. At widths of 1024px and above and heights over 568px, the access screens show the Ray icon over the gradient on the left and the form on the right. Plain uses a faint linear tint, an upright icon and a thin divider. Other styles use a tilted tile and a dot pattern. Smaller screens keep the gradient near the header. Forced colors suppress the decoration and use a single form column.
 
 The form normally caps at 396px. On short screens, [sign-in](../apps/admin/src/views/login/index.scss) can expand to 584px to fit both fields in one row. The [unlock screen](../apps/admin/src/app-components/app/AppLockScreen/index.scss) keeps a single field and puts the date next to the time when space permits.
 

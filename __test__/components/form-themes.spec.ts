@@ -1,9 +1,22 @@
 import { darkTheme, lightTheme } from 'naive-ui'
 import {
+  createRayThemeStyle,
   themeStyleOverrides,
   themeStyles,
 } from '../../packages/ui/src/theme-presets'
 import { contrast } from '../utils/color-contrast'
+
+it('keeps the chosen gradient color separate from the readable text accent', () => {
+  const common = { ...lightTheme.common, primaryColor: '#dbcb02' }
+  const Button = { textColorTextPrimary: 'rgb(121, 112, 0)' }
+  const style = createRayThemeStyle(common, { Button })
+
+  expect(style['--r-token-primary']).toBe(common.primaryColor)
+  expect(style['--r-token-primary-text']).toBe(Button.textColorTextPrimary)
+  expect(createRayThemeStyle(common, {})['--r-token-primary-text']).toBe(
+    common.primaryColor,
+  )
+})
 
 it.each(themeStyles)(
   '%s keeps editable fields and primary buttons legible in both modes',

@@ -106,21 +106,35 @@ export const piniaSettingStore = defineStore(
           ? APP_THEME.appNaiveUIThemeOverrides[mode]
           : themeStyleOverrides[style][mode]
       const accent = settingState.primaryColorOverride.common
-      const surface =
-        preset.common?.cardColor ??
-        (mode === 'dark' ? darkTheme : lightTheme).common.cardColor
+      const base = (mode === 'dark' ? darkTheme : lightTheme).common
+      const button = accent?.primaryColor
+        ? primaryButtonColors(
+            accent.primaryColor,
+            accent.primaryColorHover ?? accent.primaryColor,
+            preset.common?.cardColor ?? base.cardColor,
+            mode,
+            preset.common?.textColor2 ?? base.textColor2,
+          )
+        : void 0
+      // 菜单和标签在浅色底上叠加选中色，沿用按下态较深的文字色。渐变仍使用原始主色。
+      const foreground =
+        button?.textColorTextPressedPrimary ?? button?.textColorTextPrimary
 
       return {
         ...preset,
-        ...(accent?.primaryColor && {
-          Button: {
-            ...preset.Button,
-            ...primaryButtonColors(
-              accent.primaryColor,
-              accent.primaryColorHover ?? accent.primaryColor,
-              surface,
-              mode,
-            ),
+        ...(foreground && {
+          Button: { ...preset.Button, ...button },
+          Menu: {
+            ...preset.Menu,
+            common: {
+              ...preset.Menu?.common,
+              primaryColor: foreground,
+              primaryColorHover: foreground,
+            },
+          },
+          Tag: {
+            ...preset.Tag,
+            common: { ...preset.Tag?.common, primaryColor: foreground },
           },
         }),
         common: {
@@ -303,7 +317,9 @@ export const piniaSettingStore = defineStore(
           ((common.primaryColor === primaryColor &&
             common.primaryColorHover === primaryFadeColor) ||
             (common.primaryColor === '#3b63d9' &&
-              common.primaryColorHover === 'rgba(59, 99, 217, 0.85)'))
+              common.primaryColorHover === 'rgba(59, 99, 217, 0.85)') ||
+            (common.primaryColor === '#21664e' &&
+              common.primaryColorHover === '#28735a'))
         const accent = common?.primaryColor
 
         store.changePrimaryColor(

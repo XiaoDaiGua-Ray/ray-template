@@ -7,8 +7,8 @@
   --r-theme-primary-color: var(--r-token-primary, Highlight);
   --r-theme-primary-fade-color: var(--r-token-primary-hover, Highlight);
   --r-bezier: cubic-bezier(0.4, 0, 0.2, 1);
-  --r-primary-text: var(--r-theme-primary-color);
-  --r-selected-text: var(--r-theme-primary-color);
+  --r-primary-text: var(--r-token-primary-text, var(--r-theme-primary-color));
+  --r-selected-text: var(--r-primary-text);
   --r-canvas: var(--r-token-canvas, Canvas);
   --r-surface: var(--r-token-surface, Canvas);
   --r-surface-muted: var(--r-token-surface-muted, Canvas);

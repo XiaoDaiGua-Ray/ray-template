@@ -85,7 +85,7 @@
   }
 }
 
-[data-r-style='modern'] .app-menu__sider {
+[data-r-style]:not([data-r-style='plain']) .app-menu__sider {
   .r-menu__logo {
     margin-block-end: 12px;
     border-block-end: 1px solid var(--r-line);
